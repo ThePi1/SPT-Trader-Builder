@@ -142,10 +142,10 @@ class References:
 			if not ref.read:
 				_read(ref)
 
-	def add(self, paths, limit=LIMIT):
+	def add(self, paths, limit=LIMIT, only=None):
 		"""Add files (and the .json files inside folders) as references. Returns (added, skipped): the Reference
 		objects now in the list, and [(file name, why)] for what was left out (already there, unreadable, not a kind
-		of file that has ids). The list is saved."""
+		of file that has ids, or not one of the kinds in only when it is given). The list is saved."""
 		found = []
 		for path in map(Path, paths):
 			found.extend(sorted(path.rglob("*.json")) if path.is_dir() else [path])
@@ -158,6 +158,9 @@ class References:
 			ref = _read(Reference(path))
 			if ref.kind is None:
 				skipped.append((path.name, ref.error))
+				continue
+			if only is not None and ref.kind not in only:
+				skipped.append((path.name, f"Not a {' or '.join(KIND_LABEL[k].lower() for k in only)} file."))
 				continue
 			have.add(path.resolve())
 			self.files.append(ref)
@@ -238,7 +241,7 @@ class References:
 			for key, text in ref.data.items():
 				if isinstance(text, str) and key not in locale:
 					locale[key] = text
-		quests, templates, assort_tpls, offers, traders = {}, {}, {}, [], {}
+		quests, templates, assort_tpls, offers, traders, custom = {}, {}, {}, [], {}, {}
 		for ref in self._active():
 			if ref.kind == QUESTS:
 				for quest_id, quest in ref.data.items():
@@ -252,6 +255,7 @@ class References:
 				for tpl, item in ref.data.items():
 					if isinstance(item, dict) and tpl not in templates:
 						templates[tpl] = (self._custom_item_name(item), ref.name)
+						custom[tpl] = ref.name
 			elif ref.kind == ASSORT:
 				for part in ref.data.get("items", []):
 					if not isinstance(part, dict):
@@ -265,7 +269,7 @@ class References:
 				trader_id = ref.data.get("_id")
 				if isinstance(trader_id, str) and trader_id not in traders:
 					traders[trader_id] = (ref.data.get("nickname") or ref.data.get("name") or "", ref.name)
-		return {"locale": locale, "quests": quests, "templates": templates, "assort_tpls": assort_tpls, "offers": offers, "traders": traders}
+		return {"locale": locale, "quests": quests, "templates": templates, "assort_tpls": assort_tpls, "offers": offers, "traders": traders, "custom": custom}
 
 	def _custom_item_name(self, item):
 		"""A WTT custom item's name in the chosen language, else English, else any."""
@@ -350,9 +354,19 @@ class References:
 		"""[(id, name, file)]"""
 		return [(quest_id, self.quest_name(quest_id), source) for quest_id, (_name, source) in self.index["quests"].items()]
 
+	def custom_item_rows(self):
+		"""[(id, name, file)] of the WTT custom items: the user's own items (Find IDs lists them with the game's items)."""
+		return [(tpl, self.item_name(tpl), source) for tpl, source in self.index["custom"].items()]
+
+	def custom_item_files(self):
+		"""The reference files that are WTT custom item files."""
+		self.read_all()
+		return [ref for ref in self.files if ref.kind == CUSTOM_ITEMS]
+
 	def item_rows(self):
+		"""[(id, name, file)] of the other items the reference files know (the custom items are in custom_item_rows)."""
 		index = self.index
-		rows = [(tpl, self.item_name(tpl), source) for tpl, (_name, source) in index["templates"].items()]
+		rows = [(tpl, self.item_name(tpl), source) for tpl, (_name, source) in index["templates"].items() if tpl not in index["custom"]]
 		rows += [(tpl, self.item_name(tpl), source) for tpl, source in index["assort_tpls"].items() if tpl not in index["templates"]]
 		return rows
 

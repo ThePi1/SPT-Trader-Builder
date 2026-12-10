@@ -133,6 +133,13 @@
      <addaction name="actionLocksSave"/>
      <addaction name="actionLocksSaveAs"/>
     </widget>
+    <widget class="QMenu" name="menuCustomItems">
+     <property name="title">
+      <string>&amp;Custom items</string>
+     </property>
+     <addaction name="actionImportCustomItems"/>
+     <addaction name="actionImportCustomItemsFolder"/>
+    </widget>
     <widget class="QMenu" name="menuReferences">
      <property name="title">
       <string>&amp;References</string>
@@ -148,6 +155,7 @@
     <addaction name="menuLocale"/>
     <addaction name="menuAssort"/>
     <addaction name="menuLocks"/>
+    <addaction name="menuCustomItems"/>
     <addaction name="menuReferences"/>
     <addaction name="separator"/>
     <addaction name="actionExit"/>
@@ -298,6 +306,22 @@
   <action name="actionLocksSaveAs">
    <property name="text">
     <string>Save as...</string>
+   </property>
+  </action>
+  <action name="actionImportCustomItems">
+   <property name="text">
+    <string>&amp;Import custom items...</string>
+   </property>
+   <property name="toolTip">
+    <string>Add WTT custom item files to the reference files: Find IDs lists their items as yours</string>
+   </property>
+  </action>
+  <action name="actionImportCustomItemsFolder">
+   <property name="text">
+    <string>Import a custom items &amp;folder...</string>
+   </property>
+   <property name="toolTip">
+    <string>Add the WTT custom item files in a folder (such as a mod's db/CustomItems) to the reference files</string>
    </property>
   </action>
   <action name="actionAddReferences">

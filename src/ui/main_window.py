@@ -19,7 +19,7 @@ from core.locale_copy import copy_to_other_languages
 from core.documents import Document
 from core.last_files import LastFiles
 from core.paths import ICON_FILE
-from core.references import References
+from core.references import CUSTOM_ITEMS, References
 from ui import dialogs, updates
 from core.library import Library
 from schema import assort as assort_schema
@@ -114,7 +114,7 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 			"page_explorer": self.explorer_tab,
 		})
 		self.tabs.currentChanged.connect(self._tab_changed)
-		self.files_strip = FilesStrip([(key, title) for key, title, _label, _kind in KINDS] + [("references", "References")])
+		self.files_strip = FilesStrip([(key, title) for key, title, _label, _kind in KINDS] + [("custom_items", "Custom items"), ("references", "References")])
 		self.files_strip.segment("references").fileLabel.setVisible(False)  # (nothing to say under "References" but the count)
 		self.centralLayout.addWidget(self.files_strip)
 		for doc in (self.quests, self.locale, self.assort, self.locks):
@@ -205,6 +205,10 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 			menu.addSeparator()
 			menu.addAction(save)
 			menu.addAction(save_as)
+		custom_menu = self.files_strip.segment("custom_items").menu  # (custom items are only imported for reference: see import_custom_items)
+		for action, slot in ((self.actionImportCustomItems, self.import_custom_items), (self.actionImportCustomItemsFolder, self.import_custom_items_folder)):
+			action.triggered.connect(lambda _checked=False, slot=slot: slot())
+			custom_menu.addAction(action)
 		reference_menu = self.files_strip.segment("references").menu
 		for action, slot in (
 			(self.actionAddReferences, self.add_references), (self.actionAddReferenceFolder, self.add_reference_folder),
@@ -312,14 +316,16 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 		return len(data)
 
 	# --- reference files ----------------------------------------------------------------------
-	def add_references(self, paths=None):
+	def add_references(self, paths=None, only=None, what="reference file"):
+		"""Add files (picked if not given) as reference files; only: the reference kinds to keep (core.references.KIND_LABEL);
+		what names them in the status bar."""
 		if paths is None:
-			paths, _ = QFileDialog.getOpenFileNames(self, "Add reference files", "", JSON_FILTER)
+			paths, _ = QFileDialog.getOpenFileNames(self, f"Add {what}s", "", JSON_FILTER)
 		if not paths:
 			return None
-		added, skipped = self.references.add(paths)
+		added, skipped = self.references.add(paths, only=only)
 		self._references_changed()
-		text = f"Added {len(added)} reference file{'' if len(added) == 1 else 's'}."
+		text = f"Added {len(added)} {what}{'' if len(added) == 1 else 's'}."
 		if skipped:
 			text += f" Left out: {', '.join(f'{name} ({why})' for name, why in skipped[:3])}" + (" ..." if len(skipped) > 3 else "")
 		self.statusBar().showMessage(text, 15000)
@@ -333,6 +339,19 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 		if not folder:
 			return None
 		return self.add_references([folder])
+
+	def import_custom_items(self, paths=None):
+		"""Import WTT custom item files for reference: they are added to the reference files (only custom item files are
+		kept), so their items are named, checked and listed in Find IDs as your items. They are not edited or saved here."""
+		if paths is None:
+			paths, _ = QFileDialog.getOpenFileNames(self, "Import custom items for reference", "", JSON_FILTER)
+		return self.add_references(paths, only=(CUSTOM_ITEMS,), what="custom item file") if paths else None
+
+	def import_custom_items_folder(self, folder=None):
+		"""The custom item files in a folder (and the folders inside it), such as a mod's db/CustomItems."""
+		if folder is None:
+			folder = QFileDialog.getExistingDirectory(self, "Import the custom item files in a folder for reference")
+		return self.import_custom_items([folder]) if folder else None
 
 	def manage_references(self):
 		dialog = ReferencesDialog(self.references, self)
@@ -382,6 +401,11 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 				file_text = ("not saved yet" if count else "empty") + (f" \u00b7 {imports}" if imports else "")
 			state, tone = ("unsaved", "warn") if doc.dirty else (("saved", "ok") if doc.path else ("", "muted"))
 			self.files_strip.segment(key).set_info(count, state, tone, file_text, str(doc.path) if doc.path else "")
+		custom_files = self.references.custom_item_files()
+		custom_count = len(self.references.custom_item_rows())
+		file_text = f"{len(custom_files)} file{'' if len(custom_files) == 1 else 's'} \u00b7 for reference" if custom_files else "none yet"
+		tip = "\n".join(ref.name for ref in custom_files) or "No custom item files yet: Import adds them to the reference files"
+		self.files_strip.segment("custom_items").set_info(custom_count, "", "muted", file_text, tip)
 		files = self.references.files
 		names = "\n".join(ref.name + (" (open for editing: left out)" if self.references.is_open(ref) else "") for ref in files)
 		self.files_strip.segment("references").set_info(len(files), "", "muted", "", names or "No reference files yet")  # (the count in the title says it; the file names are the tooltip)
