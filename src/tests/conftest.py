@@ -27,6 +27,14 @@ def no_real_reference_files(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_real_last_files(tmp_path_factory, monkeypatch):
+	"""Nor is the list of files open when the program was last closed (data/last_files.json): "Load last files on open" is
+	on by default, so a test window that opens a file would otherwise write it. (In a folder of its own: some tests count
+	the files in theirs.)"""
+	monkeypatch.setattr("core.last_files.LAST_FILES_FILE", tmp_path_factory.mktemp("last_files") / "last_files.json")
+
+
+@pytest.fixture(autouse=True)
 def no_imported_maps(tmp_path, monkeypatch):
 	"""Nor are the maps imported on this computer (data/maps): every test starts with none."""
 	monkeypatch.setattr("maps.mapdata.MAPS_DIR", tmp_path / "no_maps")

@@ -17,7 +17,7 @@ from maps import zones as Z
 from schema import registry, validate
 from schema.issues import ERROR, WARNING
 
-GAME = Path(os.environ.get("SPT_GAME", r"I:\Games\SPT-4-1-6-testing"))  # (an SPT 4.1 game folder; the live import test is skipped without one)
+GAME = Path(os.environ["SPT_GAME"]) if os.environ.get("SPT_GAME") else None  # (an SPT 4.1 game folder; the live import test is skipped without one)
 
 
 def _record(zone_id, kind="placeitem", where="bigmap", position=(5, 1, 5), scale=(2, 2, 2), rotation=(0, 0, 0, 1)):
@@ -278,7 +278,7 @@ def test_a_file_written_is_swapped_in_whole(tmp_path):
 
 # --- the real game ------------------------------------------------------------------------------------------
 
-@pytest.mark.skipif(not (GAME / "EscapeFromTarkov_Data" / "globalgamemanagers").is_file(), reason="no SPT 4.1 game folder (set SPT_GAME)")
+@pytest.mark.skipif(GAME is None or not (GAME / "EscapeFromTarkov_Data" / "globalgamemanagers").is_file(), reason="no SPT 4.1 game folder (set SPT_GAME)")
 def test_importing_a_real_map_finds_its_zones_and_floor(tmp_path):
 	summary = M.import_maps(GAME, tmp_path, ["Labyrinth"])
 	assert summary["Labyrinth"]["zones"] >= 5 and summary["Labyrinth"]["polygons"] > 1000

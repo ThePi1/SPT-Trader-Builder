@@ -1,7 +1,7 @@
 """Copy the game data the app reads from an SPT database folder into data/database, so the
 app can show item and trader names without the user choosing a folder.
 
-    python tools/bundle_database.py "I:\\Games\\SPT-4-0-13-BASE-COPY\\SPT\\SPT_Data\\database" [--languages en,ru]
+    python tools/bundle_database.py "<SPT_Data/database folder>" [--languages en,ru]
 
 The source folder is only read. The locations and traders folders are never touched (the traders come from data/traders.json). globals.json is cut down
 to the composite items (ItemPresets).

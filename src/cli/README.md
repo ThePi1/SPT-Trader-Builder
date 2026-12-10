@@ -28,7 +28,7 @@ relative to it:
 	"spawns": "db/CustomLootspawns/CustomSpawnpointsForced/spawns.json",
 	"references": ["db/CustomItems", "db/CustomQuests/y/Quests/quests.json"],
 	"language": "en",
-	"game": "I:/Games/SPT"
+	"game": "<game folder>"
 }
 ```
 

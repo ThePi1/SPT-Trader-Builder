@@ -1,9 +1,10 @@
 """Build the Windows program:  python tools/build.py   (needs: pip install pyinstaller)
 
 Makes dist/SPTTraderBuilder/ with the program, a lib/ folder (Python and Qt; PyInstaller calls it _internal
-unless told otherwise), a data/ folder next to it (settings.ini, the bundled game data, your saved items) and
-LICENSE (the MIT License and the notice for the SPT files; it must go with the program).
-Run tools/bundle_database.py first to include the game data.
+unless told otherwise), a data/ folder next to it (settings.ini with every setting at its default, the bundled game
+data) and LICENSE (the MIT License and the notice for the SPT files; it must go with the program). Your own files in
+data/ stay out: your settings (the shipped settings.ini has only the comments of yours), saved items, reference list
+and imported maps. Run tools/bundle_database.py first to include the game data.
 """
 
 import os
@@ -13,6 +14,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))  # (run as python tools/build.py: the program's own modules are in ROOT)
+from core.settings import default_ini_text  # noqa: E402
 NAME = "SPTTraderBuilder"
 CONTENTS_DIR = "lib"  # the folder for everything but the .exe and our own data/ (PyInstaller's default is _internal)
 LICENSE_FILE = ROOT.parent / "LICENSE"  # in the root of the repository
@@ -43,11 +46,23 @@ def main():
 	if data.exists():
 		shutil.rmtree(data)
 	shutil.copytree(ROOT / "data", data, ignore=_left_out)
+	write_settings(data)
 	add_license(out)
 	print(f"Built {out}")
 
 
-LEFT_OUT = {"my_items.json", "references.json", "last_files.json"}  # yours, in data/
+def write_settings(data, template=None):
+	"""Write data/settings.ini with every setting at its default (core.settings.default_ini_text), with the comments
+	of template (default: your data/settings.ini; none if there is none)."""
+	template = Path(template) if template else ROOT / "data" / "settings.ini"
+	text = ""
+	if template.is_file():
+		with open(template, encoding="utf-8", newline="") as f:  # (its line endings kept)
+			text = f.read()
+	(Path(data) / "settings.ini").write_text(default_ini_text(text), encoding="utf-8", newline="")
+
+
+LEFT_OUT = {"my_items.json", "references.json", "last_files.json", "settings.ini"}  # yours, in data/ (settings.ini is written anew: write_settings)
 LEFT_OUT_FOLDERS = {"maps"}  # data/maps: the maps imported from your game (the game's own data: never shared)
 
 

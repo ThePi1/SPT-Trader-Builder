@@ -35,8 +35,9 @@ The SPT data files are licensed under CC BY-NC-SA 4.0:
   src/schema/vanilla_profile.json
   src/tests/fixtures/
 
-They come from Single Player Tarkov (SPT), by Refringing:
-https://github.com/sp-tarkov/server-csharp
+They come from Single Player Tarkov (SPT), by Refringing, which has been Single Player Tushonka since August 2026:
+https://github.com/SP-Tushonka/server-csharp
+They were first taken from https://github.com/sp-tarkov/server-csharp, now archived.
 Some files have been modified from their original copies.
 
 License text: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.txt
