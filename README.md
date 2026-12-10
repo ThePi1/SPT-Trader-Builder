@@ -125,4 +125,4 @@ python tools/bundle_database.py "C:\path\to\SPT_Runtime\SPT_Data\database"
 
 ## Credits and license
 
-The program's own code is under the MIT License. It also includes game data from [Single Player Tarkov](https://github.com/sp-tarkov/server-csharp) (SPT), which is licensed under CC BY-NC-SA 4.0. The SPT Trader Builder Team is not associated with the SPT project. See [LICENSE](LICENSE) for the full details.
+The program's own code is under the MIT License. It also includes game data from [Single Player Tarkov](https://github.com/SP-Tushonka/server-csharp) (SPT, Single Player Tushonka since August 2026), which is licensed under CC BY-NC-SA 4.0. The SPT Trader Builder Team is not associated with the SPT project. See [LICENSE](LICENSE) for the full details.

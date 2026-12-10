@@ -40,7 +40,7 @@ def test_the_license_has_the_mit_text_and_then_the_spt_section():
 	section = text[spt:]
 	for needed in (
 		"CC BY-NC-SA 4.0", "src/data/database/", "src/schema/server_models.json", "src/schema/vanilla_profile.json", "src/tests/fixtures/",
-		"Single Player Tarkov", "Refringing", "https://github.com/sp-tarkov/server-csharp", "modified",
+		"Single Player Tarkov", "Refringing", "https://github.com/SP-Tushonka/server-csharp", "https://github.com/sp-tarkov/server-csharp", "modified",
 		"https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.txt", "is not associated with the SPT project",
 		"UNLESS OTHERWISE SEPARATELY UNDERTAKEN BY THE LICENSOR", "absolute disclaimer and\n     waiver of all liability.",
 	):
