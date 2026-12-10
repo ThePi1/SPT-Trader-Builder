@@ -3,7 +3,7 @@
 ################################################################################
 ## Form generated from reading UI file 'main_window.ui'
 ##
-## Created by: Qt User Interface Compiler version 6.12.0
+## Created by: Qt User Interface Compiler version 6.6.0
 ##
 ## WARNING! All changes made in this file will be lost when recompiling UI file!
 ################################################################################
@@ -64,10 +64,6 @@ class Ui_MainWindowForm(object):
         self.actionLocksSave.setObjectName(u"actionLocksSave")
         self.actionLocksSaveAs = QAction(MainWindowForm)
         self.actionLocksSaveAs.setObjectName(u"actionLocksSaveAs")
-        self.actionImportCustomItems = QAction(MainWindowForm)
-        self.actionImportCustomItems.setObjectName(u"actionImportCustomItems")
-        self.actionImportCustomItemsFolder = QAction(MainWindowForm)
-        self.actionImportCustomItemsFolder.setObjectName(u"actionImportCustomItemsFolder")
         self.actionAddReferences = QAction(MainWindowForm)
         self.actionAddReferences.setObjectName(u"actionAddReferences")
         self.actionAddReferenceFolder = QAction(MainWindowForm)
@@ -144,8 +140,6 @@ class Ui_MainWindowForm(object):
         self.menuAssort.setObjectName(u"menuAssort")
         self.menuLocks = QMenu(self.menuFile)
         self.menuLocks.setObjectName(u"menuLocks")
-        self.menuCustomItems = QMenu(self.menuFile)
-        self.menuCustomItems.setObjectName(u"menuCustomItems")
         self.menuReferences = QMenu(self.menuFile)
         self.menuReferences.setObjectName(u"menuReferences")
         self.menuEdit = QMenu(self.menubar)
@@ -169,7 +163,6 @@ class Ui_MainWindowForm(object):
         self.menuFile.addAction(self.menuLocale.menuAction())
         self.menuFile.addAction(self.menuAssort.menuAction())
         self.menuFile.addAction(self.menuLocks.menuAction())
-        self.menuFile.addAction(self.menuCustomItems.menuAction())
         self.menuFile.addAction(self.menuReferences.menuAction())
         self.menuFile.addSeparator()
         self.menuFile.addAction(self.actionExit)
@@ -199,8 +192,6 @@ class Ui_MainWindowForm(object):
         self.menuLocks.addSeparator()
         self.menuLocks.addAction(self.actionLocksSave)
         self.menuLocks.addAction(self.actionLocksSaveAs)
-        self.menuCustomItems.addAction(self.actionImportCustomItems)
-        self.menuCustomItems.addAction(self.actionImportCustomItemsFolder)
         self.menuReferences.addAction(self.actionAddReferences)
         self.menuReferences.addAction(self.actionAddReferenceFolder)
         self.menuReferences.addAction(self.actionManageReferences)
@@ -258,14 +249,6 @@ class Ui_MainWindowForm(object):
         self.actionLocksImport.setText(QCoreApplication.translate("MainWindowForm", u"Import...", None))
         self.actionLocksSave.setText(QCoreApplication.translate("MainWindowForm", u"Save", None))
         self.actionLocksSaveAs.setText(QCoreApplication.translate("MainWindowForm", u"Save as...", None))
-        self.actionImportCustomItems.setText(QCoreApplication.translate("MainWindowForm", u"&Import custom items...", None))
-#if QT_CONFIG(tooltip)
-        self.actionImportCustomItems.setToolTip(QCoreApplication.translate("MainWindowForm", u"Add WTT custom item files to the reference files: Find IDs lists their items as yours", None))
-#endif // QT_CONFIG(tooltip)
-        self.actionImportCustomItemsFolder.setText(QCoreApplication.translate("MainWindowForm", u"Import a custom items &folder...", None))
-#if QT_CONFIG(tooltip)
-        self.actionImportCustomItemsFolder.setToolTip(QCoreApplication.translate("MainWindowForm", u"Add the WTT custom item files in a folder (such as a mod's db/CustomItems) to the reference files", None))
-#endif // QT_CONFIG(tooltip)
         self.actionAddReferences.setText(QCoreApplication.translate("MainWindowForm", u"&Add reference files...", None))
 #if QT_CONFIG(tooltip)
         self.actionAddReferences.setToolTip(QCoreApplication.translate("MainWindowForm", u"Files that are only looked at (other mods' quests, items, traders), never edited or saved", None))
@@ -326,7 +309,6 @@ class Ui_MainWindowForm(object):
         self.menuLocale.setTitle(QCoreApplication.translate("MainWindowForm", u"&Locale", None))
         self.menuAssort.setTitle(QCoreApplication.translate("MainWindowForm", u"&Trader assort", None))
         self.menuLocks.setTitle(QCoreApplication.translate("MainWindowForm", u"Quest &assort", None))
-        self.menuCustomItems.setTitle(QCoreApplication.translate("MainWindowForm", u"&Custom items", None))
         self.menuReferences.setTitle(QCoreApplication.translate("MainWindowForm", u"&References", None))
         self.menuEdit.setTitle(QCoreApplication.translate("MainWindowForm", u"&Edit", None))
         self.menuSettings.setTitle(QCoreApplication.translate("MainWindowForm", u"&Settings", None))

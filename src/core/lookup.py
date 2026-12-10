@@ -83,8 +83,7 @@ def _parts(items):
 
 def build_rows(gamedata, quests=None, kinds=None, library=None, references=None):
 	"""Every Row for the kinds asked for (all if None). quests is {id: quest} being edited; they come first,
-	then the saved composite items of the library, if given. The custom items in the references are items too, listed
-	first with the detail "your item" (as the quests being edited are "your quest"), not as reference items."""
+	then the saved composite items of the library, if given."""
 	want = set(kinds) if kinds else set(KIND_LABEL)
 	rows = []
 	seen = set()
@@ -97,8 +96,6 @@ def build_rows(gamedata, quests=None, kinds=None, library=None, references=None)
 			if quest_id not in seen:
 				rows.append(Row(quest_id, gamedata.quest_name(quest_id), QUEST, gamedata.trader_name(quest.get("traderId", ""))))
 	if ITEM in want:
-		if references is not None:  # (the custom items in the reference files are the user's own, as the open quests are: they come first)
-			rows += [Row(i, n, ITEM, "your item") for i, n, _source in references.custom_item_rows() if i not in gamedata.items]
 		rows += _item_rows(gamedata)
 	if CATEGORY in want:
 		rows += _category_rows(gamedata)
