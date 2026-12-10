@@ -69,7 +69,9 @@ ones that check the base game read the bundled data.
     python -m pytest -q
 
 The tests that check against the base game use the game data bundled in `data/database` (and one trader assort and every
-trader's quest assort in `tests/fixtures`), so they run anywhere.
+trader's quest assort in `tests/fixtures`), so they run anywhere. One test reads a real game's maps
+(`test_importing_a_real_map_finds_its_zones_and_floor`): it is skipped unless the environment variable `SPT_GAME` names
+an SPT 4.1 game folder (the one with `EscapeFromTarkov_Data`).
 
 ## Layout
 

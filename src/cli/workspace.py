@@ -12,10 +12,11 @@ A project file is JSON. Paths are relative to the project file's folder:
         "zone_files": ["db/CustomQuestZones"],   more custom zone files or folders, for checking (optional)
         "spawns": "db/CustomLootspawns/CustomSpawnpointsForced/spawns.json",
                                                  the item spawn file `zones edit` changes (optional)
-        "game": "I:/Games/SPT",                  the game's folder, for importing maps (optional)
-        "spt": "I:/Games/SPT/SPT_Runtime",       the SPT server's folder, for `check --server` (optional; default:
+        "game": "<game folder>",                 the game's folder, for importing maps (optional)
+        "spt": "<game folder>/SPT_Runtime",      the SPT server's folder, for `check --server` (optional; default:
                                                  the game folder's SPT_Runtime)
-        "database": "I:/Games/SPT/.../database", the SPT_Data/database to look names up in (optional; default: the
+        "database": "<SPT_Data/database folder>",
+                                                 the SPT_Data/database to look names up in (optional; default: the
                                                  game folder's, else the app's setting, else the bundled copy)
         "language": "en",                        the language of names (optional; default: the app's setting)
         "references": ["db/CustomItems"]         files and folders whose ids are looked up too: other traders' quests,
