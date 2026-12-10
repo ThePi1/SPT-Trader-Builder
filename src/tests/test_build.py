@@ -58,6 +58,28 @@ def test_every_path_the_license_names_exists():
 def test_the_maps_imported_from_your_game_and_your_own_files_stay_out_of_the_program():
 	data = build.ROOT / "data"
 	assert set(build._left_out(str(data), ["maps", "database", "settings.ini", "my_items.json", "references.json"])) == {
-		"maps", "my_items.json", "references.json",
+		"maps", "my_items.json", "references.json", "settings.ini",  # (settings.ini is written anew: see below)
 	}
 	assert build._left_out(str(data / "database"), ["maps", "locales"]) == []  # (only data/'s own)
+
+
+def test_the_program_ships_every_setting_at_its_default_with_only_the_comments_of_your_settings(tmp_path):
+	from core.settings import SETTINGS, Settings
+
+	yours = tmp_path / "yours.ini"
+	yours.write_bytes(
+		b"# Settings for the SPT Trader Builder.\r\n\r\n[general]\r\n# Write a detailed log.\r\ndebug_logging = true\r\n"
+		b"enable_debug_options = true\r\nmy_own_key = something\r\n\r\n[data]\r\n# Your SPT_Data/database folder.\r\n"
+		b"database_folder = X:/somewhere/SPT/SPT_Data/database\r\n\r\n[lists]\r\nlookup_max_rows = 7000\r\n"
+		b"\r\n[mine]\r\nnote = only mine\r\n"
+	)
+	shipped = tmp_path / "data"
+	shipped.mkdir()
+	build.write_settings(shipped, yours)
+	text = (shipped / "settings.ini").read_bytes().decode("utf-8")
+	assert Settings.load(shipped / "settings.ini").values() == {s.key: s.default for s in SETTINGS}
+	assert "# Write a detailed log.\r\ndebug_logging = false\r\n" in text and "# Your SPT_Data/database folder.\r\ndatabase_folder = \r\n" in text
+	assert "X:/somewhere" not in text and "my_own_key" not in text and "only mine" not in text and "7000" not in text
+	assert "software_3d = false\r\n" in text  # (a setting your file lacks is added)
+	build.write_settings(shipped, tmp_path / "none.ini")  # (no settings file of yours: the defaults alone)
+	assert Settings.load(shipped / "settings.ini").values() == {s.key: s.default for s in SETTINGS}

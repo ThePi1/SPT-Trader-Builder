@@ -23,7 +23,7 @@ def ini(tmp_path, text="[general]\ndebug_logging = false\n"):
 
 def test_every_limit_has_a_default_and_loads_from_the_file(tmp_path):
 	settings = Settings.load(ini(tmp_path))
-	assert [getattr(settings, k) for k in LIMIT_KEYS] == [5000, 400, 300, 500]
+	assert [getattr(settings, k) for k in LIMIT_KEYS] == [5000, 2000, 1000, 500]
 	settings = Settings.load(ini(tmp_path, "[lists]\nlocale_max_entries = 12\nlookup_max_rows = 99999\n"))
 	assert (settings.locale_max_entries, settings.lookup_max_rows) == (12, 99999)
 
@@ -41,7 +41,7 @@ def test_update_validates_and_saves_limits_keeping_the_comments(tmp_path):
 		settings.update({"lookup_max_rows": 3})
 	with pytest.raises(ValueError):
 		settings.update({"lookup_max_rows": True})
-	assert settings.lookup_max_rows == 400
+	assert settings.lookup_max_rows == 2000
 	settings.update({"locale_max_entries": 250, "lookup_max_rows": 50})
 	text = path.read_text(encoding="utf-8")
 	assert "# keep me" in text and "# the locale tab" in text and "locale_max_entries = 250" in text and "lookup_max_rows = 50" in text
@@ -54,7 +54,7 @@ def test_limit_falls_back_to_the_default_for_missing_or_odd_settings():
 	class Odd:
 		lookup_max_rows = 0
 
-	assert S.limit(Odd(), "lookup_max_rows") == 400
+	assert S.limit(Odd(), "lookup_max_rows") == 2000
 	assert S.limit(Settings({"lookup_max_rows": 7}), "lookup_max_rows") == 7
 
 
@@ -143,7 +143,7 @@ def test_the_settings_dialog_edits_the_limits(app, tmp_path):
 	dialog = SettingsDialog(settings, None)
 	spins = {key: dialog.controls[key] for key in LIMIT_KEYS}
 	assert all(isinstance(spin, QSpinBox) for spin in spins.values())
-	assert [spin.value() for spin in spins.values()] == [5000, 400, 300, 500]
+	assert [spin.value() for spin in spins.values()] == [5000, 2000, 1000, 500]
 	spins["lookup_max_rows"].setValue(150)
 	dialog.accept()
 	assert settings.lookup_max_rows == 150

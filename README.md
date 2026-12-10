@@ -90,7 +90,7 @@ Open **Settings > Settings...** to change:
 - **Always ask for a file name when saving**: by default, Save writes to the file you opened.
 - **Draw the 3D map without the graphics card**: for a PC where the Zones tab's map stays black or the program closes when it opens. Drawing is slower.
 - **Enable debug options**: adds a **Debug** menu next to Help. Its two tools save a new, cleaned-up trader assort file or quest assort file made only from what the program knows (the open assort's offers; the links to known offers and quests). Nothing you have open is changed.
-- **Load last files on open**: when the program starts, open the quest, locale, trader assort and quest assort files that were open when you last closed it. It asks the same questions as File > Open, such as which trader an assort is for. Imported files are not reopened. Off unless you turn it on.
+- **Load last files on open**: when the program starts, open the quest, locale, trader assort and quest assort files that were open when you last closed it. It asks the same questions as File > Open, such as which trader an assort is for. Imported files are not reopened. On unless you turn it off.
 - **Copy locale into every language file**: when you save the locale, also add your quests' text to the other languages' files in the same folder.
 
 Restart the program after changing the folder or the language.
@@ -112,7 +112,7 @@ cd src
 python tools/build.py
 ```
 
-The finished program is in `src/dist/SPTTraderBuilder/`. That folder holds `SPTTraderBuilder.exe`, the `lib` folder (the program needs it to run), the `data` folder and `LICENSE`. To make a release, zip the whole `SPTTraderBuilder` folder.
+The finished program is in `src/dist/SPTTraderBuilder/`. That folder holds `SPTTraderBuilder.exe`, the `lib` folder (the program needs it to run), the `data` folder and `LICENSE`. Your own files stay out of it: its `data/settings.ini` has every setting at its default (only the comments of your `src/data/settings.ini` go with it), and your saved items, reference list and imported maps aren't copied. To make a release, zip the whole `SPTTraderBuilder` folder.
 
 To check everything first, run `python -m pytest -q tests` from the `src` folder.
 

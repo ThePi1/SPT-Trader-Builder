@@ -57,9 +57,9 @@ def make_window(tmp_path, monkeypatch, enabled=True):
 
 # --- the setting ---------------------------------------------------------------------------------
 
-def test_the_setting_exists_is_off_by_default_and_is_in_the_settings_window(app):
-	assert BY_KEY["load_last_files"].default is False and BY_KEY["load_last_files"].kind == "bool"
-	assert Settings().load_last_files is False  # (a missing entry is off)
+def test_the_setting_exists_is_on_by_default_and_is_in_the_settings_window(app):
+	assert BY_KEY["load_last_files"].default is True and BY_KEY["load_last_files"].kind == "bool"
+	assert Settings().load_last_files is True  # (a missing entry is on)
 	dialog = dialogs.SettingsDialog(Settings(), None)
 	assert "load_last_files" in dialog.controls and dialogs._LABELS["load_last_files"] == "Load last files on open"
 

@@ -59,7 +59,7 @@ SETTINGS = (
 	Setting("general", "debug_logging", "bool", False),
 	Setting("general", "copy_locale_to_all_languages", "bool", False),
 	Setting("general", "save_asks_for_file", "bool", False),
-	Setting("general", "load_last_files", "bool", False),  # (off unless it is turned on)
+	Setting("general", "load_last_files", "bool", True),
 	Setting("general", "enable_debug_options", "bool", False),
 	Setting("data", "database_folder", "path", ""),
 	Setting("data", "language", "text", "en"),
@@ -67,13 +67,13 @@ SETTINGS = (
 	Setting("defaults", "side", "text", "Pmc"),
 	Setting("defaults", "trader", "text", ""),
 	Setting("display", "show_all_fields", "bool", False),
-	Setting("display", "show_json_preview", "bool", False),
+	Setting("display", "show_json_preview", "bool", True),
 	Setting("display", "mark_uncommon_fields", "bool", True),
 	Setting("display", "problems_collapsed", "bool", True),  # (set by the Problems header, not in the dialog)
 	Setting("display", "software_3d", "bool", False),  # the Zones tab's 3D view without the graphics card (read at start)
 	Setting("lists", "locale_max_entries", "int", 5000),  # the Locale tab
-	Setting("lists", "lookup_max_rows", "int", 400),  # Find IDs, and the pickers that search for an id
-	Setting("lists", "problems_max_shown", "int", 300),  # the Problems list under the quests
+	Setting("lists", "lookup_max_rows", "int", 2000),  # Find IDs, and the pickers that search for an id
+	Setting("lists", "problems_max_shown", "int", 1000),  # the Problems list under the quests
 	Setting("lists", "explorer_max_problems", "int", 500),  # the results of Schema Explorer > Check a file
 	Setting("updates", "version_file", "path", "data/version.txt"),
 	Setting("updates", "version_url", "url", "https://raw.githubusercontent.com/ThePi1/SPT-Trader-Builder/main/src/data/version.txt"),
@@ -236,6 +236,42 @@ def update_ini_text(text, values):
 			out[end] += eol
 		out.insert(end + 1, f"{key} = {pending.pop(key)}{eol}")
 	return "".join(out)
+
+
+def default_ini_text(template=""):
+	"""settings.ini text with every setting at its default (SETTINGS), for the program as it is shipped
+	(tools/build.py): the template's comments, sections and order are kept, each setting it has is set to its default,
+	any other entry is dropped, and the settings it lacks are added. So none of the values of whoever builds it go with
+	it; only the template's comments do."""
+	eol = "\r\n" if "\r\n" in template else "\n"
+	defaults = {s.key: s.default for s in SETTINGS}
+	out = []
+	section = None
+	written = set()
+	dropping = False
+	for line in template.splitlines(keepends=True):
+		if dropping:
+			if line.strip() and line[0] in " \t":  # (a value continued on the next line goes with it)
+				continue
+			dropping = False
+		body = line.rstrip("\r\n")
+		ending = line[len(body) :] or eol
+		m = _SECTION_RE.match(body)
+		if m:
+			section = m.group(1)
+		else:
+			m = _KEY_RE.match(body)
+			if m:
+				key = m.group("key").strip().lower()
+				dropping = True
+				if key not in BY_KEY or BY_KEY[key].section != section or key in written:
+					continue
+				written.add(key)
+				line = f"{m.group('key')}{m.group('sep')}{to_text(key, defaults[key])}{ending}"
+		out.append(line)
+	text = "".join(out)
+	missing = {key: value for key, value in defaults.items() if key not in written}
+	return update_ini_text(text, missing) if missing else text
 
 
 def save(path, values):
