@@ -171,6 +171,11 @@ def _check_reward(reward, list_key, path, ids, gamedata):
 	if not isinstance(reward, dict):
 		return [Issue(ERROR, path, "A reward must be an object.")]
 	_remember_id(ids, reward.get("id"), path + ("id",), issues, "reward")
+	if reward.get("isHidden") is True:
+		issues.append(Issue(WARNING, path + ("isHidden",), (
+			"isHidden does nothing: neither the game nor the SPT server reads it, so players see this reward. "
+			"To hide it until the quest can be handed in, tick Hidden until earned (\"unknown\": true)."
+		)))
 	kind = registry.kind_of(reward, "reward")
 	spec = registry.spec_of(reward, "reward")
 	if not registry.is_known(reward, "reward"):

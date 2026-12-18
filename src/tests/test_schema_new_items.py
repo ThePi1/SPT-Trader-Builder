@@ -70,6 +70,28 @@ def test_new_reward_is_valid_and_vanilla_like(kind):
 		assert not set(spec.base) - set(profile["keys"]) - {"items"}
 
 
+def test_is_hidden_is_written_as_the_game_writes_it_but_has_no_field_and_true_is_warned_about():
+	"""Nothing reads isHidden: the game client's QuestReward has no such member and no SPT 4.1.6 server code reads it.
+	"unknown" (Hidden until earned) is what hides a reward. So no form offers isHidden, a new reward still has it false
+	(as 2,720 of the base game's rewards do), and a reward that sets it true is warned about."""
+	from schema.issues import WARNING
+
+	for kind, spec in rewards.REWARDS.items():
+		assert spec.field("isHidden") is None and spec.field("unknown") is not None, kind
+		assert registry.new_item("reward", kind)["isHidden"] is False, kind
+	reward = registry.new_item("reward", "Experience")
+	reward["isHidden"] = True
+	hidden = [i for i in validate.validate_quest(quest_with(reward=reward)) if i.path[-1:] == ("isHidden",)]
+	assert len(hidden) == 1 and hidden[0].level == WARNING and '"unknown": true' in hidden[0].message
+	reward["isHidden"] = False
+	assert not [i for i in validate.validate_quest(quest_with(reward=reward)) if "isHidden" in i.path]
+
+
+def test_no_base_game_reward_is_warned_about_for_is_hidden(vanilla_quests):
+	issues = [i for quest_id, quest in vanilla_quests.items() for i in validate.validate_quest(quest, quest_id)]
+	assert not [i for i in issues if i.path[-1:] == ("isHidden",)]
+
+
 def test_every_field_of_every_spec_is_known_to_the_server_models():
 	"""A form field for a key the server ignores would do nothing in the game."""
 	records = {

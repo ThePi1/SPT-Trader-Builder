@@ -42,7 +42,7 @@ def _base(reward_type, **keys):
 		"availableInGameEditions": [],
 		"gameMode": list(choices.DEFAULT_REWARD_GAME_MODES),
 		"id": "",
-		"isHidden": False,
+		"isHidden": False,  # (as the base game writes nearly every reward; nothing reads it, so no field shows it: see NOT_READ)
 		"type": reward_type,
 		"unknown": False,
 	}
@@ -50,9 +50,13 @@ def _base(reward_type, **keys):
 	return dict(sorted(item.items(), key=lambda kv: kv[0]))
 
 
+# Keys of a reward that neither the game nor the SPT server reads. isHidden: the client's QuestReward has no such
+# member (its JSON reader skips the key) and no server code reads Reward.IsHidden (SPT 4.1.6). Hiding a reward until
+# it is earned is "unknown"; validate warns about isHidden set to true.
+NOT_READ = ("isHidden",)
+
 _COMMON = (
 	Field("unknown", "Hidden until earned", BOOL, False, advanced=True),
-	Field("isHidden", "Hide in list", BOOL, False, advanced=True),
 	Field("gameMode", "Game modes", LIST, ["regular", "pve"], choices="game_modes", open=True, advanced=True),
 	Field("availableInGameEditions", "Only for editions", LIST, [], advanced=True),
 	Field("index", "Order", INT, 0, advanced=True, minimum=0),
