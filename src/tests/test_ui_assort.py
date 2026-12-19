@@ -26,7 +26,7 @@ def make(assort=None):
 	return tab, assort_doc, locks
 
 
-def test_add_copy_delete_offer_and_undo(app):
+def test_add_copy_delete_offer_and_undo(app, monkeypatch):
 	tab, doc, locks = make()
 	tab.add_offer()
 	assert len(A.offer_ids(doc.data)) == 1 and not A.validate_assort(doc.data)
@@ -37,7 +37,7 @@ def test_add_copy_delete_offer_and_undo(app):
 	tab.refresh()
 	from PySide6.QtWidgets import QMessageBox
 
-	QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes)
+	monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.Yes)
 	tab.delete_offer()
 	assert doc.data == A.empty_assort()
 

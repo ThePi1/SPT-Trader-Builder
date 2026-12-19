@@ -250,8 +250,8 @@ class EdgeItem(QGraphicsItem):
 class GraphScene(QGraphicsScene):
 	activated = Signal(str)  # a quest was double-clicked
 
-	def __init__(self, graph, layout, trader_names, hues, dark):
-		super().__init__()
+	def __init__(self, graph, layout, trader_names, hues, dark, parent=None):
+		super().__init__(parent)
 		self.items_by_id, self.edge_items, self.dark = {}, [], dark
 		degrees = {}
 		for edge in graph.edges:
@@ -339,7 +339,9 @@ class GraphView(QGraphicsView):
 		if old is not None:  # (it is going away: what happens to its selection then is nobody's business)
 			old.selectionChanged.disconnect(self._selection_changed)
 			old.activated.disconnect(self.node_activated)
-		self.graph_scene = GraphScene(graph, layout, trader_names, hues, self.dark)
+		# (the view owns its scene: one left to itself is freed as the program ends, and one with a quest selected then says its
+		# selection changed, to code that is already gone, which crashes)
+		self.graph_scene = GraphScene(graph, layout, trader_names, hues, self.dark, self)
 		self.graph_scene.selectionChanged.connect(self._selection_changed)
 		self.graph_scene.activated.connect(self.node_activated)
 		self.setSceneRect(QRectF())  # (the room the last picture had is not this one's)

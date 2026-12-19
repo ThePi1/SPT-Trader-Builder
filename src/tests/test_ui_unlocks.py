@@ -90,12 +90,14 @@ def test_adding_an_unlock_needs_a_trader(app, monkeypatch):
 	assert quests_doc.data[QID]["rewards"]["Success"] == []
 
 
-def test_a_pasted_trader_id_is_used_and_nonsense_is_not(app):
+def test_a_pasted_trader_id_is_used_and_nonsense_is_not(app, monkeypatch):
+	asked = []
+	monkeypatch.setattr(QMessageBox, "question", lambda parent, title, text, *a: asked.append(text) or QMessageBox.StandardButton.Yes)
 	tab, *_ = make()
 	set_trader(tab, TRADER.upper())
-	assert tab.trader_id == TRADER.upper()
+	assert tab.trader_id == TRADER.upper() and not asked
 	set_trader(tab, "not an id")
-	assert tab.trader_id == ""
+	assert tab.trader_id == "" and len(asked) == 1  # (another trader is set: it asks first)
 
 
 def test_a_quest_that_unlocks_the_item_can_be_used_as_its_lock(app):

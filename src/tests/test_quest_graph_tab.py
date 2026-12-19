@@ -368,3 +368,35 @@ def test_the_whole_base_game_is_drawn_quickly(app, vanilla_quests):
 	assert time.perf_counter() - started < 5
 	assert len(drawn(tab)) == len(vanilla_quests)
 	tab.close()
+
+
+CLOSE_WITH_A_QUEST_SELECTED = r"""
+import os, sys
+os.environ["QT_QPA_PLATFORM"] = "offscreen"
+sys.path.insert(0, sys.argv[1])
+from PySide6.QtWidgets import QApplication
+from tests.test_quest_graph_tab import mine
+from ui.quest_graph_tab import QuestGraphTab, Sources
+def use():
+	tab = QuestGraphTab(lambda: Sources(open_quests=mine()))
+	tab.show()
+	tab.refresh()
+	assert tab.view.select("a")
+	app.processEvents()
+	tab.close()
+app = QApplication([])
+use()
+print("closed")
+"""
+
+
+def test_the_program_ends_cleanly_after_a_quest_was_selected(tmp_path):
+	"""The scene outlived its view, and was freed, with its selection, while Python was ending: an access violation."""
+	import subprocess
+	import sys
+	from pathlib import Path
+
+	script = tmp_path / "close.py"
+	script.write_text(CLOSE_WITH_A_QUEST_SELECTED, encoding="utf-8")
+	result = subprocess.run([sys.executable, str(script), str(Path(__file__).resolve().parents[1])], capture_output=True, text=True, timeout=60)
+	assert "closed" in result.stdout and result.returncode == 0, (result.returncode, result.stderr[-500:])
