@@ -33,6 +33,10 @@ from ui.unlock_panel import UnlockOfferPanel
 ROLE = Qt.ItemDataRole.UserRole
 TASK_TIMINGS = tuple(t for t, _k in choices.TASK_TIMINGS)
 REWARD_TIMINGS = tuple(t for t, _k in choices.REWARD_TIMINGS)
+HEADINGS = {  # a quest's two headings (the parts of the quest file their lists are in): the name, and what is said when it is selected
+	"conditions": ("Conditions", "Select a timing to add a condition."),
+	"rewards": ("Rewards", "Select a timing to add a reward."),
+}
 
 
 def _get(data, path):
@@ -42,7 +46,8 @@ def _get(data, path):
 
 
 class Address:
-	"""Where a tree item's data is. kind: quest, group (a list of tasks or rewards), task, subtask, reward."""
+	"""Where a tree item's data is. kind: quest, group (a heading, or a list of tasks or rewards), task, subtask, reward.
+	group: "task", "subtask" or "reward" (with the timing of the list), or a heading's own name (HEADINGS)."""
 
 	def __init__(self, kind, path, group=None, timing=None):
 		self.kind, self.path, self.group, self.timing = kind, tuple(path), group, timing
@@ -233,13 +238,15 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 		return item
 
 	def _label(self, address):
+		if address.group in HEADINGS:
+			return HEADINGS[address.group][0]
 		data = _get(self.doc.data, address.path)
 		names = self._names()
 		if address.kind == "quest":
 			source = self.sources.get(address.path[0])
 			return QUEST.summary(data, names) + (f"  [{source}]" if source else "")
 		if address.kind == "group":
-			return f"{address.timing} ({len(data)})" if address.group != "rewards" else "Rewards"
+			return f"{address.timing} ({len(data)})"
 		return registry.spec_of(data, address.kind).summary(data, names)
 
 	def expand_all(self):
@@ -277,15 +284,19 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 				self._show_hint("Add a quest to begin, or open a quest file.")
 		self._update_move_buttons()
 
+	def _add_heading(self, root, qid, name):
+		return self._add_item(root, HEADINGS[name][0], Address("group", (qid, name), name), bold=True)
+
 	def _build_quest(self, qid, quest):
 		root = self._add_item(self.tree, "", Address("quest", (qid,)), bold=True)
 		root.setText(0, self._label(root.data(0, ROLE)))
+		conditions_item = self._add_heading(root, qid, "conditions")
 		tasks = (quest.get("conditions") or {})
 		for timing in TASK_TIMINGS:
 			path = task_path(qid, timing)
 			if choices.TASK_LIST_KEY[timing] not in tasks:
 				continue
-			group = self._add_item(root, "", Address("group", path, "task", timing), bold=True)
+			group = self._add_item(conditions_item, "", Address("group", path, "task", timing), bold=True)
 			group.setText(0, self._label(group.data(0, ROLE)))
 			for i, task in enumerate(tasks[choices.TASK_LIST_KEY[timing]] or []):
 				node = self._add_item(group, "", Address("task", path + (i,), "task", timing))
@@ -295,7 +306,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 					for j in range(len(counter["conditions"])):
 						sub = self._add_item(node, "", Address("subtask", path + (i, "counter", "conditions", j), "subtask", timing))
 						sub.setText(0, self._label(sub.data(0, ROLE)))
-		rewards_item = self._add_item(root, "Rewards", Address("group", (qid, "rewards"), "rewards"), bold=True)
+		rewards_item = self._add_heading(root, qid, "rewards")
 		rewards = quest.get("rewards") or {}
 		for timing in REWARD_TIMINGS:
 			if timing not in rewards:
@@ -416,12 +427,10 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 
 	def _refresh_labels(self):
 		for item in self._walk():
-			address = item.data(0, ROLE)
-			if address.group != "rewards" or address.kind != "group":
-				try:
-					item.setText(0, self._label(address))
-				except (KeyError, IndexError, TypeError):
-					pass
+			try:
+				item.setText(0, self._label(item.data(0, ROLE)))
+			except (KeyError, IndexError, TypeError):
+				pass
 
 	def _current(self):
 		item = self.tree.currentItem()
@@ -460,8 +469,10 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 		if item is None:
 			return self._show_hint("Add a quest to begin, or open a quest file.")
 		address = item.data(0, ROLE)
+		if address.group in HEADINGS:
+			return self._show_hint(HEADINGS[address.group][1])
 		if address.kind == "group":
-			return self._show_hint("Press Add to put a " + ("condition" if address.group == "task" else "reward") + " here." if address.group != "rewards" else "The rewards of this quest, by when they are given.")
+			return self._show_hint("Press Add to put a " + ("condition" if address.group == "task" else "reward") + " here.")
 		data = _get(self.doc.data, address.path)
 		spec = QUEST if address.kind == "quest" else registry.spec_of(data, address.kind)
 		qpath = address.path[:1]
@@ -587,7 +598,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 		if address.kind == "quest":
 			return ["task", "reward"]
 		if address.kind == "group":
-			return ["task"] if address.group == "task" else ["reward"]
+			return ["task"] if address.group in ("task", "conditions") else ["reward"]
 		if address.kind == "reward":
 			return ["reward"]
 		if address.kind == "subtask" or self._counter_path(address) is not None:
