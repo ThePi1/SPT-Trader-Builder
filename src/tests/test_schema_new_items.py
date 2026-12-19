@@ -5,7 +5,7 @@ import pytest
 from schema import locale, registry, rewards, server, subtasks, tasks, validate
 from schema.choices import TASK_LIST_KEY
 from schema.issues import errors
-from schema.quest import make_quest
+from schema.quest import QUEST, make_quest
 
 
 def quest_with(task=None, timing="Finish", reward=None, reward_timing="Success"):
@@ -90,6 +90,12 @@ def test_is_hidden_is_written_as_the_game_writes_it_but_has_no_field_and_true_is
 def test_no_base_game_reward_is_warned_about_for_is_hidden(vanilla_quests):
 	issues = [i for quest_id, quest in vanilla_quests.items() for i in validate.validate_quest(quest, quest_id)]
 	assert not [i for i in issues if i.path[-1:] == ("isHidden",)]
+
+
+def test_is_key_is_written_as_the_game_writes_it_but_has_no_field():
+	"""Nothing in the game reads isKey, so the form doesn't offer it; it stays a known key of a quest."""
+	assert QUEST.field("isKey") is None and "isKey" in QUEST.known_keys()
+	assert make_quest(name="Test")["isKey"] is False
 
 
 def test_every_field_of_every_spec_is_known_to_the_server_models():

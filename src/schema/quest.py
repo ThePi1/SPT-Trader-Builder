@@ -20,7 +20,6 @@ QUEST_FIELDS = (
 	Field("secretQuest", "Secret", BOOL, False),
 	Field("instantComplete", "Completes at once", BOOL, False, advanced=True),
 	Field("canShowNotificationsInGame", "Show notifications", BOOL, True, advanced=True),
-	Field("isKey", "Key quest", BOOL, False, advanced=True),
 	Field("status", "Starting state", INT, 0, advanced=True, minimum=0),
 	Field("gameModes", "Arena game modes", LIST, [], advanced=True),
 	Field("progressSource", "Progress source", CHOICE, "eft", choices=("eft", "arena"), open=True, advanced=True),
@@ -47,6 +46,9 @@ BASE = {
 	"gameModes": [],
 	"image": DEFAULT_ICON,
 	"instantComplete": False,
+	# isKey does nothing in SPT 4.1.6, so it has no form field: the client never reads it, and the server only holds it.
+	# It is kept here because every base game quest has it (always false). The client does read "KeyQuest" (a star icon in
+	# the quest list), which no base game quest sets; that is from the decompiled code, not tried in game.
 	"isKey": False,
 	"location": "any",
 	"name": "",
