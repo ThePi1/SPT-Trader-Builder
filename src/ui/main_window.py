@@ -736,6 +736,7 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 			self.locale_tab.refresh()
 			self.lookup_tab.view.refresh()
 			self.zones_tab.check_maps_version()  # (the SPT database chosen may be in another game)
+			self.zones_tab.loot_page.forget()  # (... and has its own loot)
 
 	def show_about(self):
 		dialogs.AboutDialog(self.update_status.local_version, self.update_status.project_url, self).exec()

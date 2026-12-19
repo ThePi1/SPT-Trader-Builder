@@ -30,6 +30,7 @@ from pathlib import Path
 
 from core.ids import new_id
 from maps import geometry as G
+from maps.loot import percent
 from maps.mapdata import location_key
 
 FORCED_FOLDER, LOOSE_FOLDER = "CustomSpawnpointsForced", "CustomSpawnpoints"
@@ -388,9 +389,10 @@ class ItemFacts:
 		return False
 
 
-def check_spawn(spawn, others=(), floors=None, items=None):
+def check_spawn(spawn, others=(), floors=None, items=None, loot=None):
 	"""(errors, warnings, notes) for one spawn. others: the other spawns known (your file's and the references'), for
-	clashes; floors: its map's maps.mapdata.Floors (None: no floor check); items: an ItemFacts (None: no item checks)."""
+	clashes; floors: its map's maps.mapdata.Floors (None: no floor check); items: an ItemFacts (None: no item checks);
+	loot: its map's maps.loot.Loot (None: no check against the game's own spawns, nor how often one by chance comes)."""
 	errors, warnings, notes = [], [], []
 	if server_map(spawn.map_name) is None:
 		errors.append(f"WTT won't find the map '{spawn.map_name}': name it {file_name_of(spawn.location)} (the spawn is dropped otherwise)")
@@ -428,6 +430,18 @@ def check_spawn(spawn, others=(), floors=None, items=None):
 			else:
 				warnings.append(f"Another loose loot spawn on this map has its locationId {spawn.location_id} ({where}): WTT merges them into one point.")
 			break
+	if loot is not None:
+		if spawn.location_id and loot.spot_with_id(spawn.location_id, spawn.forced) is not None:
+			if spawn.forced:
+				errors.append(f"The game has a forced spawn of its own on this map with its locationId {spawn.location_id}: WTT keeps the game's and skips this one.")
+			else:
+				warnings.append(f"The game has a loose loot spot on this map with its locationId {spawn.location_id}: WTT adds this item to that spot, and the spot takes this probability.")
+		if not spawn.always and spawn.probability > 0:
+			drawn = [o.probability for o in same_map if not o.always] + [spawn.probability]
+			notes.append(
+				f"It comes in about {percent(loot.chance_of(spawn.probability, drawn))} of raids: its probability is its weight among this map's "
+				f"{loot.loose:,} loose loot spots, of which a raid uses about {loot.used:,.0f}."
+			)
 	if spawn.always and spawn.id:
 		group = [o for o in same_map if o.always and o.id == spawn.id]
 		if group:

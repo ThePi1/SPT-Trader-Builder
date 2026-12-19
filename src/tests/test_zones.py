@@ -294,6 +294,8 @@ def test_importing_a_real_map_finds_its_zones_and_floor(tmp_path):
 	objects = data.objects  # (every named object, without the copies models have for levels of detail)
 	assert summary["Labyrinth"]["objects"] == len(objects) > 1000
 	assert not any(name.endswith(("_LOD0", "_LOD1")) for name in objects.names)
+	assert summary["Labyrinth"]["containers"] == len(data.containers) >= 30  # (SPT lists 35 there: see maps.loot)
+	assert all(name.startswith("container_") and len(at) == 3 for name, at in data.containers.items())
 	zone_object = next(z for z in data.zones if z["object"])
 	assert objects.search(zone_object["object"])
 	version = data.record["game_version"].split(".")

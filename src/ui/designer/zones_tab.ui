@@ -155,6 +155,16 @@
       </widget>
      </item>
      <item>
+      <widget class="QCheckBox" name="lootBox">
+       <property name="toolTip">
+        <string>The base game's loot: where loose loot, containers and quest items are (from your SPT install's files)</string>
+       </property>
+       <property name="text">
+        <string>Loot</string>
+       </property>
+      </widget>
+     </item>
+     <item>
       <widget class="QCheckBox" name="areasBox">
        <property name="toolTip">
         <string>The parts the map is made of (each a scene of the game), outlined</string>
@@ -1070,6 +1080,200 @@
            </item>
           </layout>
          </widget>
+         <widget class="QWidget" name="lootPage">
+          <attribute name="title">
+           <string>Loot</string>
+          </attribute>
+          <layout class="QVBoxLayout" name="lootPageLayout" stretch="0,0,0,1,0,1,0">
+           <property name="leftMargin">
+            <number>4</number>
+           </property>
+           <property name="topMargin">
+            <number>4</number>
+           </property>
+           <property name="rightMargin">
+            <number>4</number>
+           </property>
+           <property name="bottomMargin">
+            <number>4</number>
+           </property>
+           <item>
+            <widget class="QLineEdit" name="lootSearch">
+             <property name="toolTip">
+              <string>Type part of an item's name and pick it: only the spots that can have it are shown, the likeliest in yellow</string>
+             </property>
+             <property name="placeholderText">
+              <string>Find where an item spawns on this map</string>
+             </property>
+             <property name="clearButtonEnabled">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <layout class="QHBoxLayout" name="lootKindsRow">
+             <item>
+              <widget class="QCheckBox" name="lootLooseBox">
+               <property name="toolTip">
+                <string>Items lying about (circles: blue is rarely there, yellow often)</string>
+               </property>
+               <property name="text">
+                <string>Loose loot</string>
+               </property>
+               <property name="checked">
+                <bool>true</bool>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QCheckBox" name="lootContainersBox">
+               <property name="toolTip">
+                <string>Crates, safes, drawers, bags and so on (orange squares)</string>
+               </property>
+               <property name="text">
+                <string>Containers</string>
+               </property>
+               <property name="checked">
+                <bool>true</bool>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QCheckBox" name="lootQuestBox">
+               <property name="toolTip">
+                <string>The base game's quest items, which are always there (pink circles)</string>
+               </property>
+               <property name="text">
+                <string>Quest items</string>
+               </property>
+               <property name="checked">
+                <bool>true</bool>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </item>
+           <item>
+            <widget class="QLabel" name="lootSummaryLabel">
+             <property name="text">
+              <string/>
+             </property>
+             <property name="wordWrap">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QTreeWidget" name="lootSpotsList">
+             <property name="sizePolicy">
+              <sizepolicy hsizetype="Expanding" vsizetype="Ignored">
+               <horstretch>0</horstretch>
+               <verstretch>0</verstretch>
+              </sizepolicy>
+             </property>
+             <property name="minimumSize">
+              <size>
+               <width>0</width>
+               <height>90</height>
+              </size>
+             </property>
+             <property name="toolTip">
+              <string>The spots likeliest to have the item. Click one to go to it</string>
+             </property>
+             <property name="rootIsDecorated">
+              <bool>false</bool>
+             </property>
+             <property name="uniformRowHeights">
+              <bool>true</bool>
+             </property>
+             <column>
+              <property name="text">
+               <string>Likeliest spots</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>In a raid</string>
+              </property>
+             </column>
+            </widget>
+           </item>
+           <item>
+            <widget class="QLabel" name="lootSpotLabel">
+             <property name="text">
+              <string/>
+             </property>
+             <property name="wordWrap">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QTreeWidget" name="lootItemsList">
+             <property name="sizePolicy">
+              <sizepolicy hsizetype="Expanding" vsizetype="Ignored">
+               <horstretch>0</horstretch>
+               <verstretch>0</verstretch>
+              </sizepolicy>
+             </property>
+             <property name="minimumSize">
+              <size>
+               <width>0</width>
+               <height>90</height>
+              </size>
+             </property>
+             <property name="toolTip">
+              <string>What the spot can have. Double-click an item to see where else it spawns</string>
+             </property>
+             <property name="rootIsDecorated">
+              <bool>false</bool>
+             </property>
+             <property name="uniformRowHeights">
+              <bool>true</bool>
+             </property>
+             <column>
+              <property name="text">
+               <string>Item</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>If it's there</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>In a raid</string>
+              </property>
+             </column>
+            </widget>
+           </item>
+           <item>
+            <layout class="QHBoxLayout" name="lootButtonsRow">
+             <item>
+              <widget class="QPushButton" name="lootCopyButton">
+               <property name="toolTip">
+                <string>Add a spawn of the item chosen in the list above to your item spawn file, at this spot</string>
+               </property>
+               <property name="text">
+                <string>Copy as a new item spawn</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QPushButton" name="lootLookButton">
+               <property name="toolTip">
+                <string>Bring it into view</string>
+               </property>
+               <property name="text">
+                <string>Look at it</string>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </item>
+          </layout>
+         </widget>
         </widget>
        </item>
        <item>
@@ -1136,6 +1340,11 @@
   <tabstop>spawnYawSpin</tabstop>
   <tabstop>spawnAlwaysBox</tabstop>
   <tabstop>spawnChanceSpin</tabstop>
+  <tabstop>lootSearch</tabstop>
+  <tabstop>lootSpotsList</tabstop>
+  <tabstop>lootItemsList</tabstop>
+  <tabstop>lootCopyButton</tabstop>
+  <tabstop>lootLookButton</tabstop>
  </tabstops>
  <resources/>
  <connections/>

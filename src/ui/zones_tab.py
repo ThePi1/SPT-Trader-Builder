@@ -11,6 +11,8 @@ Item spawns work the same way, on the "Item spawns" page beside the zones: your 
 item spawn files among the references are shown, read only. A spawn is one item at a point, drawn as a small box with
 a dot (a pin) and named by its item; it is moved and turned like a zone, and has no size.
 
+The base game's loot is the third page (ui/loot_page.py): shown only, and used to check your spawns against.
+
 The layout is ui/designer/zones_tab.ui; the 3D view is ui/view3d/view.py, and the height slider beside it (to hide
 what is above a storey) ui/view3d/cut_slider.py. The maps are read when the tab is first
 shown (and a map's floor map and walls when it is first shown, with ui/view3d/loading_panel.py saying how far along), and can be imported again (after a game update, or from another game folder): a notice above the view says when
@@ -30,6 +32,7 @@ from PySide6.QtWidgets import QApplication, QFileDialog, QListWidgetItem, QMainW
 
 from core import jsonio, lookup
 from core.documents import Document
+from core.gamedata import database_in
 from maps import buildings, places
 from maps import geometry as G
 from maps import mapdata as M
@@ -37,6 +40,8 @@ from maps import spawns as S
 from maps import zones as Z
 from maps.triangles import Triangles
 from ui.compiled.ui_zones_tab import Ui_ZonesForm
+from ui.loot_page import HINT as LOOT_HINT
+from ui.loot_page import LootPage, key_spot
 from ui.view3d import handles as H
 from ui.view3d.cut_slider import STOREY_VIEW, CutSlider
 from ui.view3d.loading_panel import LoadingPanel
@@ -149,6 +154,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		self._worker = None
 		self._new_kind = Z.VISIT
 		self.hintLabel.setText(ZONE_HINT)
+		self.loot_page = LootPage(self)
 		self._connect()
 		self._doc_changed()
 		self._spawn_doc_changed()
@@ -191,7 +197,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		self.lookButton.clicked.connect(lambda _c=False: self._look_at_selected())
 		self.copyButton.clicked.connect(lambda _c=False: self.copy_selected())
 		self.deleteButton.clicked.connect(lambda _c=False: self.delete_selected())
-		self.editTabs.currentChanged.connect(lambda _i: self.hintLabel.setText(SPAWN_HINT if self.editTabs.currentWidget() is self.spawnsPage else ZONE_HINT))
+		self.editTabs.currentChanged.connect(lambda _i: self._page_changed())
 		self.newSpawnFileButton.clicked.connect(lambda _c=False: self.new_spawn_file())
 		self.openSpawnFileButton.clicked.connect(lambda _c=False: self.open_spawn_file())
 		self.saveSpawnFileButton.clicked.connect(lambda _c=False: self.save_spawn_file())
@@ -210,6 +216,11 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		self.spawnLookButton.clicked.connect(lambda _c=False: self._look_at_selected())
 		self.copySpawnButton.clicked.connect(lambda _c=False: self.copy_selected())
 		self.deleteSpawnButton.clicked.connect(lambda _c=False: self.delete_selected())
+
+	def _page_changed(self):
+		page = self.editTabs.currentWidget()
+		self.hintLabel.setText(SPAWN_HINT if page is self.spawnsPage else LOOT_HINT if page is self.lootPage else ZONE_HINT)
+		self.loot_page.page_changed()
 
 	# --- loading ----------------------------------------------------------------------------------
 	def showEvent(self, event):
@@ -233,6 +244,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		QApplication.setOverrideCursor(QCursor(Qt.CursorShape.WaitCursor))
 		try:
 			self._read_zones()
+			self.loot_page.forget()  # (containers may have been imported since it was read)
 			current = self.location
 			if current is not None:  # (imported again: the view looks where it looked)
 				self._cameras[current] = copy.copy(self.view.camera)
@@ -306,6 +318,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		if self._loaded:
 			self._read_zones()
 			self._refresh()
+			self.loot_page.names_changed()
 
 	def set_map(self, location):
 		if not location or location == self.location or self.index is None:
@@ -349,6 +362,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		if thing is not None and thing.location != location:
 			self.selected = None
 		self._refresh()
+		self.loot_page.map_changed()
 
 	def _read_map(self, location, mapdata):
 		"""Read what showing the map needs and isn't in memory yet (MapData.prepare: the floor map, the walls and the
@@ -588,9 +602,11 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		return found + [((MY_SPAWN, *where), s, MINE) for where, s in self.my_spawns.items() if s.location == self.location]
 
 	def _check_spawn(self, spawn):
-		"""(errors, warnings, notes) of a spawn (maps.spawns.check_spawn), against every other spawn known."""
+		"""(errors, warnings, notes) of a spawn (maps.spawns.check_spawn), against every other spawn known and the map's own
+		loot (read for the map shown, when one of your spawns is on it)."""
 		floors = self.index.map(spawn.location).floors if self.index is not None and spawn.location in self.index.game_maps else None
-		return S.check_spawn(spawn, self.other_spawns + list(self.my_spawns.values()), floors, self.facts())
+		loot = self.loot_page.loot() if spawn.location == self.location else None
+		return S.check_spawn(spawn, self.other_spawns + list(self.my_spawns.values()), floors, self.facts(), loot)
 
 	def _shown(self):
 		"""[(key, Zone, style)] of the zones on this map that are shown."""
@@ -707,7 +723,10 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 
 	# --- selecting ----------------------------------------------------------------------------------------
 	def select(self, key, look=False):
-		self.selected = tuple(key) if key is not None else None
+		"""Select a zone, spawn or loot spot by its key (None: nothing). look: bring it into view."""
+		spot = key_spot(key)
+		self.loot_page.pick(spot, look=look)
+		self.selected = tuple(key) if key is not None and spot is None else None
 		self._filling = True
 		try:
 			for i in range(self.zoneList.topLevelItemCount()):
@@ -1288,6 +1307,16 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		game = M.game_holding(getattr(self.settings, "database_folder", "")) if self.settings is not None else None
 		last = self._last_import()
 		return game or (Path(last["source"]) if last and last.get("source") else None)
+
+	def loot_databases(self):
+		"""The SPT_Data/database folders to look for the base game's loot in: the one in the settings, the one the item names
+		come from, then those of the game the maps are compared with and of the one they came from."""
+		chosen = self.settings.resolve("database_folder") if hasattr(self.settings, "resolve") else None
+		last = self._last_import()
+		return [
+			chosen, getattr(self.gamedata, "database_dir", None), database_in(self._game_dir()),
+			database_in(last["source"]) if last and last.get("source") else None,
+		]
 
 	def _import_button(self):
 		last = self._last_import()

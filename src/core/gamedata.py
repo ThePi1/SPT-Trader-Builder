@@ -39,6 +39,15 @@ def location_ids():
 		return {}
 
 
+# Where an SPT install keeps its database, under the game folder (SPT 4.1, then 4.0)
+DATABASE_IN_GAME = ("SPT_Runtime/SPT_Data/database", "SPT_Data/database", "SPT/SPT_Data/database")
+
+
+def database_in(game):
+	"""The SPT_Data/database folder of the SPT install in a game folder, or None."""
+	return next((Path(game) / sub for sub in DATABASE_IN_GAME if (Path(game) / sub).is_dir()), None) if game else None
+
+
 class GameData:
 	def __init__(self, database_dir=None, language="en", fallback_dir=BUNDLED_DATABASE_DIR):
 		self.database_dir = Path(database_dir) if database_dir else None

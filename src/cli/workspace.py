@@ -32,7 +32,7 @@ from pathlib import Path
 
 from core import jsonio
 from core.documents import Document
-from core.gamedata import GameData
+from core.gamedata import GameData, database_in
 from core.library import Library
 from core.paths import BUNDLED_DATABASE_DIR
 from core.references import References
@@ -41,8 +41,6 @@ from maps.zones import ZoneIndex
 from schema import assort as assort_schema
 
 KEYS = ("quests", "locale", "assort", "questassort", "trader", "zones", "zone_files", "spawns", "game", "spt", "database", "language", "references")
-# Where an SPT install keeps its database, under the game folder (SPT 4.1, then 4.0)
-DATABASE_IN_GAME = ("SPT_Runtime/SPT_Data/database", "SPT_Data/database", "SPT/SPT_Data/database")
 BUNDLED = "the copy bundled with the program (SPT 4.1.6)"
 OPEN_OWNER = "project"  # the name the project's own files are left out of the references under (core.references.References.set_open)
 
@@ -105,10 +103,9 @@ class Workspace:
 			if not given.is_dir():
 				raise ProjectError(f"\"database\" in the project file isn't a folder: {given}")
 			return given, "the project file"
-		game = self.path("game")
-		for sub in DATABASE_IN_GAME if game is not None else ():
-			if (game / sub).is_dir():
-				return game / sub, "the game folder"
+		in_game = database_in(self.path("game"))
+		if in_game is not None:
+			return in_game, "the game folder"
 		app = self.settings.resolve("database_folder")
 		if app is not None:
 			return app, "the app's settings (data/settings.ini)"

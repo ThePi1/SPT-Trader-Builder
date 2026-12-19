@@ -110,6 +110,11 @@ class Ui_ZonesForm(object):
 
         self.layersRow.addWidget(self.spawnsBox)
 
+        self.lootBox = QCheckBox(ZonesForm)
+        self.lootBox.setObjectName(u"lootBox")
+
+        self.layersRow.addWidget(self.lootBox)
+
         self.areasBox = QCheckBox(ZonesForm)
         self.areasBox.setObjectName(u"areasBox")
 
@@ -607,6 +612,93 @@ class Ui_ZonesForm(object):
         self.spawnsPageLayout.addItem(self.spawnsPageSpacer)
 
         self.editTabs.addTab(self.spawnsPage, "")
+        self.lootPage = QWidget()
+        self.lootPage.setObjectName(u"lootPage")
+        self.lootPageLayout = QVBoxLayout(self.lootPage)
+        self.lootPageLayout.setObjectName(u"lootPageLayout")
+        self.lootPageLayout.setContentsMargins(4, 4, 4, 4)
+        self.lootSearch = QLineEdit(self.lootPage)
+        self.lootSearch.setObjectName(u"lootSearch")
+        self.lootSearch.setClearButtonEnabled(True)
+
+        self.lootPageLayout.addWidget(self.lootSearch)
+
+        self.lootKindsRow = QHBoxLayout()
+        self.lootKindsRow.setObjectName(u"lootKindsRow")
+        self.lootLooseBox = QCheckBox(self.lootPage)
+        self.lootLooseBox.setObjectName(u"lootLooseBox")
+        self.lootLooseBox.setChecked(True)
+
+        self.lootKindsRow.addWidget(self.lootLooseBox)
+
+        self.lootContainersBox = QCheckBox(self.lootPage)
+        self.lootContainersBox.setObjectName(u"lootContainersBox")
+        self.lootContainersBox.setChecked(True)
+
+        self.lootKindsRow.addWidget(self.lootContainersBox)
+
+        self.lootQuestBox = QCheckBox(self.lootPage)
+        self.lootQuestBox.setObjectName(u"lootQuestBox")
+        self.lootQuestBox.setChecked(True)
+
+        self.lootKindsRow.addWidget(self.lootQuestBox)
+
+
+        self.lootPageLayout.addLayout(self.lootKindsRow)
+
+        self.lootSummaryLabel = QLabel(self.lootPage)
+        self.lootSummaryLabel.setObjectName(u"lootSummaryLabel")
+        self.lootSummaryLabel.setWordWrap(True)
+
+        self.lootPageLayout.addWidget(self.lootSummaryLabel)
+
+        self.lootSpotsList = QTreeWidget(self.lootPage)
+        self.lootSpotsList.setObjectName(u"lootSpotsList")
+        sizePolicy1 = QSizePolicy(QSizePolicy.Expanding, QSizePolicy.Ignored)
+        sizePolicy1.setHorizontalStretch(0)
+        sizePolicy1.setVerticalStretch(0)
+        sizePolicy1.setHeightForWidth(self.lootSpotsList.sizePolicy().hasHeightForWidth())
+        self.lootSpotsList.setSizePolicy(sizePolicy1)
+        self.lootSpotsList.setMinimumSize(QSize(0, 90))
+        self.lootSpotsList.setRootIsDecorated(False)
+        self.lootSpotsList.setUniformRowHeights(True)
+
+        self.lootPageLayout.addWidget(self.lootSpotsList)
+
+        self.lootSpotLabel = QLabel(self.lootPage)
+        self.lootSpotLabel.setObjectName(u"lootSpotLabel")
+        self.lootSpotLabel.setWordWrap(True)
+
+        self.lootPageLayout.addWidget(self.lootSpotLabel)
+
+        self.lootItemsList = QTreeWidget(self.lootPage)
+        self.lootItemsList.setObjectName(u"lootItemsList")
+        sizePolicy1.setHeightForWidth(self.lootItemsList.sizePolicy().hasHeightForWidth())
+        self.lootItemsList.setSizePolicy(sizePolicy1)
+        self.lootItemsList.setMinimumSize(QSize(0, 90))
+        self.lootItemsList.setRootIsDecorated(False)
+        self.lootItemsList.setUniformRowHeights(True)
+
+        self.lootPageLayout.addWidget(self.lootItemsList)
+
+        self.lootButtonsRow = QHBoxLayout()
+        self.lootButtonsRow.setObjectName(u"lootButtonsRow")
+        self.lootCopyButton = QPushButton(self.lootPage)
+        self.lootCopyButton.setObjectName(u"lootCopyButton")
+
+        self.lootButtonsRow.addWidget(self.lootCopyButton)
+
+        self.lootLookButton = QPushButton(self.lootPage)
+        self.lootLookButton.setObjectName(u"lootLookButton")
+
+        self.lootButtonsRow.addWidget(self.lootLookButton)
+
+
+        self.lootPageLayout.addLayout(self.lootButtonsRow)
+
+        self.lootPageLayout.setStretch(3, 1)
+        self.lootPageLayout.setStretch(5, 1)
+        self.editTabs.addTab(self.lootPage, "")
 
         self.rightLayout.addWidget(self.editTabs)
 
@@ -660,6 +752,11 @@ class Ui_ZonesForm(object):
         QWidget.setTabOrder(self.spawnZSpin, self.spawnYawSpin)
         QWidget.setTabOrder(self.spawnYawSpin, self.spawnAlwaysBox)
         QWidget.setTabOrder(self.spawnAlwaysBox, self.spawnChanceSpin)
+        QWidget.setTabOrder(self.spawnChanceSpin, self.lootSearch)
+        QWidget.setTabOrder(self.lootSearch, self.lootSpotsList)
+        QWidget.setTabOrder(self.lootSpotsList, self.lootItemsList)
+        QWidget.setTabOrder(self.lootItemsList, self.lootCopyButton)
+        QWidget.setTabOrder(self.lootCopyButton, self.lootLookButton)
 
         self.retranslateUi(ZonesForm)
 
@@ -706,6 +803,10 @@ class Ui_ZonesForm(object):
         self.spawnsBox.setToolTip(QCoreApplication.translate("ZonesForm", u"Item spawns: yours, and those in the item spawn files among your reference files", None))
 #endif // QT_CONFIG(tooltip)
         self.spawnsBox.setText(QCoreApplication.translate("ZonesForm", u"Item spawns", None))
+#if QT_CONFIG(tooltip)
+        self.lootBox.setToolTip(QCoreApplication.translate("ZonesForm", u"The base game's loot: where loose loot, containers and quest items are (from your SPT install's files)", None))
+#endif // QT_CONFIG(tooltip)
+        self.lootBox.setText(QCoreApplication.translate("ZonesForm", u"Loot", None))
 #if QT_CONFIG(tooltip)
         self.areasBox.setToolTip(QCoreApplication.translate("ZonesForm", u"The parts the map is made of (each a scene of the game), outlined", None))
 #endif // QT_CONFIG(tooltip)
@@ -887,6 +988,46 @@ class Ui_ZonesForm(object):
 #endif // QT_CONFIG(tooltip)
         self.deleteSpawnButton.setText(QCoreApplication.translate("ZonesForm", u"Delete", None))
         self.editTabs.setTabText(self.editTabs.indexOf(self.spawnsPage), QCoreApplication.translate("ZonesForm", u"Item spawns", None))
+#if QT_CONFIG(tooltip)
+        self.lootSearch.setToolTip(QCoreApplication.translate("ZonesForm", u"Type part of an item's name and pick it: only the spots that can have it are shown, the likeliest in yellow", None))
+#endif // QT_CONFIG(tooltip)
+        self.lootSearch.setPlaceholderText(QCoreApplication.translate("ZonesForm", u"Find where an item spawns on this map", None))
+#if QT_CONFIG(tooltip)
+        self.lootLooseBox.setToolTip(QCoreApplication.translate("ZonesForm", u"Items lying about (circles: blue is rarely there, yellow often)", None))
+#endif // QT_CONFIG(tooltip)
+        self.lootLooseBox.setText(QCoreApplication.translate("ZonesForm", u"Loose loot", None))
+#if QT_CONFIG(tooltip)
+        self.lootContainersBox.setToolTip(QCoreApplication.translate("ZonesForm", u"Crates, safes, drawers, bags and so on (orange squares)", None))
+#endif // QT_CONFIG(tooltip)
+        self.lootContainersBox.setText(QCoreApplication.translate("ZonesForm", u"Containers", None))
+#if QT_CONFIG(tooltip)
+        self.lootQuestBox.setToolTip(QCoreApplication.translate("ZonesForm", u"The base game's quest items, which are always there (pink circles)", None))
+#endif // QT_CONFIG(tooltip)
+        self.lootQuestBox.setText(QCoreApplication.translate("ZonesForm", u"Quest items", None))
+        self.lootSummaryLabel.setText("")
+        ___qtreewidgetitem1 = self.lootSpotsList.headerItem()
+        ___qtreewidgetitem1.setText(1, QCoreApplication.translate("ZonesForm", u"In a raid", None));
+        ___qtreewidgetitem1.setText(0, QCoreApplication.translate("ZonesForm", u"Likeliest spots", None));
+#if QT_CONFIG(tooltip)
+        self.lootSpotsList.setToolTip(QCoreApplication.translate("ZonesForm", u"The spots likeliest to have the item. Click one to go to it", None))
+#endif // QT_CONFIG(tooltip)
+        self.lootSpotLabel.setText("")
+        ___qtreewidgetitem2 = self.lootItemsList.headerItem()
+        ___qtreewidgetitem2.setText(2, QCoreApplication.translate("ZonesForm", u"In a raid", None));
+        ___qtreewidgetitem2.setText(1, QCoreApplication.translate("ZonesForm", u"If it's there", None));
+        ___qtreewidgetitem2.setText(0, QCoreApplication.translate("ZonesForm", u"Item", None));
+#if QT_CONFIG(tooltip)
+        self.lootItemsList.setToolTip(QCoreApplication.translate("ZonesForm", u"What the spot can have. Double-click an item to see where else it spawns", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.lootCopyButton.setToolTip(QCoreApplication.translate("ZonesForm", u"Add a spawn of the item chosen in the list above to your item spawn file, at this spot", None))
+#endif // QT_CONFIG(tooltip)
+        self.lootCopyButton.setText(QCoreApplication.translate("ZonesForm", u"Copy as a new item spawn", None))
+#if QT_CONFIG(tooltip)
+        self.lootLookButton.setToolTip(QCoreApplication.translate("ZonesForm", u"Bring it into view", None))
+#endif // QT_CONFIG(tooltip)
+        self.lootLookButton.setText(QCoreApplication.translate("ZonesForm", u"Look at it", None))
+        self.editTabs.setTabText(self.editTabs.indexOf(self.lootPage), QCoreApplication.translate("ZonesForm", u"Loot", None))
         self.checksLabel.setText(QCoreApplication.translate("ZonesForm", u"Checks", None))
         self.hintLabel.setText(QCoreApplication.translate("ZonesForm", u"Drag the zone to move it. Its handles size it (squares), lift it (arrow) and turn it (circle); Shift snaps. Left-drag turns the view, right-drag moves it, the wheel zooms.", None))
         self.statusLabel.setText("")
