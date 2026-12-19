@@ -158,7 +158,7 @@ def test_the_quests_tab_shows_what_the_assort_says_and_can_fill_or_update_the_pr
 	assert box is not None and "level 4 in the quest, 2 in the offer" in box.status.text()
 	assert not box.updateButton.isHidden()
 	box.updateButton.click()
-	assert quests.data[QID]["rewards"]["Success"][0]["loyaltyLevel"] == 2 and quests.undo_label == "Update the preview"
+	assert quests.data[QID]["rewards"]["Success"][0]["loyaltyLevel"] == 2 and quests.undo_label == "Update preview"
 	assert "same as the offer locked" in panel(outline).status.text() and panel(outline).updateButton.isHidden()
 	quests.undo()
 	assert quests.data[QID]["rewards"]["Success"][0]["loyaltyLevel"] == 4

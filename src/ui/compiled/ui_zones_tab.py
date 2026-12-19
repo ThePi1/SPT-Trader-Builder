@@ -780,7 +780,7 @@ class Ui_ZonesForm(object):
 #if QT_CONFIG(tooltip)
         self.importButton.setToolTip(QCoreApplication.translate("ZonesForm", u"Read the maps from the game's own files (takes a few minutes; nothing in the game is changed)", None))
 #endif // QT_CONFIG(tooltip)
-        self.importButton.setText(QCoreApplication.translate("ZonesForm", u"Import the game's maps...", None))
+        self.importButton.setText(QCoreApplication.translate("ZonesForm", u"Import maps", None))
         self.versionLabel.setText("")
         self.showLabel.setText(QCoreApplication.translate("ZonesForm", u"Show", None))
 #if QT_CONFIG(tooltip)

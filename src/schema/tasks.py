@@ -149,7 +149,7 @@ _add(Spec(
 	_base("Level", compareMethod=">=", value=1),
 	vanilla_timing_use=(START,), managed=MANAGED,
 	summary=lambda item, names: f"Level {compare_text(item.get('compareMethod'))} {item.get('value')}",
-	note="The player must be at this level.",
+	note="The player must be at least this level.",
 ))
 
 _add(Spec(

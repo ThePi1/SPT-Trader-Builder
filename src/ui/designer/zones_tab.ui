@@ -61,7 +61,7 @@
         <string>Read the maps from the game's own files (takes a few minutes; nothing in the game is changed)</string>
        </property>
        <property name="text">
-        <string>Import the game's maps...</string>
+        <string>Import maps</string>
        </property>
       </widget>
      </item>

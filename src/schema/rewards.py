@@ -221,5 +221,5 @@ REWARD_ITEM = Spec(
 	),
 	{"_id": "", "_tpl": ""},
 	managed=("_id", "parentId", "slotId"), summary=lambda item, names: names.item(item.get("_tpl", "")),
-	note="One entry of an item. A part with parentId and slotId hangs off another part.",
+	note="One entry of an item. A part with parentId and slotId is attached to another part.",
 )

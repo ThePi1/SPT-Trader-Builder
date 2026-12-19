@@ -297,7 +297,7 @@ def test_the_context_menu_offers_export_and_removing_a_files_quests(window, tmp_
 	# (Q3 is first in the file, so it can only move down; Q1 is in the middle)
 	assert [t for t, _s in outline._context_actions(quest_item(window, Q3))] == start + ["Move down", "Move to bottom"] + ["Export this quest..."]
 	moves = ["Move up", "Move down", "Move to top", "Move to bottom"]
-	assert [t for t, _s in outline._context_actions(quest_item(window, Q1))] == start + moves + ["Export this quest...", "Remove the quests imported from kappa.json"]
+	assert [t for t, _s in outline._context_actions(quest_item(window, Q1))] == start + moves + ["Export this quest...", "Remove quests imported from kappa.json"]
 	outline.tree.clearSelection()
 	quest_item(window, Q1).setSelected(True)
 	quest_item(window, Q2).setSelected(True)
@@ -311,8 +311,10 @@ def test_removing_the_quests_imported_from_a_file(window, tmp_path, monkeypatch)
 	window._set_quests(Document({Q3: quest(Q3, "Mine", T3)}))
 	window.import_files(files(tmp_path)[:2])
 	outline = window.quest_outline
-	monkeypatch.setattr("ui.quest_outline.QMessageBox.question", lambda *a, **k: dialogs.QMessageBox.StandardButton.No)
+	asked = []
+	monkeypatch.setattr("ui.quest_outline.QMessageBox.question", lambda _parent, _title, text: asked.append(text) or dialogs.QMessageBox.StandardButton.No)
 	assert outline.remove_from_source("kappa.json") == 0 and set(window.quests.data) == {Q1, Q2, Q3}
+	assert asked == ["Remove 1 quest (from kappa.json)?\nLocales will not be affected."]
 	monkeypatch.setattr("ui.quest_outline.QMessageBox.question", lambda *a, **k: dialogs.QMessageBox.StandardButton.Yes)
 	assert outline.remove_from_source("kappa.json") == 1
 	assert set(window.quests.data) == {Q2, Q3} and Q1 not in window.quest_sources

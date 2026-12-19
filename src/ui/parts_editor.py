@@ -35,12 +35,12 @@ class PartsEditor(QWidget):
 		bar.setSpacing(3)
 		self.add_button = QPushButton("Add child item..." if offer else "Add item...")
 		self.add_button.setToolTip(
-			"Add an item onto the selected part (a mod, ammo); with nothing selected it goes on the main item." if offer
-			else "Add an item. With a part selected it is attached to it (a mod, ammo)."
+			"Add an item onto the selected part." if offer
+			else "Adds item (to a part, if selected)"
 		)
 		self.add_button.clicked.connect(self.add_item)
 		self.root_button = QPushButton("New root item...")
-		self.root_button.setToolTip("Swap the main item for another item, or for a composite item. The price, level, stock and quest lock stay; mods that fit the new item stay, and a composite item brings its own.")
+		self.root_button.setToolTip("Swap the root item for another root item. All compatible mods stay. Adding a composite item here will replace mods with its own.")
 		self.root_button.clicked.connect(self.swap_root)
 		self.remove_button = QPushButton("Remove")
 		self.remove_button.clicked.connect(self.remove_selected)
@@ -186,11 +186,8 @@ class PartsEditor(QWidget):
 		self.hint.setText("")
 		if parent is None:
 			return
-		verdict = P.fits(self.items, parent.get("_tpl", ""), part.get("slotId", ""), part.get("_tpl", ""))
-		if verdict is False:
-			self.hint.setText("This item doesn't normally go in that slot.")
-		elif verdict is True:
-			self.hint.setText("Fits in this slot.")
+		if P.fits(self.items, parent.get("_tpl", ""), part.get("slotId", ""), part.get("_tpl", "")) is False:  # (nothing is said when it fits, or when that isn't known)
+			self.hint.setText("Warning: this item isn't allowed in that slot.")
 
 	# --- editing the selected part ----------------------------------------------------------
 	def _slot_edited(self, text):
@@ -257,7 +254,7 @@ class PartsEditor(QWidget):
 		the ones that don't fit are removed (after asking)."""
 		roots = P.roots(self.parts)
 		if len(roots) != 1:
-			QMessageBox.information(self, "New root item", "This has more than one main item, so there isn't one to swap.")
+			QMessageBox.information(self, "New root item", "This has more than one root item, so there isn't one to swap.")
 			return
 		picked = self.ctx.pick("part", False, self)  # (items, and composite items)
 		root = roots[0]
@@ -267,7 +264,7 @@ class PartsEditor(QWidget):
 		if built is not None:
 			return self._swap_root_for(root, built)
 		if picked[0] == root.get("_tpl"):
-			QMessageBox.information(self, "New root item", f"{self._name(picked[0])} is already the main item, so nothing was changed.")
+			QMessageBox.information(self, "New root item", f"{self._name(picked[0])} is already the root item, so nothing was changed.")
 			return
 		tpl = picked[0]
 		loose = [
@@ -278,7 +275,7 @@ class PartsEditor(QWidget):
 			names = ", ".join(self._name(child.get("_tpl", "")) for child in loose[:5]) + (" ..." if len(loose) > 5 else "")
 			answer = QMessageBox.question(
 				self, "New root item",
-				f"{len(loose)} part{'' if len(loose) == 1 else 's'} (and anything on {'it' if len(loose) == 1 else 'them'}) don't fit {self._name(tpl)} and will be removed: {names}. Continue?",
+				f"{len(loose)} part{'' if len(loose) == 1 else 's'} and any attachments don't fit {self._name(tpl)} and will be removed: {names}. Continue?",
 			)
 			if answer != QMessageBox.StandardButton.Yes:
 				return
@@ -303,7 +300,7 @@ class PartsEditor(QWidget):
 		old = P.children(self.parts, root["_id"])
 		if old and QMessageBox.question(
 			self, "New root item",
-			f"The composite item replaces the main item and its {len(old)} part{'' if len(old) == 1 else 's'} (with what is on {'it' if len(old) == 1 else 'them'}). Continue?",
+			f"The composite item replaces the root item, its {len(old)} part{'' if len(old) == 1 else 's'}, and any nested parts. Continue?",
 		) != QMessageBox.StandardButton.Yes:
 			return
 		for child in old:

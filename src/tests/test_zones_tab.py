@@ -64,7 +64,7 @@ def test_the_map_its_floor_and_the_games_zones_are_shown(tab):
 	assert len(tab.view.floor) == 4  # (two squares, two triangles each)
 	ids = [tab.zoneList.topLevelItem(i).text(0) for i in range(tab.zoneList.topLevelItemCount())]
 	assert ids == ["game_spot"]
-	assert tab.importButton.isVisibleTo(tab) and tab.importButton.text() == "Import the maps again..."  # (after a game update)
+	assert tab.importButton.isVisibleTo(tab) and tab.importButton.text() == "Reimport maps"  # (after a game update)
 	assert not tab.versionLabel.isVisibleTo(tab)  # (the version the map is from wasn't kept: nothing to tell)
 
 
@@ -94,6 +94,19 @@ def test_a_notice_says_when_the_maps_arent_from_the_game_as_it_is_now(app, tmp_p
 	tab.check_maps_version()
 	assert tab.versionLabel.isVisibleTo(tab)
 	window.deleteLater()
+
+
+def test_the_import_button_and_its_progress_name_what_they_do(app, tmp_path):
+	empty = tmp_path / "none"
+	empty.mkdir()
+	tab = ZonesTab(maps_folder=empty, map_names={MAP: "Customs"})
+	tab.load()
+	assert tab.importButton.text() == "Import maps" and '"Import maps"' in tab.view.message  # (none yet)
+	tab._import_progress("bigmap: custom_Dorms.unity")
+	assert tab.statusLabel.text() == "Importing map: Customs (custom_Dorms)"
+	tab._import_progress("Labyrinth: Labyrinth_AI.unity")  # (a map with no name here: its own)
+	assert tab.statusLabel.text() == "Importing map: Labyrinth (Labyrinth_AI)"
+	tab.deleteLater()
 
 
 def _add_walls(folder, location=MAP):

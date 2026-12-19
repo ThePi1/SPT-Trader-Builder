@@ -162,7 +162,7 @@ def test_generate_locale_on_a_hand_over_task_and_without_an_item(app, monkeypatc
 	told = []
 	monkeypatch.setattr("ui.quest_outline.QMessageBox.information", lambda *a: told.append(a[2]))
 	generate_button(outline).click()
-	assert locale.data == {} and told == ["Choose the item (or the skill) first: the text is made from its name."]
+	assert locale.data == {} and told == ["Cannot generate locale - please define item/skill first."]
 	task["target"] = ["5448bd6b4bdc2dfc2f8b4569"]
 	outline._select_key(outline._current_key())
 	generate_button(outline).click()

@@ -127,12 +127,23 @@ def test_mods_that_do_not_fit_the_new_root_are_removed_after_asking(app, tmp_pat
 	asked = []
 	monkeypatch.setattr("ui.parts_editor.QMessageBox.question", lambda parent, title, text, *a: asked.append(text) or QMessageBox.StandardButton.No)
 	buttons(tab)["New root item..."].click()
-	assert len(asked) == 1 and "Magazine" in asked[0] and "Gun B" in asked[0]
+	assert asked == ["1 part and any attachments don't fit Gun B and will be removed: Magazine. Continue?"]
 	assert A.offer_parts(tab.doc.data, offer)[0]["_tpl"] == GUN_A and len(A.offer_parts(tab.doc.data, offer)) == 2  # (No: nothing changed)
 	monkeypatch.setattr("ui.parts_editor.QMessageBox.question", lambda *a, **k: QMessageBox.StandardButton.Yes)
 	buttons(tab)["New root item..."].click()
 	parts = A.offer_parts(tab.doc.data, offer)
 	assert [p["_tpl"] for p in parts] == [GUN_B] and parts[0]["_id"] == offer and tab.doc.data["loyal_level_items"][offer] == 3
+
+
+def test_a_part_in_a_slot_it_does_not_go_in_gets_a_warning_and_one_that_fits_gets_nothing(app, tmp_path):
+	tab, _offer, _quests = make(tmp_path)
+	editor = tab.right.findChild(PartsEditor)
+	editor.tree.setCurrentItem(editor.tree.topLevelItem(0).child(0))  # (the magazine, where it belongs)
+	assert editor.slot.currentText() == "mod_magazine" and editor.hint.text() == ""
+	editor._slot_edited("mod_stock")
+	assert editor.hint.text() == "Warning: this item isn't allowed in that slot."
+	editor._slot_edited("mod_magazine")
+	assert editor.hint.text() == ""
 
 
 def test_a_composite_item_becomes_the_new_root_with_its_own_mods(app, tmp_path, monkeypatch):
@@ -149,7 +160,7 @@ def test_a_composite_item_becomes_the_new_root_with_its_own_mods(app, tmp_path, 
 	monkeypatch.setattr("ui.parts_editor.QMessageBox.question", lambda parent, title, text, *a: asked.append(text) or QMessageBox.StandardButton.Yes)
 	old_mag = A.offer_parts(tab.doc.data, offer)[1]["_id"]
 	buttons(tab)["New root item..."].click()
-	assert len(asked) == 1 and "replaces the main item and its 1 part" in asked[0]  # (the magazine it had)
+	assert len(asked) == 1 and "replaces the root item, its 1 part, and any nested parts." in asked[0]  # (the magazine it had)
 	parts = A.offer_parts(tab.doc.data, offer)
 	assert [p["_tpl"] for p in parts] == [GUN_C, STOCK, MAG]
 	assert parts[0]["_id"] == offer and parts[0]["parentId"] == "hideout" and parts[0]["slotId"] == "hideout"
@@ -187,7 +198,7 @@ def test_choosing_the_same_item_says_so_and_choosing_nothing_changes_nothing(app
 	monkeypatch.setattr("ui.parts_editor.QMessageBox.information", lambda parent, title, text, *a: told.append(text))
 	before = json.dumps(tab.doc.data, sort_keys=True)
 	buttons(tab)["New root item..."].click()  # (the same item)
-	assert told == ["Gun A is already the main item, so nothing was changed."]
+	assert told == ["Gun A is already the root item, so nothing was changed."]
 	buttons(tab)["New root item..."].click()  # (cancelled)
 	assert json.dumps(tab.doc.data, sort_keys=True) == before and tab.doc.undo_label is None
 

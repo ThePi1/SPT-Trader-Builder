@@ -82,7 +82,7 @@ class Context:
 		"""The items to add in place of an item category (none if the user says no, or it has none)."""
 		found = lookup.category_items(self.gamedata.items, category_id)
 		if not found:
-			QMessageBox.information(parent, "Item category", f"{self.names.item(category_id)} has no items under it, so nothing was added.")
+			QMessageBox.information(parent, "Item category", f"Selected category {self.names.item(category_id)} has no valid items underneath it. Nothing has been added.")
 			return []
 		answer = QMessageBox.question(
 			parent, "Item category", f"Adding this will instead add {len(found)} child item{'' if len(found) == 1 else 's'} parented to it. Continue?",
@@ -330,7 +330,8 @@ class GroupsControl(Control):
 		self.groups = []
 		column = QVBoxLayout()
 		column.setSpacing(2)
-		hint = QLabel("Any one group is enough. A group needs all of its items.")
+		hint = QLabel("All items inside a group are required for it to complete. Any single group is required to complete.")
+		hint.setWordWrap(True)
 		hint.setStyleSheet(HINT_STYLE + " font-size: 11px;")
 		column.addWidget(hint)
 		self.tree = QTreeWidget()
@@ -748,5 +749,5 @@ class FormWidget(QWidget):
 		known = self.spec.known_keys()
 		kept = [f"{k} = {short(v, 22)}" for k, v in self.item.items() if k not in known]
 		shown = ", ".join(kept[:5]) + (f" (+{len(kept) - 5} more)" if len(kept) > 5 else "")
-		self.extras.setText(f"Kept as they are: {shown}" if kept else "")
+		self.extras.setText(f"Unrecognized fields: {shown}" if kept else "")
 		self.extras.setToolTip("\n".join(kept))

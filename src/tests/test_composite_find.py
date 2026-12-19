@@ -268,4 +268,4 @@ def test_a_category_with_no_items_says_so_and_adds_nothing(monkeypatch):
 	ctx = Context(data, Names(data), lambda ref, multi, parent: [empty])
 	lst = forms.ListControl(F.Field("weapon", "With weapons", F.IDLIST, [], ref=F.ITEM), ctx)
 	lst._find()
-	assert lst.values == [] and len(told) == 1 and "nothing was added" in told[0]
+	assert lst.values == [] and len(told) == 1 and told[0].endswith("has no valid items underneath it. Nothing has been added.")

@@ -207,7 +207,7 @@ class LootPage(QObject):
 				t.lootSpotsList.addTopLevelItem(row)
 			_fit(t.lootSpotsList)
 		if not loot.has_places:
-			lines.append("The containers aren't shown: the maps were imported before the program knew where they are. <a href=\"import\">Import the maps again</a> to see them.")
+			lines.append("The containers aren't shown: the maps were imported before the program knew where they are. <a href=\"import\">Reimport maps</a> to see them.")
 		t.lootSummaryLabel.setText("<br>".join(lines))
 
 	def title(self, loot, spot):

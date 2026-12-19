@@ -111,7 +111,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 		self.rightSplitter.setStretchFactor(1, 1)
 		self.rightSplitter.setSizes([560, 200])
 		self.splitter.setSizes([360, 505])  # (puts the divider where it was before the layout moved to the .ui file)
-		self._show_hint("Add a quest to begin, or open a quest file.")
+		self._show_hint("Open an existing quest file or add a quest to begin.")
 
 	# --- the document -----------------------------------------------------------------------
 	def set_document(self, doc):
@@ -281,7 +281,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 			if self.tree.topLevelItemCount():
 				self.tree.setCurrentItem(self.tree.topLevelItem(0))
 			else:
-				self._show_hint("Add a quest to begin, or open a quest file.")
+				self._show_hint("Open an existing quest file or add a quest to begin.")
 		self._update_move_buttons()
 
 	def _add_heading(self, root, qid, name):
@@ -349,7 +349,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 			actions.append((f"Export {count} selected quests..." if count > 1 else "Export this quest...", self.export_requested.emit))
 			source = self.sources.get(quest_id)
 			if source:
-				actions.append((f"Remove the quests imported from {source}", lambda source=source: self.remove_from_source(source)))
+				actions.append((f"Remove quests imported from {source}", lambda source=source: self.remove_from_source(source)))
 		return actions
 
 	def _context_menu(self, pos):
@@ -371,7 +371,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 			return 0
 		answer = QMessageBox.question(
 			self, "Remove quests",
-			f"Remove the {len(ids)} quest{'' if len(ids) == 1 else 's'} imported from {source}?\n\nTheir text stays in the locale file.",
+			f"Remove {len(ids)} quest{'' if len(ids) == 1 else 's'} (from {source})?\nLocales will not be affected.",
 		)
 		if answer != QMessageBox.StandardButton.Yes:
 			return 0
@@ -467,7 +467,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 		self._clear_pane()
 		self._unlock = None
 		if item is None:
-			return self._show_hint("Add a quest to begin, or open a quest file.")
+			return self._show_hint("Open an existing quest file or add a quest to begin.")
 		address = item.data(0, ROLE)
 		if address.group in HEADINGS:
 			return self._show_hint(HEADINGS[address.group][1])
@@ -510,7 +510,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 		row.addWidget(json_button)
 		if text_panel is not None and spec.kind in ("FindItem", "HandoverItem", "Skill"):
 			generate = QPushButton("Generate locale")
-			generate.setToolTip("Write the text of this task from what it asks for: Find (or Hand over) the item's name, with 'in raid' when it has to be found in raid; or reach the skill's level")
+			generate.setToolTip("Attempt to fill locale text automatically using vanilla formatting style.")
 			generate.clicked.connect(lambda _c=False: self._generate_text(address, text_panel))
 			row.addWidget(generate)
 		row.addStretch(1)
@@ -521,7 +521,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 		"""Put the words for this Find or Hand over task in its locale box."""
 		text = L.generated_task_text(_get(self.doc.data, address.path), self._names())
 		if not text:
-			QMessageBox.information(self, "Generate locale", "Choose the item (or the skill) first: the text is made from its name.")
+			QMessageBox.information(self, "Generate locale", "Cannot generate locale - please define item/skill first.")
 			return
 		panel.text.set_text(text)
 
@@ -548,7 +548,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 				self.doc.change(label, lambda node: assort_schema.refresh_unlock(node, assort, offer_id, trader_id or None), path=address.path)
 			return run
 
-		return UnlockOfferPanel(state, offers, bring("Fill the preview from an offer"), bring("Update the preview"))
+		return UnlockOfferPanel(state, offers, bring("Fill preview from an offer"), bring("Update preview"))
 
 	def _timing_row(self, address, spec):
 		row = QHBoxLayout()
@@ -836,7 +836,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 			quest[section][old_key].remove(item) if item in quest[section][old_key] else None
 			quest[section].setdefault(new_path[-1], []).append(item)
 
-		self.doc.change("Change when", edit, path=(qid,))
+		self.doc.change("Change timing", edit, path=(qid,))
 		self._select_key((address.kind, new_path + (len(_get(self.doc.data, new_path)) - 1,)))
 
 
@@ -888,10 +888,10 @@ class JsonDialog(QDialog):
 		try:
 			value = json.loads(self.text.toPlainText())
 		except ValueError as e:
-			self.message.setText(f"This isn't valid JSON: {e}")
+			self.message.setText(f"Invalid JSON: {e}")
 			return
 		if not isinstance(value, list if self._is_list else dict):
-			self.message.setText("This should be a list." if self._is_list else "This should be an object { ... }.")
+			self.message.setText("A list is expected." if self._is_list else "An object { ... } is expected.")
 			return
 		self.result_value = value
 		self.accept()

@@ -257,7 +257,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 			self.check_maps_version()
 			if not self.index.game_maps:
 				self.view.message = (
-					"No maps have been imported yet.\n\nClick \"Import the game's maps...\" above and choose the game's folder (the one "
+					"No maps have been imported yet.\n\nClick \"Import maps\" above and choose the game's folder (the one "
 					"with EscapeFromTarkov_Data). It takes a few minutes; nothing in the game is changed."
 				)
 				self.view.update()
@@ -342,7 +342,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 			self.wallsBox.setEnabled(walls is not None)
 			self.wallsBox.setToolTip(
 				"The walls, floors and stairs players bump into" if walls is not None
-				else "The walls of this map haven't been imported: import the maps again to see them"
+				else "The walls of this map haven't been imported: reimport the maps to see them"
 			)
 			self.view.set_areas([(a["name"], G.Box([(a["min"][i] + a["max"][i]) / 2 for i in range(3)], [a["max"][i] - a["min"][i] for i in range(3)])) for a in mapdata.areas])
 			low, high = floor.floor_range()  # (not the rooftops high above everything else: see Triangles.floor_range)
@@ -1320,7 +1320,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 
 	def _import_button(self):
 		last = self._last_import()
-		self.importButton.setText("Import the maps again..." if last else "Import the game's maps...")
+		self.importButton.setText("Reimport maps" if last else "Import maps")
 		if last:
 			version = f" (version {last['game_version']})" if last.get("game_version") else ""
 			self.importButton.setToolTip(
@@ -1342,7 +1342,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		which = "The maps are" if len(older) == len(self.index.game_maps) else f"{len(older)} of the {len(self.index.game_maps)} maps are"
 		self.versionLabel.setText(
 			f"{which} from version {' and '.join(sorted(set(older.values())))} of the game, but the game in "
-			f"{html.escape(str(game))} is version {now}. <a href=\"import\">Import them again</a> to see that version's maps, "
+			f"{html.escape(str(game))} is version {now}. <a href=\"import\">Reimport maps</a> to see that version's maps, "
 			"or <a href=\"hide\">hide this</a>."
 		)
 		self.versionLabel.show()
@@ -1364,15 +1364,21 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 			if not game_dir:
 				return
 		if not (Path(game_dir) / "EscapeFromTarkov_Data").is_dir():
-			QMessageBox.warning(self, "Import the maps", f"{game_dir} has no EscapeFromTarkov_Data folder: choose the game's own folder.")
+			QMessageBox.warning(self, "Import maps", f"{game_dir} has no EscapeFromTarkov_Data folder: choose the game's own folder.")
 			return
 		self.importButton.setEnabled(False)
 		self.versionLabel.hide()
-		self.statusLabel.setText("Importing the maps...")
+		self.statusLabel.setText("Importing maps...")
 		self._worker = ImportWorker(game_dir, self.maps_folder)
-		self._worker.signals.progress.connect(lambda text: self.statusLabel.setText(f"Importing the maps: {text}"))
+		self._worker.signals.progress.connect(self._import_progress)
 		self._worker.signals.finished.connect(self._imported)
 		QThreadPool.globalInstance().start(self._worker)
+
+	def _import_progress(self, text):
+		"""Say which map is being read: "Customs (custom_Dorms)", from import_maps' "bigmap: custom_Dorms.unity"."""
+		location, _colon, scene = text.partition(": ")
+		name = self.map_names.get(location, location)
+		self.statusLabel.setText(f"Importing map: {name}" + (f" ({scene.removesuffix('.unity')})" if scene else ""))
 
 	def _imported(self, result):
 		self._worker = None

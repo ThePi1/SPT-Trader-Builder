@@ -10,7 +10,7 @@ DEFAULT_ICON = "/files/quest/icon/6137505384aedf00fa17b651.jpg"
 TEXT_POINTER_KEYS = QUEST_TEXT_KEYS
 
 QUEST_FIELDS = (
-	Field("QuestName", "Name (for you)", TEXT, "New quest", required=True),
+	Field("QuestName", "Name (internal)", TEXT, "New quest", required=True),
 	Field("traderId", "Trader", REF, ref=TRADER, required=True),
 	Field("location", "Map", CHOICE, "any", choices="locations", open=True, required=True),
 	Field("type", "Kind", CHOICE, "Completion", choices="quest_types", open=True, required=True),
@@ -18,12 +18,12 @@ QUEST_FIELDS = (
 	Field("image", "Icon", TEXT, DEFAULT_ICON, required=True),
 	Field("restartable", "Can be redone", BOOL, False),
 	Field("secretQuest", "Secret", BOOL, False),
-	Field("instantComplete", "Completes at once", BOOL, False, advanced=True),
+	Field("instantComplete", "Completes instantly", BOOL, False, advanced=True),
 	Field("canShowNotificationsInGame", "Show notifications", BOOL, True, advanced=True),
 	Field("status", "Starting state", INT, 0, advanced=True, minimum=0),
 	Field("gameModes", "Arena game modes", LIST, [], advanced=True),
 	Field("progressSource", "Progress source", CHOICE, "eft", choices=("eft", "arena"), open=True, advanced=True),
-	Field("acceptanceAndFinishingSource", "Accepted and finished in", CHOICE, "eft", choices=("eft", "arena"), open=True, advanced=True),
+	Field("acceptanceAndFinishingSource", "Accept/finishing source", CHOICE, "eft", choices=("eft", "arena"), open=True, advanced=True),
 	Field("arenaLocations", "Arena maps", LIST, [], advanced=True),
 	Field("rankingModes", "Arena ranking modes", LIST, [], advanced=True),
 	Field("dialogueId", "Dialogue id", TEXT, "", advanced=True),

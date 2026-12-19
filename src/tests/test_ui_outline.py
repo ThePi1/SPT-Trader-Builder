@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QApplication
 from core.documents import Document
 from schema import validate
 from schema.issues import errors
-from ui.quest_outline import ROLE, QuestOutline
+from ui.quest_outline import ROLE, JsonDialog, QuestOutline
 
 
 def fix_trader(doc):
@@ -52,6 +52,14 @@ def test_conditions_and_rewards_are_laid_out_the_same_way(app):
 	for i, what in enumerate(("condition", "reward")):  # (each heading says to choose one of its lists)
 		outline.tree.setCurrentItem(root.child(i))
 		assert outline.pane_layout.itemAt(0).widget().text() == f"Select a timing to add a {what}."
+
+
+def test_the_json_window_says_what_is_wrong_and_stays_open(app):
+	for data, text, message in (({}, "[]", "An object { ... } is expected."), ([], "{}", "A list is expected."), ({}, "{", "Invalid JSON: ")):
+		dialog = JsonDialog(data)
+		dialog.text.setPlainText(text)
+		dialog._ok()
+		assert dialog.message.text().startswith(message) and dialog.result_value is None
 
 
 def test_a_quest_file_without_conditions_or_rewards_still_shows_both_headings(app):
