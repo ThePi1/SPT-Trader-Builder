@@ -33,7 +33,7 @@
         </size>
        </property>
        <property name="toolTip">
-        <string>The trader this assort is for. Needed to add quest unlocks. You can paste a trader id.</string>
+        <string>The trader this assort is for.</string>
        </property>
        <property name="editable">
         <bool>true</bool>
@@ -82,14 +82,14 @@
          <item>
           <widget class="QLineEdit" name="search">
            <property name="placeholderText">
-            <string>Search the offers</string>
+            <string>Search offers</string>
            </property>
           </widget>
          </item>
          <item>
           <widget class="QComboBox" name="levelFilter">
            <property name="toolTip">
-            <string>Show only the offers that unlock at this trader level.</string>
+            <string>Filter by unlock level</string>
            </property>
           </widget>
          </item>
@@ -114,7 +114,7 @@
           <bool>false</bool>
          </property>
          <property name="toolTip">
-          <string>Where the quest locks and the quests' unlock rewards don't agree. Click to see each one.</string>
+          <string>Expand to view issues.</string>
          </property>
          <property name="styleSheet">
           <string notr="true">QToolButton { color: #b9770e; text-align: left; border: none; }</string>

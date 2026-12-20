@@ -102,7 +102,7 @@ def test_the_item_box_of_an_offer_has_add_child_item_and_new_root_item(app, tmp_
 def test_swapping_the_root_keeps_everything_else_and_follows_the_quest(app, tmp_path):
 	tab, offer, quests = make(tmp_path, picked=[GUN_C])
 	before = [p["_id"] for p in A.offer_parts(tab.doc.data, offer)]
-	assert any(t.endswith("It is the same as the offer.") for t in labels(tab))
+	assert any(t.endswith("The quest preview is the same as this offer.") for t in labels(tab))
 	buttons(tab)["New root item..."].click()
 	assert tab.asked == ["part"]  # (the search lists items and composite items)
 	data = tab.doc.data
@@ -113,13 +113,13 @@ def test_swapping_the_root_keeps_everything_else_and_follows_the_quest(app, tmp_
 	assert tab.locks.data["success"] == {offer: QID}
 	assert tab.current_id() == offer and "Gun C" in tab.list.item(0).text() and "level 3" in tab.list.item(0).text()
 	assert "<b>Gun C</b>" in labels(tab)  # (the title of the offer)
-	assert tab.problemsToggle.text() == "▶ 2 quest unlock(s) to check"  # (the offer's quest has no unlock for Gun C, and its unlock is for Gun A)
-	assert "The quest's unlock preview shows another item (Gun A), not this one." in labels(tab)
+	assert tab.problemsToggle.text() == "▶ 2 quest unlocks need attention"  # (the offer's quest has no unlock for Gun C, and its unlock is for Gun A)
+	assert "This quest's unlock shows a different item (Gun A) instead." in labels(tab)
 	assert not A.validate_assort(data)
 	buttons(tab)["Update preview"].click()  # (the quest's preview follows the offer)
 	(reward,) = quests.data[QID]["rewards"]["Success"]
 	assert A.reward_root(reward)["_tpl"] == GUN_C and len(reward["items"]) == 2 and reward["loyaltyLevel"] == 3
-	assert any(t.endswith("It is the same as the offer.") for t in labels(tab)) and tab.note.text() == "1 of 1 offers."
+	assert any(t.endswith("The quest preview is the same as this offer.") for t in labels(tab)) and tab.note.text() == "1 of 1 offers."
 
 
 def test_mods_that_do_not_fit_the_new_root_are_removed_after_asking(app, tmp_path, monkeypatch):
@@ -169,7 +169,7 @@ def test_a_composite_item_becomes_the_new_root_with_its_own_mods(app, tmp_path, 
 	assert all(p["_id"] not in ("c" * 24, "d" * 24, "e" * 24) for p in parts)  # (new ids: the saved item is untouched)
 	assert tab.doc.data["barter_scheme"][offer][0][0]["count"] == 777 and tab.doc.data["loyal_level_items"][offer] == 3
 	assert tab.locks.data["success"] == {offer: QID} and not A.validate_assort(tab.doc.data)
-	assert "Gun C" in tab.list.item(0).text() and "The quest's unlock preview shows another item (Gun A), not this one." in labels(tab)
+	assert "Gun C" in tab.list.item(0).text() and "This quest's unlock shows a different item (Gun A) instead." in labels(tab)
 	assert len(library.entries[built]["items"]) == 3
 
 

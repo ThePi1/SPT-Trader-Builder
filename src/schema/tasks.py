@@ -42,7 +42,7 @@ _ORDER = Field("index", "Order", INT, 0, advanced=True, minimum=0)
 def _item_fields(extra=()):
 	return (
 		Field("target", "Items", IDLIST, ref=ITEM, required=True),
-		Field("value", "How many", INT, 1, minimum=1),
+		Field("value", "Quantity", INT, 1, minimum=1),
 		Field("onlyFoundInRaid", "Found in raid only", BOOL, False),
 		Field("minDurability", "Lowest condition", INT, 0, advanced=True, minimum=0, maximum=100),
 		Field("maxDurability", "Highest condition", INT, 100, advanced=True, minimum=0, maximum=100),
@@ -74,7 +74,7 @@ def _add(spec):
 _add(Spec(
 	"task", "CounterCreator", "Counter (subtask container)", (
 		Field("type", "Kind", CHOICE, "Elimination", choices="quest_types", open=True),
-		Field("value", "How many", INT, 1, minimum=0),
+		Field("value", "Quantity", INT, 1, minimum=0),
 		Field("oneSessionOnly", "In one raid", BOOL, False),
 		Field("isResetOnConditionFailed", "Reset if failed", BOOL, False, advanced=True),
 		Field("isNecessary", "Required", BOOL, False, advanced=True),
@@ -131,7 +131,7 @@ _add(Spec(
 		Field("target", "Marker items", IDLIST, ref=ITEM, required=True),
 		Field("zoneId", "Place", TEXT, ""),
 		Field("plantTime", "Time to place (seconds)", INT, 30, minimum=0),
-		Field("value", "How many", INT, 1, minimum=1, advanced=True),
+		Field("value", "Quantity", INT, 1, minimum=1, advanced=True),
 		_VISIBLE, _LINKED, _ORDER,
 	),
 	_base("PlaceBeacon", plantTime=30, target=["5991b51486f77447b112d44f"], value=1, zoneId=""),
@@ -290,7 +290,7 @@ _add(Spec(
 _add(Spec(
 	"task", "VisitPlace", "Visit zone (unused)", (
 		Field("target", "Place", TEXT, ""),
-		Field("value", "How many", INT, 1, minimum=0),
+		Field("value", "Quantity", INT, 1, minimum=0),
 		_LINKED, _ORDER,
 	),
 	_base("VisitPlace", target="", value=1),

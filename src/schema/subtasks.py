@@ -105,7 +105,7 @@ _add(Spec(
 _add(Spec(
 	"subtask", "ExitStatus", "Exit status", (Field("status", "Result", LIST, [], choices="exit_status"),),
 	_base("ExitStatus", status=[]),
-	vanilla_timing_use=("Finish", "Fail"), managed=MANAGED, summary=lambda item, names: f"Raid ends: {', '.join(item.get('status', []))}",
+	vanilla_timing_use=("Finish", "Fail"), managed=MANAGED, summary=lambda item, names: f"Raid end: {', '.join(item.get('status', []))}",
 	note="The raid must end in one of these ways.",
 ))
 

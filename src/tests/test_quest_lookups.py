@@ -57,12 +57,12 @@ def test_where_a_quest_comes_from(tmp_path):
 
 def test_a_lock_to_a_quest_from_elsewhere_is_not_a_problem_but_a_lock_to_a_quest_nobody_knows_is(app, tmp_path):
 	data = game(tmp_path)
-	assert "This quest is in the base game, not in the open quest file." in lock_labels(tmp_path, DEBUT, data)
-	assert "This quest is in other_mod.json, not in the open quest file." in lock_labels(tmp_path, MOD_QUEST, data)
+	assert "This quest is defined in the base game" in lock_labels(tmp_path, DEBUT, data)
+	assert "This quest is defined in other_mod.json" in lock_labels(tmp_path, MOD_QUEST, data)
 	unknown = lock_labels(tmp_path, NOBODY, data)
-	assert "That quest isn't in the open quest file, the base game or the reference files." in unknown
+	assert "No quest found with this ID" in unknown
 	assert not any("This quest is in" in text for text in unknown)
-	assert "That quest isn't in the open quest file." in lock_labels(tmp_path, NOBODY, None)  # (no game data: nothing else to look in)
+	assert "This quest not found in the open quest file" in lock_labels(tmp_path, NOBODY, None)  # (no game data: nothing else to look in)
 
 
 def test_the_check_of_a_quest_assort_file_only_flags_quests_nobody_knows(tmp_path):

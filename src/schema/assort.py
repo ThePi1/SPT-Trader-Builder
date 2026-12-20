@@ -348,7 +348,7 @@ def unlock_state(assort, locks, quest_id, timing, reward, trader_id=None):
 		found = preview_differences(assort, owner, reward, trader_id)
 		if not found:
 			return "ok", "The preview is the same as the offer locked to this quest.", owner, False
-		return "note", "The offer locked to this quest differs from the preview: " + "; ".join(found) + ".", owner, True
+		return "note", "The quest preview differs from the offer locked to this quest.", owner, True
 	if exact:
 		where = "None of them is locked to this quest." if len(exact) > 1 else "It is not locked to this quest."
 		return "note", f"The trader assort has {len(exact)} offer{'' if len(exact) == 1 else 's'} for these parts. {where}", owner, False
