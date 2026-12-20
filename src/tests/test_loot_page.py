@@ -243,7 +243,7 @@ def test_your_spawns_are_checked_against_the_games_own_and_told_how_often_they_c
 	tab.select((LOOT, 6))
 	tab.loot_page.copy()  # (a quest item's place, into a forced file)
 	errors = [text for text in _texts(tab.checksList) if text.startswith("Error")]
-	assert len(errors) == 1 and "WTT keeps the game's and skips this one" in errors[0]
+	assert len(errors) == 1 and "WTT will keep the base game's spawn and ignore this one" in errors[0] and "locationId (7, 0, 7)." in errors[0]
 	tab.spawnXSpin.setValue(7.5)
 	assert not [text for text in _texts(tab.checksList) if text.startswith("Error")]
 	tab.set_spawn_document(Document({}, tmp_path / "CustomSpawnpoints" / "loot.json"))
@@ -252,8 +252,8 @@ def test_your_spawns_are_checked_against_the_games_own_and_told_how_often_they_c
 	tab.spawnAlwaysBox.setChecked(False)
 	tab.spawnChanceSpin.setValue(0.5)
 	texts = _texts(tab.checksList)
-	assert any(text.startswith("Warning: The game has a loose loot spot on this map with its locationId (5, 0, 5)") for text in texts)
-	assert any(text.startswith("Note: It comes in about ") and "among this map's 6 loose loot spots" in text for text in texts)
+	assert any(text.startswith("Warning: The base game has a loose loot spot on this map with locationId (5, 0, 5)") for text in texts)
+	assert any(text.startswith("Note: Spawns in ") and "out of 6 spots per raid" in text for text in texts)
 
 
 def test_the_pages_lists_take_its_spare_height_not_its_labels(app, maps):

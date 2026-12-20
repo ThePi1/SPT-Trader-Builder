@@ -814,12 +814,15 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 			zone = Z.Zone(zone.id, zone.location, zone.kind, box, zone.source, zone.name, zone.active, zone.custom_class, zone.record)
 		if self._editable() or box is not None:
 			errors, warnings = Z.check_zone(zone, self.index)
+			notes = Z.zone_notes(zone, self.index)
 		else:
-			errors, warnings = [], []
+			errors, warnings, notes = [], [], []
 		for text in errors:
 			self._check_item(f"Error: {text}", QColor(220, 50, 40))
 		for text in warnings:
 			self._check_item(f"Warning: {text}", QColor(210, 130, 0))
+		for text in notes:
+			self._check_item(f"Note: {text}", None)
 		if self._editable() and not errors and not warnings:
 			self._check_item("No problems found.", QColor(40, 160, 70))
 		if not self._editable():
@@ -1019,7 +1022,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		if self.location is None or self.index is None:
 			return None
 		try:
-			record, _zone, notes = Z.make_zone(self.index, self.new_id(), self.location, self._new_kind, point[0], point[2], y=point[1], size=NEW_SIZE)
+			record, _zone, notes = Z.make_zone(self.index, self.new_id(), self.location, self._new_kind, point[0], point[2], y=point[1], size=NEW_SIZE, slope_hint=False)
 		except ValueError as e:
 			self.statusLabel.setText(str(e))
 			return None

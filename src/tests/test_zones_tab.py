@@ -445,7 +445,7 @@ def test_a_loose_loot_files_spawns_can_come_by_chance(tab, tmp_path):
 	assert record["template"]["IsAlwaysSpawn"] is False and record["probability"] == 0.25
 	assert (ITEM, "item spawn (chance)", "custom spawn file") in _listed(tab)
 	tab.spawnChanceSpin.setValue(0.0)
-	assert "Error: Its probability is 0: it never spawns." in _texts(tab.checksList)
+	assert "Error: Never spawns (probability is 0)." in _texts(tab.checksList)
 
 
 def test_dragging_a_spawn_moves_or_turns_it_when_the_drag_ends(tab):
@@ -458,7 +458,7 @@ def test_dragging_a_spawn_moves_or_turns_it_when_the_drag_ends(tab):
 	tab.view.box_edited.emit(G.Box((9, 0.1, 9), (0.3, 0.3, 0.3), G.yaw_rotation(30)))
 	assert tab.spawn_doc.data[MAP][0]["template"]["Rotation"]["y"] == pytest.approx(30) and tab.spawn_doc.undo_label == "Turn item spawn"
 	tab.view.box_changing.emit(G.Box((9, 6.0, 9), (0.3, 0.3, 0.3)))  # (lifted far up: the checks say so while it is dragged)
-	assert "Warning: It falls 6.0 m to the floor under it." in _texts(tab.checksList)
+	assert "Warning: Possible high fall distance for spawn (6.0 m)." in _texts(tab.checksList)
 
 
 def test_put_on_floor_deleting_and_undoing_a_spawn(tab):
@@ -509,7 +509,7 @@ def test_a_reference_spawn_is_read_only_can_be_copied_and_isnt_listed_twice_when
 	record = tab.copy_selected()
 	assert tab.selected == (MY_SPAWN, "bigmap", 0) and tab.spawnXSpin.isEnabled()  # (your file has no name for the map yet: its id)
 	assert record["template"]["Id"] != refs.spawn_files()[0][0]["Bigmap"][0]["template"]["Id"]
-	assert any("WTT keeps only the one it reads first" in text for text in _texts(tab.checksList))  # (both at one spot: move it)
+	assert any("WTT will only spawn whatever it reads first" in text for text in _texts(tab.checksList))  # (both at one spot: move it)
 	tab.open_spawn_file(path)
 	assert spawns() == [(ITEM, "item spawn", "custom spawn file")] and not refs.spawn_files()
 	tab.set_spawn_document(Document({}))  # (another file in its place: the one on disk is a reference again)

@@ -65,7 +65,7 @@ class Zone:
 	def summary(self):
 		c = self.box.center
 		s = self.box.size
-		where = "the game" if self.source == GAME else self.source
+		where = "base game" if self.source == GAME else self.source
 		return f"{self.id} ({self.kind}, {self.location}) at {c[0]:.1f}, {c[1]:.1f}, {c[2]:.1f}, {s[0]:.1f} x {s[1]:.1f} x {s[2]:.1f} m, from {where}"
 
 	def as_dict(self):
@@ -111,13 +111,13 @@ def _vector(record, key, size, default=None):
 def zone_from_record(record, source=""):
 	"""A Zone from one entry of a custom zone file. Raises ValueError (saying what is wrong) for a broken entry."""
 	if not isinstance(record, dict):
-		raise ValueError("an entry must be an object")
+		raise ValueError("Every entry must be an object")
 	zone_id = record.get("ZoneId")
 	if not isinstance(zone_id, str) or not zone_id:
 		raise ValueError("ZoneId is missing")
 	kind = CUSTOM_KINDS.get(str(record.get("ZoneType", "")).lower())
 	if kind is None:
-		raise ValueError(f"ZoneType {record.get('ZoneType')!r} isn't one WTT-CommonLib knows ({', '.join(CUSTOM_KINDS)})")
+		raise ValueError(f"ZoneType {record.get('ZoneType')!r} isn't one WTT-CommonLib recognizes ({', '.join(CUSTOM_KINDS)})")
 	try:
 		center = _vector(record, "Position", 3)
 		size = _vector(record, "Scale", 3)
@@ -256,7 +256,7 @@ ZONE_FIELDS = {
 	("task", "LeaveItemAtLocation"): ("zoneId", lambda z: z.kind == PLACEITEM, "a placeitem zone"),
 	("task", "VisitPlace"): ("target", lambda z: z.kind == VISIT, "a visit zone"),
 	("subtask", "VisitPlace"): ("target", lambda z: z.kind == VISIT, "a visit zone"),
-	("subtask", "InZone"): ("zoneIds", lambda z: z.counts_inside, "a zone that counts as inside (visit, botkillzone / trigger, salvage or a custom flarezone; never placeitem)"),
+	("subtask", "InZone"): ("zoneIds", lambda z: z.counts_inside, "one of (visit, botkillzone / trigger, salvage, custom flarezone)"),
 	("subtask", "LaunchFlare"): ("target", lambda z: z.kind == FLAREZONE, "a flarezone"),
 }
 
@@ -346,25 +346,24 @@ def check_zone(zone, index):
 	been imported."""
 	errors, warnings = [], []
 	if zone.location not in LOCATIONS:
-		errors.append(f"ZoneLocation '{zone.location}' isn't a map WTT-CommonLib can load it on ({', '.join(LOCATIONS)}).")
+		errors.append(f"ZoneLocation '{zone.location}' isn't a map WTT-CommonLib recognizes (it is named incorrectly?)")
 		return errors, warnings
 	if min(zone.box.size) <= 0:
-		errors.append("Its Scale has a zero side, so it has no room inside.")
+		errors.append("At least one scale dimension is zero, so it has no volume.")
 		return errors, warnings
 	if not G.is_upright(zone.box.rotation):
-		warnings.append("It is tilted (its rotation turns it about more than the up axis).")
+		warnings.append("Zone is not upright (rotation turns it about more than the up axis).")
 	for other in index.zones:
 		if other is zone or other.location != zone.location:
 			continue
 		if other.id == zone.id and other.source != GAME and other.source == zone.source and other.record is not zone.record:
-			errors.append(f"Its ZoneId is used twice in {zone.source}.")
+			errors.append(f"ZoneId is used more than once in {zone.source}.")
 		elif other.id == zone.id and other.source == GAME:
-			warnings.append("The game has a zone with this id on this map too: both count.")
+			warnings.append("The base game already has a zone with this id. Both will count.")
 		elif zone.kind == PLACEITEM and other.kind == PLACEITEM and other.id != zone.id and other.box.overlaps(zone.box):
 			warnings.append(
-				f"It overlaps the placeitem zone '{other.id}' ({'the game' if other.source == GAME else other.source}). The game only "
-				"remembers the last placeitem zone the player walked into and forgets it when they leave either one, so where they "
-				"overlap the player may not be offered to place the item."
+				f"This zone overlaps the placeitem zone {other.id} ({'base game' if other.source == GAME else other.source}). The SPT client "
+				"only tracks the last placeitem zone entered."
 			)
 	if zone.location in index.game_maps:
 		errors_, warnings_ = floor_report(zone.box, index.map(zone.location).floors)
@@ -390,36 +389,43 @@ def floor_report(box, floors):
 	errors, warnings = [], []
 	bottom, top = box.center[1] - box.size[1] / 2, box.center[1] + box.size[1] / 2
 	hits, _total, heights = _reach_samples(box, floors, lambda h: bottom - PLAYER_HEIGHT <= h <= top)
-	if hits:
-		storeys = _storeys(heights)
-		if len(storeys) > 1:
-			warnings.append(
-				f"A player on any of {len(storeys)} floors here is inside it (floors at {', '.join(f'{h:.1f}' for h in storeys)} m): "
-				"make it shorter if it's meant for one of them."
-			)
+	if hits:  # (on more than one storey: see floor_notes)
 		return errors, warnings
 	around = floors_around(floors, box.center[0], box.center[2])
 	if not around:
-		warnings.append(
-			f"No walkable floor is mapped in it or within {LOOK_AROUND:.0f} m. The game's floor map leaves out some spots players "
-			"can reach (rooms bots never enter, the tops of objects), so check this one in game."
-		)
+		warnings.append(NO_FLOOR_IN_IT)
 		return errors, warnings
 	gap = min(bottom - PLAYER_HEIGHT - h if h < bottom - PLAYER_HEIGHT else h - top for h in around)
 	nearest = min(around, key=lambda h: abs(h - box.center[1]))
 	if gap > FAR_OFF:
 		where = "above" if nearest < bottom else "below"
-		warnings.append(
-			f"It is {gap:.1f} m {where} the reach of a player on the mapped floors around it (the nearest is at {nearest:.1f} m; the box "
-			f"spans {bottom:.1f} to {top:.1f} m). The floor map leaves out floors bots never walk (upper rooms, catwalks), so if it isn't "
-			"on one of those, move it."
-		)
+		warnings.append(f"This zone is {gap:.1f} m {where} the reach of nearby floors. Check the height of the zone and consider moving it.")
 	else:
-		warnings.append(
-			f"No walkable floor is mapped inside it, though there is floor nearby at {nearest:.1f} m. The game's floor map leaves out "
-			"some spots players can reach, so check it in game."
-		)
+		warnings.append(NO_FLOOR_IN_IT)
 	return errors, warnings
+
+
+NO_FLOOR_IN_IT = "No walkable floor found in zone (this editor's floor calculations aren't perfect, so consider checking in game)."
+
+
+def floor_notes(box, floors):
+	"""What is worth knowing, but not a problem, about who can get into a box: that players on more than one storey can."""
+	bottom, top = box.center[1] - box.size[1] / 2, box.center[1] + box.size[1] / 2
+	hits, _total, heights = _reach_samples(box, floors, lambda h: bottom - PLAYER_HEIGHT <= h <= top)
+	storeys = _storeys(heights) if hits else []
+	if len(storeys) > 1:
+		return [
+			f"A player on any of {len(storeys)} floors here is inside it (floors at {', '.join(f'{h:.1f}' for h in storeys)} m): "
+			"make it shorter if it's meant for one of them."
+		]
+	return []
+
+
+def zone_notes(zone, index):
+	"""The notes (not problems) about a zone: floor_notes, when its map has been imported."""
+	if zone.location not in LOCATIONS or min(zone.box.size) <= 0 or index is None or zone.location not in index.game_maps:
+		return []
+	return floor_notes(zone.box, index.map(zone.location).floors)
 
 
 def floors_under(floors, points):
@@ -531,7 +537,7 @@ def walkable_span(floors, box, start, step=0.5):
 	return min(heights), max(heights)
 
 
-def make_zone(index, zone_id, location, kind, x, z, y=None, size=(4.0, 3.0, 4.0), yaw=0.0, name=None, slope=False):
+def make_zone(index, zone_id, location, kind, x, z, y=None, size=(4.0, 3.0, 4.0), yaw=0.0, name=None, slope=False, slope_hint=True):
 	"""A new zone standing on the floor at (x, z): its bottom SINK metres below the floor (the floor nearest to height y
 	if given, else the lowest), turned `yaw` degrees. size is (width, height, depth) in metres. Returns (record for the
 	zone file, Zone, notes) where notes say which floor was used. Where the floor map has no floor at (x, z), the height
@@ -554,7 +560,7 @@ def make_zone(index, zone_id, location, kind, x, z, y=None, size=(4.0, 3.0, 4.0)
 		notes = [f"Floor at {floor:.2f} m" + (f" (of {len(floors)} floors here: {', '.join(f'{h:.1f}' for h in floors)})." if len(floors) > 1 else ".")]
 	elif y is not None:
 		floor = float(y)
-		notes = [f"No floor is mapped at {x:.1f}, {z:.1f}, so the height you gave ({floor:.2f} m) is used as the floor: check it in game."]
+		notes = [f"No floor is mapped at {x:.1f}, {z:.1f} so the given height is used as the floor. Consider checking in-game."]
 	else:
 		around = floors_around(where, x, z)
 		if not around:
@@ -572,7 +578,7 @@ def make_zone(index, zone_id, location, kind, x, z, y=None, size=(4.0, 3.0, 4.0)
 		if top < high + 0.5:
 			notes.append(f"Its top ({top:.2f} m) is less than half a metre above the highest floor under it: make it taller.")
 		floor = low
-	elif low < floor - 0.5:
+	elif low < floor - 0.5 and slope_hint:  # (the command line's --slope; the Zones tab has its Cover the slope button)
 		notes.append(
 			f"The floor under it goes down to {low:.2f} m (stairs or a ramp), below its bottom: add --slope if it is meant to cover "
 			"the whole slope."

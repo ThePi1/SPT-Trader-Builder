@@ -167,19 +167,25 @@ def root_item(record):
 	return items[0] if items else None
 
 
+def _bracketed(text):
+	"""(text), unless it is already in brackets (a locationId written as its position is: "(7, 0, 7)")."""
+	text = str(text)
+	return text if text.startswith("(") and text.endswith(")") else f"({text})"
+
+
 def spawn_from_record(record, map_name, index, source="", forced=True):
 	"""A Spawn from one entry of a spawn file. Raises ValueError (saying what is wrong) for a broken entry."""
 	if not isinstance(record, dict):
-		raise ValueError("an entry must be an object")
+		raise ValueError("Every entry must be an object")
 	template = record.get("template")
 	if not isinstance(template, dict):
-		raise ValueError("template is missing")
+		raise ValueError("Missing template")
 	try:
 		position, capitals = _vector(template.get("Position"), "Position")
 		rotation, turned_capitals = _vector(template.get("Rotation"), "Rotation") if template.get("Rotation") is not None else ((0.0, 0.0, 0.0), False)
 		probability = _number(record.get("probability", 1))
 	except (TypeError, ValueError) as e:
-		raise ValueError(f"a number can't be read ({e})") from None
+		raise ValueError(f"Unable to read number ({e})") from None
 	root = root_item(record) or {}
 	try:
 		count = int((root.get("upd") or {}).get("StackObjectsCount", 1))
@@ -395,57 +401,51 @@ def check_spawn(spawn, others=(), floors=None, items=None, loot=None):
 	loot: its map's maps.loot.Loot (None: no check against the game's own spawns, nor how often one by chance comes)."""
 	errors, warnings, notes = [], [], []
 	if server_map(spawn.map_name) is None:
-		errors.append(f"WTT won't find the map '{spawn.map_name}': name it {file_name_of(spawn.location)} (the spawn is dropped otherwise)")
+		errors.append(f"WTT won't find the map '{spawn.map_name}' (rename to {file_name_of(spawn.location)})")
 	if spawn.capitals:
-		warnings.append(
-			"Its Position or Rotation is written X, Y, Z: the SPT server reads only x, y, z (it passes capitals on unread). "
-			"Any change made here writes them in small letters, as the game's own files are."
-		)
+		warnings.append("Position/rotation is written with capital X/Y/Z, the SPT server only reads lowercase. Changes made here will write them in lowercase.")
 	record = spawn.record or {}
 	root = root_item(record)
 	if not spawn.item:
-		errors.append("It has no item.")
+		errors.append("No item found.")
 	elif root is not None and root.get("parentId"):
-		errors.append("The first entry of its Items is part of another item: the server spawns the first entry.")
+		errors.append("The first item entry is part of another item. The server will only spawn the first entry.")
 	if not spawn.always:
 		keys = {i.get("composedKey") for i in _items(record.get("template") or {}) if i.get("composedKey")}
 		drawn = [d for d in record.get("itemDistribution") or [] if isinstance(d, dict) and (d.get("composedKey") or {}).get("key") in keys]
 		if not drawn:
-			errors.append("No item of it is in its itemDistribution (by composedKey): the server finds nothing to spawn.")
+			errors.append("No item of it is in its itemDistribution (by composedKey). The server will find nothing to spawn.")
 		if spawn.probability <= 0:
-			errors.append("Its probability is 0: it never spawns.")
+			errors.append("Never spawns (probability is 0).")
 	if items is not None and spawn.item:
 		if not items.known(spawn.item):
-			warnings.append(f"The item {spawn.item} isn't one the game or your reference files know.")
+			warnings.append(f"The item {spawn.item} isn't recognized in game / reference files.")
 		elif not spawn.always and items.is_quest_item(spawn.item):
-			warnings.append("A quest item that spawns only by chance: a quest needs it there every raid. Tick Every raid, or put it in a forced file.")
+			warnings.append("This quest item only spawns by chance. Consider forcing spawn for the item or placing it in a forced spawn file instead.")
 		if spawn.count != 1 and (items.is_under(spawn.item, MONEY) or items.is_under(spawn.item, AMMO)):
-			notes.append("Money and ammo get a random stack from the server: the count isn't used.")
+			notes.append("Count is ignored (money/ammo spawns receive a random stack from the server at spawn time).")
 	same_map = [o for o in others if o.location == spawn.location and not o.same_entry(spawn)]
 	for other in same_map:
 		if other.location_id and other.location_id == spawn.location_id and other.forced == spawn.forced:
 			where = other.source or "your file"
 			if spawn.forced:
-				errors.append(f"Another forced spawn on this map has its locationId {spawn.location_id} ({where}): WTT keeps only the one it reads first.")
+				errors.append(f"Another forced spawn shares the same locationId {spawn.location_id} ({where}). WTT will only spawn whatever it reads first.")
 			else:
-				warnings.append(f"Another loose loot spawn on this map has its locationId {spawn.location_id} ({where}): WTT merges them into one point.")
+				warnings.append(f"Another loose loot spawn shares the same locationId {spawn.location_id} ({where}). WTT will merge them into one spawn point.")
 			break
 	if loot is not None:
 		if spawn.location_id and loot.spot_with_id(spawn.location_id, spawn.forced) is not None:
 			if spawn.forced:
-				errors.append(f"The game has a forced spawn of its own on this map with its locationId {spawn.location_id}: WTT keeps the game's and skips this one.")
+				errors.append(f"The base game has a forced spawn at this locationId {_bracketed(spawn.location_id)}. WTT will keep the base game's spawn and ignore this one.")
 			else:
-				warnings.append(f"The game has a loose loot spot on this map with its locationId {spawn.location_id}: WTT adds this item to that spot, and the spot takes this probability.")
+				warnings.append(f"The base game has a loose loot spot on this map with locationId {spawn.location_id}. WTT adds this item to that spot and the spot takes this probability.")
 		if not spawn.always and spawn.probability > 0:
 			drawn = [o.probability for o in same_map if not o.always] + [spawn.probability]
-			notes.append(
-				f"It comes in about {percent(loot.chance_of(spawn.probability, drawn))} of raids: its probability is its weight among this map's "
-				f"{loot.loose:,} loose loot spots, of which a raid uses about {loot.used:,.0f}."
-			)
+			notes.append(f"Spawns in {percent(loot.chance_of(spawn.probability, drawn))} of raids (average {loot.used:,.0f} out of {loot.loose:,} spots per raid).")
 	if spawn.always and spawn.id:
 		group = [o for o in same_map if o.always and o.id == spawn.id]
 		if group:
-			notes.append(f"{len(group) + 1} spawns that come every raid have the id {spawn.id}: the server spawns one of them each raid, picked by their probability.")
+			notes.append(f"{len(group) + 1} forced spawns have the id {spawn.id}. One spawns each raid, weighted by their probability.")
 	if floors is not None:
 		warnings += _floor_warnings(spawn, floors)
 	return errors, warnings, notes
@@ -459,11 +459,11 @@ def _floor_warnings(spawn, floors):
 	gap = y - max(below) if below else None
 	sunk = [h for h in heights if y + SUNK < h <= y + 0.5]
 	if sunk and (gap is None or gap > 0.3):  # (just under a floor, and not lying on one below it: a table over an item is fine)
-		return [f"It is {min(sunk) - y:.2f} m under the floor."]
+		return [f"{min(sunk) - y:.2f} m below the floor."]
 	if gap is None:
-		return ["No floor is mapped under it." + (" It may fall through the map." if spawn.gravity else "")]
+		return ["No floor is mapped underneath this" + (" (will this spawn fall through the map?)" if spawn.gravity else ".")]
 	if spawn.gravity and gap > FALLS_FAR:
-		return [f"It falls {gap:.1f} m to the floor under it."]
+		return [f"Possible high fall distance for spawn ({gap:.1f} m)."]
 	if not spawn.gravity and gap > HANGS:
-		return [f"It hangs {gap:.2f} m above the floor (gravity is off, so it stays there)."]
+		return [f"Spawn is ({gap:.2f} m) above the floor, but gravity is off."]
 	return []
