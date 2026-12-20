@@ -85,10 +85,10 @@ class CompositeTab(QWidget, Ui_CompositeForm):
 		self.problem = QLabel()
 		self.editor = PartsEditor(library_module.preset_parts(preset), self._ctx())
 		self.editor.set_read_only(True)
-		note = QLabel("This is one of the base game's items, so it can't be changed here. Use Make my own copy to edit a copy.")
+		note = QLabel("This is a vanilla item and can't be changed. Make a copy, then edit it.")
 		note.setStyleSheet("color: #808080;")
 		note.setWordWrap(True)
-		self.right_layout.addWidget(QLabel(f"<b>{preset.get('_name', '')}</b>  (base game item, read only)"))
+		self.right_layout.addWidget(QLabel(f"<b>{preset.get('_name', '')}</b>  (base game, read only)"))
 		self.right_layout.addWidget(self.editor)
 		self.right_layout.addWidget(note)
 		self.right_layout.addLayout(self._json_row("View as JSON...", lambda preset=preset: self.view_json(preset)))
@@ -100,7 +100,7 @@ class CompositeTab(QWidget, Ui_CompositeForm):
 		self._clear_right()
 		self.editor = None
 		if item is None:
-			hint = QLabel("Press New to build an item from parts, or copy one of the base game's.")
+			hint = QLabel("Press New to build a new item, or copy a vanilla item.")
 			hint.setStyleSheet("color: #808080;")
 			self.right_layout.addWidget(hint)
 			self.right_layout.addStretch(1)

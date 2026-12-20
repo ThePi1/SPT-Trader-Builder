@@ -108,7 +108,7 @@ class Ui_CompositeForm(object):
         self.renameButton.setText(QCoreApplication.translate("CompositeForm", u"Rename", None))
         self.deleteButton.setText(QCoreApplication.translate("CompositeForm", u"Delete", None))
         self.vanillaLabel.setText(QCoreApplication.translate("CompositeForm", u"<b>Base game items</b> (read only)", None))
-        self.copyButton.setText(QCoreApplication.translate("CompositeForm", u"Make my own copy", None))
+        self.copyButton.setText(QCoreApplication.translate("CompositeForm", u"Make copy of selected", None))
         pass
     # retranslateUi
 
