@@ -195,6 +195,9 @@ class Item:
 _ID = re.compile(r"[0-9a-fA-F]{24}")
 
 
+UNREADABLE = "Unable to read: "  # (the start of the error of a file that can't be read: such a file is no reference either)
+
+
 def load_items(paths, limit=200):
 	"""Read the files (and the .json files inside folders) as Items; one that can't be read has an error."""
 	files = []
@@ -208,7 +211,7 @@ def load_items(paths, limit=200):
 		try:
 			data = jsonio.read_json(path)
 		except (OSError, ValueError) as e:
-			items.append(Item(path.name, path=path, error=f"Couldn't be read: {e}", include=False))
+			items.append(Item(path.name, path=path, error=f"{UNREADABLE}{e}", include=False))
 			continue
 		kind = explorer.detect_kind(data)
 		items.append(Item(path.name, kind, data, path, "" if kind else "Not a quest, locale, trader assort or quest assort file.", include=bool(kind)))

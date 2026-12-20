@@ -137,6 +137,6 @@ class Ui_ExportForm(object):
         self.assortBrowse.setText(QCoreApplication.translate("ExportForm", u"Browse...", None))
         self.locksBox.setText(QCoreApplication.translate("ExportForm", u"Their quest assort", None))
         self.locksBrowse.setText(QCoreApplication.translate("ExportForm", u"Browse...", None))
-        self.noteLabel.setText(QCoreApplication.translate("ExportForm", u"Only these files are written. What is open is not changed.", None))
+        self.noteLabel.setText("")
     # retranslateUi
 

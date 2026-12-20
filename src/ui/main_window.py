@@ -648,7 +648,7 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 		)
 		accepted = dialog.exec()
 		if accepted and dialog.use_as_references:  # (kept for looking up ids; nothing is merged)
-			self.add_references([str(i.path) for i in items if i.path is not None and not i.error.startswith("Couldn't")])
+			self.add_references([str(i.path) for i in items if i.path is not None and not i.error.startswith(M.UNREADABLE)])
 			return None
 		if not accepted or dialog.plan is None:
 			return None

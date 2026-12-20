@@ -399,11 +399,11 @@ def test_the_export_window_disables_what_there_is_none_of_and_rejects_duplicate_
 
 	dialog = ExportDialog(["A", "B", "C", "D", "E", "F"], Export(quests={Q1: {}}), "")
 	assert "and 2 more" in dialog.summaryLabel.text() and dialog.paths() == {"quests": "exported_quests.json"}
-	assert not dialog.localeBox.isEnabled() and not dialog.assortBox.isEnabled() and "(0" in dialog.localeBox.text()
+	assert not dialog.localeBox.isEnabled() and not dialog.assortBox.isEnabled() and dialog.localeBox.text() == "Text"
 	full = ExportDialog(["A"], Export(quests={Q1: {}}, locale={"k": "v"}), "")
 	full.localeEdit.textEdited.emit("exported_quests.json")
 	full.localeEdit.setText("exported_quests.json")
-	assert "own name" in full.noteLabel.text() and not full.buttons.button(full.buttons.StandardButton.Ok).isEnabled()
+	assert full.noteLabel.text() == "Each file needs a distinct name." and full.noteLabel.isVisibleTo(full) and not full.buttons.button(full.buttons.StandardButton.Ok).isEnabled()
 
 
 # --- undoing and redoing an import ----------------------------------------------------------

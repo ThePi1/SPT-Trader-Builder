@@ -167,7 +167,7 @@ def test_loading_files_and_folders(tmp_path):
 	(tmp_path / "mod" / "notes.json").write_text(json.dumps({"x": [1, 2]}), encoding="utf-8")
 	items = {i.name: i for i in M.load_items([tmp_path / "mod"])}
 	assert items["quests.json"].kind == M.QUESTS and items["en.json"].kind == M.LOCALE
-	assert items["broken.json"].error.startswith("Couldn't be read") and not items["broken.json"].include
+	assert items["broken.json"].error.startswith("Unable to read: ") and not items["broken.json"].include
 	assert items["notes.json"].kind is None and items["notes.json"].error and not items["notes.json"].include
 	single = M.load_items([tmp_path / "mod" / "en.json"])
 	assert [i.name for i in single] == ["en.json"]
