@@ -516,7 +516,7 @@ class AssortTab(QWidget, Ui_AssortForm):
 						else "This quest not found in the open quest file"
 					)
 			elif (reward := A.find_unlock(quest, lock, tpl, self.trader_id or None)) is not None:
-				differs = A.preview_differences(self.doc.data, offer_id, reward, self.trader_id or None)
+				differs = A.preview_differs(self.doc.data, offer_id, reward, self.trader_id or None)
 				label.setText(
 					f'Unlocked by linked quest "{quest.get("QuestName") or quest_id}". '
 					+ ("The quest preview differs from this offer." if differs else "The quest preview is the same as this offer.")

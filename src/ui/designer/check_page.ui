@@ -18,7 +18,7 @@
      <item>
       <widget class="QCheckBox" name="with_open">
        <property name="text">
-        <string>Check against the quests and locale that are open</string>
+        <string>Check against open quests / locale</string>
        </property>
       </widget>
      </item>
@@ -40,7 +40,7 @@
    <item>
     <widget class="QLabel" name="summary">
      <property name="text">
-      <string>Open a quest, locale, trader assort or quest assort file. Nothing is changed in it.</string>
+      <string>Open a quest, locale, trader or quest assort file.</string>
      </property>
      <property name="wordWrap">
       <bool>true</bool>

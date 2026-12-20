@@ -117,8 +117,8 @@ def test_every_problem_in_a_spec_is_reported_at_once(project):
 	with pytest.raises(S.SpecError) as raised:
 		S.build_quest(spec, ws, S.Resolver(ws))
 	text = "\n".join(raised.value.problems)
-	for expected in ("color", "Teleport", "is the name of 2 items", "value: must be a whole number", "no item is called 'No such thing at all'",
-	                 "'colour' isn't a key of FindItem", "Atlantis' isn't a map", "rewards.later", "count: must be a whole number"):
+	for expected in ("color", "Teleport", "is the name of 2 items", "value: must be an integer", "no item is called 'No such thing at all'",
+	                 "'colour' isn't a key of FindItem", "Atlantis' isn't a map", "rewards.later", "count: must be an integer"):
 		assert expected in text, expected
 
 

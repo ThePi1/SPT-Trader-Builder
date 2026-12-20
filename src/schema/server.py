@@ -91,8 +91,10 @@ def describe(json_value):
 		return "empty (null)"
 	if isinstance(json_value, bool):
 		return "true/false"
-	if isinstance(json_value, (int, float)):
-		return "a number"
+	if isinstance(json_value, int):
+		return "an integer"
+	if isinstance(json_value, float):
+		return "a float"
 	if isinstance(json_value, str):
 		return "text"
 	if isinstance(json_value, list):
@@ -102,8 +104,8 @@ def describe(json_value):
 
 def _id_message(value):
 	if value == "":
-		return "This is empty. It needs an id (24 characters: 0-9 and a-f)."
-	return f"'{value}' isn't a valid id. It should be 24 characters, using 0-9 and a-f."
+		return "This is empty. It needs an id (preferably a mongoId)."
+	return "This is not a valid id. It needs 24 hexadecimal characters (preferably a mongoId)."
 
 
 def _bad(issues, path, expected, value):
@@ -176,17 +178,17 @@ def _check_number(value, integer, path, converter, issues):
 		try:
 			number = float(text)
 		except ValueError:
-			issues.append(Issue(WARNING, path, f"'{value}' is not a number; SPT reads it as empty."))
+			issues.append(Issue(WARNING, path, f"'{value}' is not a float or integer. It will be read as empty."))
 			return
 		if integer and not number.is_integer():
-			issues.append(Issue(WARNING, path, f"'{value}' is not a whole number; SPT reads it as empty."))
+			issues.append(Issue(WARNING, path, f"'{value}' is not an integer. It will be read as empty."))
 		return
 	if not isinstance(value, (int, float)):
 		_bad(issues, path, "a number", value)
 	elif integer and isinstance(value, float) and not value.is_integer():
-		_bad(issues, path, "a whole number", value)
+		_bad(issues, path, "an integer", value)
 	elif integer and isinstance(value, float):
-		_bad(issues, path, "a whole number written without a decimal point", value)
+		_bad(issues, path, "an integer", value)
 
 
 def _check_record(value, name, path, issues):
@@ -200,11 +202,11 @@ def _check_record(value, name, path, issues):
 	props = decl["properties"]
 	for key, prop in props.items():
 		if prop["required"] and key not in value:
-			issues.append(Issue(ERROR, path + (key,), f"Missing '{key}' (SPT needs it)."))
+			issues.append(Issue(ERROR, path + (key,), f"Missing required key '{key}'."))
 	for key, item in value.items():
 		prop = props.get(key)
 		if prop is None:
-			issues.append(Issue(WARNING, path + (key,), f"SPT doesn't use '{key}'; it is ignored."))
+			issues.append(Issue(WARNING, path + (key,), f"Key '{key}' is not used and will be ignored."))
 			continue
 		_check(item, parse_type(prop["type"]), path + (key,), prop.get("converter"), issues)
 

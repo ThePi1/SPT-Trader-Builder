@@ -7,12 +7,12 @@
   </property>
   <widget class="QWidget" name="page_browse">
    <attribute name="title">
-    <string>What things are made of</string>
+    <string>Definitions</string>
    </attribute>
   </widget>
   <widget class="QWidget" name="page_check">
    <attribute name="title">
-    <string>Check a file</string>
+    <string>Check file</string>
    </attribute>
   </widget>
  </widget>

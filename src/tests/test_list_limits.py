@@ -137,7 +137,7 @@ def test_the_file_check_shows_no_more_than_the_limit(app, tmp_path, monkeypatch)
 	path.write_text('{"a": "b"}', encoding="utf-8")
 	page.load(str(path))
 	assert page.list.count() == 11 and "20 more" in page.list.item(10).text()
-	assert "30 to fix" in page.summary.text()
+	assert "30 errors" in page.summary.text()
 
 
 def test_the_settings_dialog_edits_the_limits(app, tmp_path):

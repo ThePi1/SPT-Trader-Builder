@@ -81,7 +81,7 @@ class CheckPage(QWidget, Ui_CheckForm):
 		self.setupUi(self)
 		self.get_quests, self.get_locale, self.gamedata, self.settings = get_quests, get_locale, gamedata, settings
 		self.openButton.clicked.connect(lambda _checked=False: self.open_file())
-		self.kind.addItem("Work out what it is", None)
+		self.kind.addItem("Detect automatically", None)
 		for value, label in explorer.FILE_KINDS:
 			self.kind.addItem(label, value)
 		self.kind.currentIndexChanged.connect(lambda _i: self.run())
@@ -89,7 +89,7 @@ class CheckPage(QWidget, Ui_CheckForm):
 		self.data, self.name = None, ""
 
 	def open_file(self):
-		path, _ = QFileDialog.getOpenFileName(self, "Open a file to check", "", "JSON files (*.json);;All files (*)")
+		path, _ = QFileDialog.getOpenFileName(self, "Open file to check", "", "JSON files (*.json);;All files (*)")
 		if path:
 			self.load(path)
 
@@ -98,7 +98,7 @@ class CheckPage(QWidget, Ui_CheckForm):
 			self.data = jsonio.read_json(path)
 		except (OSError, ValueError) as e:
 			self.data = None
-			self.summary.setText(f"The file could not be read: {e}")
+			self.summary.setText(f"Unable to read file: {e}")
 			self.list.clear()
 			return
 		self.name = path
@@ -110,7 +110,7 @@ class CheckPage(QWidget, Ui_CheckForm):
 			return
 		kind = self.kind.currentData() or explorer.detect_kind(self.data)
 		if kind is None:
-			self.summary.setText("This doesn't look like a quest, locale, trader assort or quest assort file. Pick what it is above.")
+			self.summary.setText("Unable to automatically determine file type, select above.")
 			return
 		quests = self.get_quests() if self.with_open.isChecked() else None
 		locale = self.get_locale() if self.with_open.isChecked() else None
@@ -118,7 +118,7 @@ class CheckPage(QWidget, Ui_CheckForm):
 		label = dict(explorer.FILE_KINDS)[kind]
 		errors = sum(1 for i in issues if i.level == ERROR)
 		self.summary.setText(
-			f"{self.name}\nChecked as: {label}. " + ("No problems found." if not issues else f"{errors} to fix, {len(issues) - errors} to check.")
+			f"{self.name}\nChecked as: {label}. " + ("No problems found." if not issues else f"{errors} error{'' if errors == 1 else 's'}, {len(issues) - errors} warning{'' if len(issues) - errors == 1 else 's'}")
 		)
 		most = S.limit(self.settings, "explorer_max_problems")
 		for issue in sorted(issues, key=lambda i: i.level != ERROR)[:most]:
@@ -126,7 +126,7 @@ class CheckPage(QWidget, Ui_CheckForm):
 			item.setForeground(ERROR_COLOR if issue.level == ERROR else WARNING_COLOR)
 			self.list.addItem(item)
 		if len(issues) > most:
-			self.list.addItem(QListWidgetItem(f"...and {len(issues) - most} more not shown (Settings > Lists changes this)."))
+			self.list.addItem(QListWidgetItem(f"...and {len(issues) - most} more not shown (see Settings > Lists)."))
 
 
 class ExplorerTab(QTabWidget, Ui_ExplorerForm):

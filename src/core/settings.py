@@ -31,7 +31,7 @@ def parse_int(text):
 	try:
 		number = int(str(text).strip())
 	except ValueError:
-		raise ValueError(f"not a whole number: {text!r}") from None
+		raise ValueError(f"not an integer: {text!r}") from None
 	if not MIN_LIMIT <= number <= MAX_LIMIT:
 		raise ValueError(f"must be between {MIN_LIMIT} and {MAX_LIMIT}")
 	return number
@@ -113,7 +113,7 @@ SETTINGS = (
 	Setting("lists", "locale_max_entries", "int", 5000),  # the Locale tab
 	Setting("lists", "lookup_max_rows", "int", 2000),  # ID Lookup, and the pickers that search for an id
 	Setting("lists", "problems_max_shown", "int", 1000),  # the Problems list under the quests
-	Setting("lists", "explorer_max_problems", "int", 500),  # the results of Schema > Check a file
+	Setting("lists", "explorer_max_problems", "int", 500),  # the results of Schema > Check file
 	Setting("loot", "loose_loot_multipliers", "multipliers", ""),  # maps whose looseLootMultiplier differs from SPT's (the Loot page's chances)
 	Setting("loot", "container_loot_multipliers", "multipliers", ""),  # ... and staticLootMultiplier
 	Setting("updates", "version_file", "path", "data/version.txt"),
@@ -199,7 +199,7 @@ def validate(values):
 				errors[key] = "Must be true or false."
 		elif setting.kind == "int":
 			if isinstance(value, bool) or not isinstance(value, int) or not MIN_LIMIT <= value <= MAX_LIMIT:
-				errors[key] = f"Must be a whole number from {MIN_LIMIT} to {MAX_LIMIT}."
+				errors[key] = f"Must be an integer from {MIN_LIMIT} to {MAX_LIMIT}."
 		elif "\n" in str(value) or "\r" in str(value):
 			errors[key] = "Must be a single line."
 		elif setting.kind == "url" and not re.fullmatch(r"https?://\S+", str(value).strip()):

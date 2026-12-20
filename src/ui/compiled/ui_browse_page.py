@@ -102,13 +102,13 @@ class Ui_BrowseForm(object):
         ___qtablewidgetitem = self.table.horizontalHeaderItem(0)
         ___qtablewidgetitem.setText(QCoreApplication.translate("BrowseForm", u"Field", None));
         ___qtablewidgetitem1 = self.table.horizontalHeaderItem(1)
-        ___qtablewidgetitem1.setText(QCoreApplication.translate("BrowseForm", u"Key in the file", None));
+        ___qtablewidgetitem1.setText(QCoreApplication.translate("BrowseForm", u"Key", None));
         ___qtablewidgetitem2 = self.table.horizontalHeaderItem(2)
-        ___qtablewidgetitem2.setText(QCoreApplication.translate("BrowseForm", u"Kind", None));
+        ___qtablewidgetitem2.setText(QCoreApplication.translate("BrowseForm", u"Type", None));
         ___qtablewidgetitem3 = self.table.horizontalHeaderItem(3)
-        ___qtablewidgetitem3.setText(QCoreApplication.translate("BrowseForm", u"Needed", None));
+        ___qtablewidgetitem3.setText(QCoreApplication.translate("BrowseForm", u"Required?", None));
         ___qtablewidgetitem4 = self.table.horizontalHeaderItem(4)
-        ___qtablewidgetitem4.setText(QCoreApplication.translate("BrowseForm", u"Starts as", None));
+        ___qtablewidgetitem4.setText(QCoreApplication.translate("BrowseForm", u"Default", None));
         pass
     # retranslateUi
 
