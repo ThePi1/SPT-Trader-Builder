@@ -17,6 +17,7 @@ import numpy as np
 from PySide6.QtCore import QObject, QStringListModel, Qt
 from PySide6.QtWidgets import QCompleter, QSizePolicy, QTreeWidgetItem
 
+from core.settings import map_multipliers
 from maps import geometry as G
 from maps import loot as L
 from maps import spawns as S
@@ -89,7 +90,11 @@ class LootPage(QObject):
 		was, t._loading = t._loading, True  # (the panel lets the window paint meanwhile: see ZonesTab._read_map)
 		t.loadingPanel.start(f"Reading loot for {t.map_names.get(location, location)}")
 		try:
-			self._loots[location] = L.load(t.index.map(location), database, t.loadingPanel.say)
+			mine = lambda key: map_multipliers(t.settings, key).get(location.lower())  # (Settings > Loot)
+			self._loots[location] = L.load(
+				t.index.map(location), database, t.loadingPanel.say,
+				loose_multiplier=mine("loose_loot_multipliers"), container_multiplier=mine("container_loot_multipliers"),
+			)
 		except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError) as e:  # (files of another shape: an SPT version this doesn't know, a mod's)
 			log.exception("Couldn't read the loot")
 			t.statusLabel.setText(f"Loot could not be read for this map ({database}, {e})")
@@ -203,6 +208,9 @@ class LootPage(QObject):
 				row.setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
 				t.lootSpotsList.addTopLevelItem(row)
 			_fit(t.lootSpotsList)
+		if loot.overrides:
+			named = {"loose": "loose loot", "containers": "containers"}
+			lines.append("Using loot multiplier overrides: " + ", ".join(f"{named[k]} {v:g}" for k, v in loot.overrides.items()) + ".")
 		if not loot.has_places:
 			lines.append("Containers are missing due to old map imports. <a href=\"import\">Reimport maps</a>.")
 		t.lootSummaryLabel.setText("<br>".join(lines))

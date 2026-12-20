@@ -295,3 +295,17 @@ def test_the_page_says_what_is_missing(app, maps, tmp_path):
 	tab.loot_page.forget()
 	assert tab.view.loot is None and "Select your SPT_Data/database folder in Settings" in tab.lootSummaryLabel.text()
 	window.deleteLater()
+
+
+def test_the_loot_multipliers_in_the_settings_are_used_and_said(app, maps):
+	from core.settings import Settings
+
+	window = QMainWindow()
+	tab = ZonesTab(Settings({"container_loot_multipliers": "bigmap=2, woods=3"}), maps_folder=maps)
+	window.setCentralWidget(tab)
+	tab.load()
+	loot = _open(tab)
+	assert loot.container_multiplier == 2.0 and loot.overrides == {"containers": 2.0}
+	assert "Using loot multiplier overrides: containers 2." in tab.lootSummaryLabel.text()
+	assert tab.loot_multipliers()[1] == {MAP: (0.75, 1.0)}  # (SPT's own, for Settings > Loot)
+	window.deleteLater()

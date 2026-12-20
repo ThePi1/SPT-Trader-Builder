@@ -24,7 +24,8 @@ How likely things are follows the server's code (SPT 4.1.6, LocationLootGenerato
 - What is in a container: a number of items drawn by the container type's list. Items that don't fit are dropped, which
   isn't counted here, so big items are a little rarer than said.
 - Some items are limited to a few a raid (lootMaxSpawnLimits).
-A server with loot mods, or other settings than the files say, differs. No Qt.
+A server with loot mods, or other settings than the files say, differs; a map's two multipliers (looseLootMultiplier and
+staticLootMultiplier) can be given apart from the files, as Settings > Loot does. No Qt.
 """
 
 import json
@@ -38,7 +39,7 @@ from core import jsonio
 
 log = logging.getLogger(__name__)
 
-FORMAT = 1
+FORMAT = 2  # (2: a container's item counts are kept as the files have them, and staticLootMultiplier apart)
 LOOT_SUFFIX = ".loot.npz"
 LOOSE, CONTAINER, PLACED = 0, 1, 2  # the kinds of spot (PLACED: the forced spawns, every one a quest item)
 KIND_NAME = {LOOSE: "Loose loot", CONTAINER: "Container", PLACED: "Quest item"}
@@ -151,6 +152,17 @@ def _sources(database, location):
 		"groups": folder / "statics.json", "location": configs / "location.json", "items": configs / "item.json",
 		"events": configs / "seasonalevents.json",
 	}
+
+
+def default_multipliers(database):
+	"""{map key (lower case): (looseLootMultiplier, staticLootMultiplier)} of an SPT_Data/database folder's configs/location.json
+	({} when it has none)."""
+	config = _read(Path(database).parent / "configs" / "location.json", {}) if database else {}
+	loose, more = config.get("looseLootMultiplier") or {}, config.get("staticLootMultiplier") or {}
+	if not isinstance(loose, dict) or not isinstance(more, dict):
+		return {}
+	number = lambda value, default: float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else default
+	return {str(key).lower(): (number(loose.get(key), loose.get("default", 1.0)), number(more.get(key), 1.0)) for key in {*loose, *more} if key != "default"}
 
 
 def stamp(database, location):
@@ -306,7 +318,7 @@ def read_files(database, location):
 			if item.get("tpl") and item["tpl"] not in never:
 				weights[item["tpl"]] = weights.get(item["tpl"], 0.0) + float(item.get("relativeProbability") or 0.0)
 		lists.add(weights)
-		sizes = [(round(more * (c.get("count") or 0)), float(c.get("relativeProbability") or 0.0)) for c in entry.get("itemcountDistribution") or ()]
+		sizes = [(float(c.get("count") or 0), float(c.get("relativeProbability") or 0.0)) for c in entry.get("itemcountDistribution") or ()]
 		total = sum(w for _c, w in sizes) or 1.0
 		counts += [(c, w / total) for c, w in sizes]
 		count_ends.append(len(counts))
@@ -319,7 +331,7 @@ def read_files(database, location):
 	arrays.update(
 		type_tpl=np.asarray(list(types), str), **lists.arrays("type"), type_counts=np.asarray(counts, float).reshape(-1, 2),
 		type_count_ends=np.asarray(count_ends, np.int64), in_container=np.asarray(forced, np.int32).reshape(-1, 2),
-		limits=np.asarray(limits, np.int32).reshape(-1, 2), tpls=np.asarray(list(known), str),
+		limits=np.asarray(limits, np.int32).reshape(-1, 2), tpls=np.asarray(list(known), str), static_multiplier=np.array([more]),
 	)
 	return arrays
 
@@ -329,22 +341,24 @@ def path_of(mapdata):
 	return mapdata.path.with_name(f"{mapdata.location}{LOOT_SUFFIX}") if mapdata.path else None
 
 
-def load(mapdata, database, progress=None):
+def load(mapdata, database, progress=None, loose_multiplier=None, container_multiplier=None):
 	"""The loot of an imported map (maps.mapdata.MapData) from an SPT_Data/database folder: the one kept, when it is of
-	those files as they are now, else read from them and kept. progress(text, fraction) is told when they are read."""
+	those files as they are now, else read from them and kept. progress(text, fraction) is told when they are read. The
+	multipliers, when given, are used instead of the files' (see Loot)."""
+	given = {"loose_multiplier": loose_multiplier, "container_multiplier": container_multiplier}
 	say = progress or (lambda text, fraction: None)
 	path, now = path_of(mapdata), stamp(database, mapdata.location)
 	if path is not None and path.is_file():
 		try:
 			with np.load(path) as data:
 				if str(data["stamp"]) == now:
-					return Loot(mapdata.location, {name: data[name] for name in data.files if name != "stamp"}, mapdata.containers)
+					return Loot(mapdata.location, {name: data[name] for name in data.files if name != "stamp"}, mapdata.containers, **given)
 		except (OSError, ValueError, KeyError) as e:
 			log.warning(f"Couldn't read {path}, so it is made again: {e}")
 	say("Reading base game loot", 0.1)
 	arrays = read_files(database, mapdata.location)
 	say("Calculating loot probability", 0.8)
-	loot = Loot(mapdata.location, arrays, mapdata.containers)
+	loot = Loot(mapdata.location, arrays, mapdata.containers, **given)
 	if path is not None:
 		say("Storing calculated data", 0.9)
 		try:
@@ -362,11 +376,17 @@ class Loot:
 	known (containers: {container id: (x, y, z)} from the map import, None when the map was imported without them).
 
 	kind, at and chance (of something being there, in a raid) are arrays with an entry per spot. dots_at and dots_spot
-	are the points to draw: a spot each, but one for every place a loose spot can be at (a few have several)."""
+	are the points to draw: a spot each, but one for every place a loose spot can be at (a few have several).
 
-	def __init__(self, location, arrays, containers=None):
+	loose_multiplier and container_multiplier: the map's looseLootMultiplier and staticLootMultiplier when they differ from
+	the files' (None: the files'); `overrides` says which were given."""
+
+	def __init__(self, location, arrays, containers=None, loose_multiplier=None, container_multiplier=None):
 		self.location = location
 		self.a = arrays
+		self.loose_multiplier = float(arrays["size"][2]) if loose_multiplier is None else float(loose_multiplier)
+		self.container_multiplier = float(arrays["static_multiplier"][0]) if container_multiplier is None else float(container_multiplier)
+		self.overrides = {name: value for name, value in (("loose", loose_multiplier), ("containers", container_multiplier)) if value is not None}
 		self.tpls = [str(t) for t in arrays["tpls"]]
 		self._number = {tpl: i for i, tpl in enumerate(self.tpls)}
 		self.has_places = containers is not None
@@ -431,13 +451,13 @@ class Loot:
 		drawn from too."""
 		key = tuple(sorted(float(p) for p in others))
 		if key not in self._rates:
-			mean, std, multiplier = self.a["size"]
+			mean, std, _files = self.a["size"]
 			p = self.a["loose_probability"][~self._sure]
 			more = np.array([o for o in key if o < 1.0])
 			always = int((self._sure & ~self._always).sum()) + sum(1 for o in key if o >= 1.0)
 			if len(self._rates) > 4:
 				self._rates.clear()
-			self._rates[key] = draw_rates(np.concatenate([p, more]), always, mean, std, multiplier)
+			self._rates[key] = draw_rates(np.concatenate([p, more]), always, mean, std, self.loose_multiplier)
 		return self._rates[key]
 
 	def chance_of(self, probability, others=()):
@@ -485,12 +505,19 @@ class Loot:
 		"""How many places a thing that is always there can be in, one a raid (1: always this one)."""
 		return int(self._alike[spot]) if spot < len(self._alike) else 1
 
+	def _counts(self, t):
+		"""[(how many items, its odds)] of a type of container: the files' counts times staticLootMultiplier, rounded as the
+		server does (to even)."""
+		counts = np.array(self.a["type_counts"][self.a["type_count_ends"][t]:self.a["type_count_ends"][t + 1]], float)
+		counts[:, 0] = np.round(self.container_multiplier * counts[:, 0])
+		return counts
+
 	def _type(self, t):
 		"""What a type of container holds: (item numbers, the chance that at least one of each is in it)."""
 		if t not in self._contents:
 			start, end = self.a["type_ends"][t], self.a["type_ends"][t + 1]
 			item, share = self.a["type_item"][start:end], self.a["type_share"][start:end].astype(float)
-			counts = self.a["type_counts"][self.a["type_count_ends"][t]:self.a["type_count_ends"][t + 1]]
+			counts = self._counts(t)
 			some = np.zeros(len(item))
 			if len(item) and len(counts):
 				rates = _solve(share, counts[:, 0])
@@ -503,8 +530,7 @@ class Loot:
 		"""How many items a container has in it on average (None for another kind of spot)."""
 		if self.kind[spot] != CONTAINER:
 			return None
-		t = self.a["container_type"][self._container(spot)]
-		counts = self.a["type_counts"][self.a["type_count_ends"][t]:self.a["type_count_ends"][t + 1]]
+		counts = self._counts(self.a["container_type"][self._container(spot)])
 		return float((counts[:, 0] * counts[:, 1]).sum())
 
 	def items(self, spot):

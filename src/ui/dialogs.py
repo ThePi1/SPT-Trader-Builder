@@ -1,8 +1,10 @@
 """Small dialogs: About, Check for updates, Settings."""
 
+from PySide6.QtCore import QLocale, Qt
+from PySide6.QtGui import QDoubleValidator
 from PySide6.QtWidgets import (
-	QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout, QLineEdit, QMessageBox, QPushButton,
-	QSpinBox, QWidget,
+	QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox,
+	QPushButton, QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from core import settings as S
@@ -91,9 +93,10 @@ _TABS = (
 
 class SettingsDialog(QDialog, Ui_SettingsForm):
 	"""Edits the settings; OK saves them to settings.ini. The window is ui/designer/settings_dialog.ui;
-	its tabs and their controls are made from the list of settings."""
+	its tabs and their controls are made from the list of settings, but for the Loot tab's table (LootMultipliers).
+	loot: ({map key: its name}, {map key (lower case): (SPT's looseLootMultiplier, staticLootMultiplier)}) for that table."""
 
-	def __init__(self, settings, gamedata=None, parent=None):
+	def __init__(self, settings, gamedata=None, parent=None, loot=None):
 		super().__init__(parent)
 		self.setupUi(self)
 		self.settings, self.controls = settings, {}
@@ -106,6 +109,12 @@ class SettingsDialog(QDialog, Ui_SettingsForm):
 				self.controls[key] = control
 				form.addRow(_LABELS[key], control)
 			self.tabs.addTab(page, title)
+		maps, defaults = loot or ({}, {})
+		self.loot = LootMultipliers(settings, maps or {key: key for key in sorted(defaults)}, defaults)
+		self.tabs.insertTab(self.tabs.count() - 1, self.loot, "Loot")  # (before Updates)
+		self.resize(  # (every tab's name in view, and room for the Loot page's table)
+			max(self.sizeHint().width(), self.tabs.tabBar().sizeHint().width() + 2 * self.layout().contentsMargins().left() + 8), max(self.sizeHint().height(), 480),
+		)
 
 	def _make(self, setting, gamedata):
 		value = getattr(self.settings, setting.key)
@@ -151,6 +160,7 @@ class SettingsDialog(QDialog, Ui_SettingsForm):
 				out[key] = control.text()
 			else:
 				out[key] = control.text().strip()
+		out.update(self.loot.values())
 		return out
 
 	def accept(self):
@@ -163,6 +173,80 @@ class SettingsDialog(QDialog, Ui_SettingsForm):
 			QMessageBox.warning(self, "Settings", f"The settings could not be saved.\n\n{e}")
 			return
 		super().accept()
+
+
+LOOT_NOTE = (
+	"The Loot page works out its chances with each map's loot multipliers from your SPT files (shown in grey). If your "
+	"server uses other values, enter them here; leave a box empty to use SPT's."
+)
+LOOT_UNKNOWN = "No SPT files with loot were found, so SPT's values aren't known (?)."
+LOOT_COLUMNS = (("loose_loot_multipliers", "Loose loot"), ("container_loot_multipliers", "Containers"))
+LOOT_TIPS = {
+	"loose_loot_multipliers": "looseLootMultiplier (SPT_Data/configs/location.json): scales how many loose loot spots a raid uses.",
+	"container_loot_multipliers": "staticLootMultiplier (SPT_Data/configs/location.json): scales how many items each container gets.",
+}
+
+
+class LootMultipliers(QWidget):
+	"""Settings > Loot: a map's loot multipliers where they differ from SPT's own, for the Loot page's chances. A row a map;
+	an empty box is SPT's value (its placeholder). Maps the table doesn't list keep what the file says."""
+
+	def __init__(self, settings, maps, defaults):
+		super().__init__()
+		self.kept = {key: S.map_multipliers(settings, key) for key, _title in LOOT_COLUMNS}
+		layout = QVBoxLayout(self)
+		note = QLabel(LOOT_NOTE if defaults else f"{LOOT_NOTE} {LOOT_UNKNOWN}")
+		note.setWordWrap(True)
+		layout.addWidget(note)
+		self.table = QTableWidget(len(maps), 1 + len(LOOT_COLUMNS))
+		self.table.setHorizontalHeaderLabels(["Map"] + [title for _key, title in LOOT_COLUMNS])
+		self.table.verticalHeader().hide()
+		self.table.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
+		self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+		self.boxes = {}  # {(map key, setting key): its QLineEdit}
+		for row, (key, name) in enumerate(maps.items()):
+			item = QTableWidgetItem(name)
+			item.setFlags(Qt.ItemFlag.ItemIsEnabled)
+			self.table.setItem(row, 0, item)
+			spt = defaults.get(key.lower())
+			for column, (setting, _title) in enumerate(LOOT_COLUMNS, 1):
+				box = QLineEdit()
+				numbers = QDoubleValidator(0.0, S.MOST_MULTIPLIER, 3, box)
+				numbers.setLocale(QLocale.c())  # (a point for the decimals, as the file has them, whatever the computer's language)
+				numbers.setNotation(QDoubleValidator.Notation.StandardNotation)
+				box.setValidator(numbers)
+				box.setFrame(False)
+				box.setPlaceholderText(f"{spt[column - 1]:g}" if spt else "?")
+				if key.lower() in self.kept[setting]:
+					box.setText(f"{self.kept[setting][key.lower()]:g}")
+				box.setToolTip(LOOT_TIPS[setting])
+				self.table.setCellWidget(row, column, box)
+				self.boxes[(key.lower(), setting)] = box
+		layout.addWidget(self.table, 1)
+		reset = QPushButton("Use SPT's values")
+		reset.clicked.connect(lambda: [box.clear() for box in self.boxes.values()])
+		buttons = QHBoxLayout()
+		buttons.addWidget(reset)
+		buttons.addStretch(1)
+		layout.addLayout(buttons)
+
+	def values(self):
+		"""{setting key: its text} (map=number, ...): the boxes filled in, and what the file has for maps not listed."""
+		out = {}
+		for setting, _title in LOOT_COLUMNS:
+			chosen = {name: f"{value:g}" for name, value in self.kept[setting].items()}
+			for (name, which), box in self.boxes.items():
+				if which == setting:
+					text = box.text().strip()
+					if text:
+						try:
+							chosen[name] = f"{float(text):g}"
+						except ValueError:
+							chosen[name] = text  # (the saving says what is wrong with it)
+					else:
+						chosen.pop(name, None)
+			out[setting] = ", ".join(f"{name}={text}" for name, text in sorted(chosen.items()))
+		return out
 
 
 class _FolderEdit(QWidget):

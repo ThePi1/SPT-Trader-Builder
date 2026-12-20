@@ -35,6 +35,7 @@ from core.documents import Document
 from core.gamedata import database_in
 from maps import places
 from maps import geometry as G
+from maps import loot as L
 from maps import mapdata as M
 from maps import spawns as S
 from maps import zones as Z
@@ -1267,6 +1268,15 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 			chosen, getattr(self.gamedata, "database_dir", None), database_in(self._game_dir()),
 			database_in(last["source"]) if last and last.get("source") else None,
 		]
+
+	def loot_multipliers(self):
+		"""({map key: its name} of the maps the tab lists, SPT's loot multipliers of each from the first of loot_databases
+		that has them: {map key (lower case): (loose, containers)}), for Settings > Loot."""
+		for database in self.loot_databases():
+			defaults = L.default_multipliers(database) if database else {}
+			if defaults:
+				return dict(self.map_names), defaults
+		return dict(self.map_names), {}
 
 	def _import_button(self):
 		last = self._last_import()

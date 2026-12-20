@@ -155,7 +155,7 @@ def test_the_dialogs_close_with_their_buttons(app, tmp_path):
 	dialog = dialogs.SettingsDialog(settings, None)
 	dialog.show()
 	dialog.buttons.rejected.emit()
-	assert not dialog.isVisible() and dialog.tabs.count() == 5
+	assert not dialog.isVisible() and dialog.tabs.count() == 6
 
 
 # --- the Quests tab's buttons (ui/designer/quest_outline.ui) -------------------------------------

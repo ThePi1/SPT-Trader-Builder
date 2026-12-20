@@ -726,7 +726,7 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 	# --- settings, about, updates -----------------------------------------------------------
 	def show_settings(self):
 		before = {k: getattr(self.settings, k) for k in ("version_file", "version_url", "project_url")}
-		if dialogs.SettingsDialog(self.settings, self.gamedata, self).exec():
+		if dialogs.SettingsDialog(self.settings, self.gamedata, self, loot=self.zones_tab.loot_multipliers()).exec():
 			if before != {k: getattr(self.settings, k) for k in before}:
 				self.update_status = updates.pending_status(self.settings)
 				self.start_update_check()
