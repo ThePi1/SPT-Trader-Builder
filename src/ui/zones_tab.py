@@ -33,7 +33,7 @@ from PySide6.QtWidgets import QApplication, QFileDialog, QListWidgetItem, QMainW
 from core import jsonio, lookup
 from core.documents import Document
 from core.gamedata import database_in
-from maps import buildings, places
+from maps import places
 from maps import geometry as G
 from maps import mapdata as M
 from maps import spawns as S
@@ -54,8 +54,8 @@ OTHER_SPAWN, MY_SPAWN = "spawn", "my spawn"  # ... of a spawn's: (OTHER_SPAWN, i
 ZONE, SPAWN = "zone", "spawn"  # what a click on the floor places
 SPAWN_HANDLES = (H.LIFT, H.TURN)  # (a spawn is moved by dragging it, and has no size)
 SPAWN_FILTER = "Item spawn files (*.json);;All files (*)"
-ZONE_HINT = "Drag the zone to move it. Its handles size it (squares), lift it (arrow) and turn it (circle); Shift snaps. Left-drag turns the view, right-drag moves it, the wheel zooms."
-SPAWN_HINT = "Drag the spawn (or its dot) to move it. Its handles lift it (arrow) and turn it (circle); Shift snaps. Left-drag turns the view, right-drag moves it, the wheel zooms."
+ZONE_HINT = "Drag zone to position.\nSelect handles to resize the zone."
+SPAWN_HINT = "Drag spawn to reposition.\nSelect handles to move vertically and/or rotate."
 NEW_SIZE = (4.0, 3.0, 4.0)  # metres: a new zone's width, height and depth
 FIRST_MAP = "factory4_day"  # shown first when nothing says which: Factory (day), small and quick to read
 OPEN_OWNER = "zones tab"  # the name the zone file open here is left out of the references under (core.references.References.set_open)
@@ -143,7 +143,6 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		self.location = None
 		self.start_map = None  # the map to show first (else the map of your first zone, else FIRST_MAP)
 		self.selected = None  # the key of the zone selected
-		self.building = None  # what maps.buildings found at the last "Building here"
 		self._floors = {}  # {location: Triangles} of the floor map (the walls are the map's own: MapData.walls)
 		self._cameras = {}  # {location: the view's camera there}, so going back to a map looks where it looked
 		self._recent = []  # the maps shown, the last first (only the first KEEP_WALLS keep their walls in memory)
@@ -178,8 +177,6 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		for box in (self.floorBox, self.wallsBox, self.gameZonesBox, self.referenceZonesBox, self.spawnsBox, self.areasBox, self.labelsBox):
 			box.toggled.connect(lambda _checked: self._layers_changed())
 		self.cutSlider.cut_changed.connect(self.view.set_cut)
-		self.buildingButton.clicked.connect(lambda _c=False: self.find_building())
-		self.storeyBox.currentIndexChanged.connect(self._storey_chosen)
 		self.zoneFilter.textChanged.connect(lambda _t: self._fill_list())
 		self.zoneList.currentItemChanged.connect(self._list_selected)
 		self.newFileButton.clicked.connect(lambda _c=False: self.new_file())
@@ -257,8 +254,8 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 			self.check_maps_version()
 			if not self.index.game_maps:
 				self.view.message = (
-					"No maps have been imported yet.\n\nClick \"Import maps\" above and choose the game's folder (the one "
-					"with EscapeFromTarkov_Data). It takes a few minutes; nothing in the game is changed."
+					"No maps have been imported yet.\nSelect \"Import maps\" above and select a base game folder (select the folder which holds the \"EscapeFromTarkov_Data\" folder).\n"
+					"This process parses the map and loot data and is read-only."
 				)
 				self.view.update()
 				return
@@ -286,7 +283,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 			try:
 				self.index.add_file(path)
 			except (OSError, ValueError) as e:
-				self.statusLabel.setText(f"Couldn't read the zone file {path}: {e}")
+				self.statusLabel.setText(f"Unable to read zone file {path}: {e}")
 		if self.references is not None:
 			named = {p.name for p in self.zone_files}
 			for records, name in self.references.zone_files():
@@ -303,7 +300,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 			try:
 				data = jsonio.read_json(path)
 			except (OSError, ValueError) as e:
-				self.statusLabel.setText(f"Couldn't read the item spawn file {path}: {e}")
+				self.statusLabel.setText(f"Unable to read item spawn file {path}: {e}")
 				continue
 			self.other_spawns += S.read_spawns(data, path.name, S.file_forced(path) is not False)[0]
 		if self.references is not None:
@@ -329,9 +326,6 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		self._recent = [location] + [key for key in self._recent if key != location]
 		for old in self._recent[KEEP_WALLS:]:  # (before this map's are read, so no more than KEEP_WALLS are held at once)
 			self.index.map(old).forget_walls()
-		self.building = None
-		self.view.set_outlines([])
-		self._fill_storeys()
 		QApplication.setOverrideCursor(QCursor(Qt.CursorShape.WaitCursor))
 		try:
 			mapdata = self.index.map(location)
@@ -341,8 +335,8 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 			self.view.set_walls(walls)
 			self.wallsBox.setEnabled(walls is not None)
 			self.wallsBox.setToolTip(
-				"The walls, floors and stairs players bump into" if walls is not None
-				else "The walls of this map haven't been imported: reimport the maps to see them"
+				"Walls, floors, and stairs" if walls is not None
+				else "Reimport maps to view walls"
 			)
 			self.view.set_areas([(a["name"], G.Box([(a["min"][i] + a["max"][i]) / 2 for i in range(3)], [a["max"][i] - a["min"][i] for i in range(3)])) for a in mapdata.areas])
 			low, high = floor.floor_range()  # (not the rooftops high above everything else: see Triangles.floor_range)
@@ -394,7 +388,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		if path is None:
 			if not self._confirm_discard():
 				return
-			path, _ = QFileDialog.getOpenFileName(self, "Open a quest zone file", str(self.doc.path or ""), JSON_FILTER)
+			path, _ = QFileDialog.getOpenFileName(self, "Open quest zone file", str(self.doc.path or ""), JSON_FILTER)
 			if not path:
 				return
 		try:
@@ -403,7 +397,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 			QMessageBox.warning(self, "Open", f"Couldn't read {path}: {e}")
 			return
 		if not isinstance(doc.data, list) or (doc.data and not Z.is_zone_file(doc.data)):
-			QMessageBox.warning(self, "Open", f"{Path(path).name} isn't a quest zone file (a list of zones with ZoneId and ZoneType).")
+			QMessageBox.warning(self, "Open", f"{Path(path).name} isn't a quest zone file, check its formatting and try again")
 			return
 		self.set_document(doc)
 		maps = [z.location for z in self.mine.values() if self.index is not None and z.location in self.index.game_maps]
@@ -413,7 +407,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 	def save_file(self, as_new=False):
 		path = self.doc.path
 		if as_new or path is None:
-			path, _ = QFileDialog.getSaveFileName(self, "Save the quest zone file", str(self.doc.path or "zones.json"), JSON_FILTER)
+			path, _ = QFileDialog.getSaveFileName(self, "Save quest zone file", str(self.doc.path or "zones.json"), JSON_FILTER)
 			if not path:
 				return False
 		try:
@@ -481,7 +475,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		if path is None:
 			if not self._confirm_discard_spawns():
 				return
-			path, _ = QFileDialog.getOpenFileName(self, "Open an item spawn file", str(self.spawn_doc.path or ""), SPAWN_FILTER)
+			path, _ = QFileDialog.getOpenFileName(self, "Open item spawn file", str(self.spawn_doc.path or ""), SPAWN_FILTER)
 			if not path:
 				return
 		try:
@@ -490,7 +484,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 			QMessageBox.warning(self, "Open", f"Couldn't read {path}: {e}")
 			return
 		if not isinstance(doc.data, dict) or (doc.data and not S.is_spawn_file(doc.data)):
-			QMessageBox.warning(self, "Open", f"{Path(path).name} isn't an item spawn file (WTT-CommonLib's CustomLootspawns: {{map name: [spawn points]}}).")
+			QMessageBox.warning(self, "Open", f"{Path(path).name} isn't an item spawn file, check its formatting and try again")
 			return
 		self.set_spawn_document(doc)
 		self.editTabs.setCurrentWidget(self.spawnsPage)
@@ -501,7 +495,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 	def save_spawn_file(self, as_new=False):
 		path = self.spawn_doc.path
 		if as_new or path is None:
-			path, _ = QFileDialog.getSaveFileName(self, "Save the item spawn file", str(self.spawn_doc.path or "item_spawns.json"), SPAWN_FILTER)
+			path, _ = QFileDialog.getSaveFileName(self, "Save item spawn file", str(self.spawn_doc.path or "item_spawns.json"), SPAWN_FILTER)
 			if not path:
 				return False
 		try:
@@ -516,7 +510,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		if not self.spawn_doc.dirty:
 			return True
 		answer = QMessageBox.question(
-			self, "Item spawns", f"Save the changes to the item spawn file {self.spawn_doc.name}?",
+			self, "Item spawns", f"Save the changes to item spawn file {self.spawn_doc.name}?",
 			QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel,
 		)
 		if answer == QMessageBox.StandardButton.Save:
@@ -535,11 +529,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		data = self.spawn_doc.data if isinstance(self.spawn_doc.data, dict) else {}
 		count = sum(len(entries) for entries in data.values() if isinstance(entries, list))
 		forced = S.file_forced(self.spawn_doc.path)
-		folders = {p.name.lower() for p in self.spawn_doc.path.parents} if self.spawn_doc.path else set()
-		if self.spawn_doc.path is not None and not folders & {S.FORCED_FOLDER.lower(), S.LOOSE_FOLDER.lower()}:
-			what = f"WTT reads only the files in db/CustomLootspawns/{S.FORCED_FOLDER} and {S.LOOSE_FOLDER}"
-		else:
-			what = "forced: they spawn every raid" if forced is not False else "loose loot"
+		what = "forced" if forced is not False else "loose loot"
 		dirty = "*" if self.spawn_doc.dirty else ""
 		self.spawnFileLabel.setText(f"Spawn file: {self.spawn_doc.name}{dirty} ({count} spawn{'' if count == 1 else 's'}; {what})")
 		if self._is_spawn(self.selected) and self._spawn(self.selected) is None:
@@ -568,9 +558,9 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		if self._item_rows is None:
 			self._item_rows = lookup.build_rows(self.gamedata, kinds=(lookup.ITEM, lookup.REF_ITEM), references=self.references) if self.gamedata is not None else []
 		if not self._item_rows:
-			QMessageBox.information(self, "Item spawns", "No items are known: choose your SPT database in the settings.")
+			QMessageBox.information(self, "Item spawns", "No item database loaded yet. Select the SPT database in the settings menu.")
 			return None
-		dialog = PickerDialog(self._item_rows, (lookup.ITEM, lookup.REF_ITEM), "Find an item", False, self.settings, self)
+		dialog = PickerDialog(self._item_rows, (lookup.ITEM, lookup.REF_ITEM), "Search items", False, self.settings, self)
 		return dialog.ids[0] if dialog.exec() and dialog.ids else None
 
 	# --- what is shown ----------------------------------------------------------------------------------
@@ -664,7 +654,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		for key, zone, style in self._shown():
 			if words and not all(w in f"{zone.id} {zone.name} {zone.kind}".lower() for w in words):
 				continue
-			source = "your file" if style == MINE else "the game" if style == GAME else zone.source
+			source = "custom file" if style == MINE else "base game" if style == GAME else zone.source
 			item = QTreeWidgetItem([zone.id, zone.kind, source])
 			item.setData(0, Qt.ItemDataRole.UserRole, key)
 			item.setToolTip(0, zone.summary())
@@ -679,7 +669,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 			if key == self.selected:
 				current = item
 		for i, why in self.broken.items():
-			item = QTreeWidgetItem([f"(entry {i + 1})", "?", "your file"])
+			item = QTreeWidgetItem([f"(entry {i + 1})", "?", "custom file"])
 			item.setToolTip(0, why)
 			item.setForeground(0, QBrush(QColor(220, 50, 40)))
 			self.zoneList.addTopLevelItem(item)
@@ -687,7 +677,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 			name = self.item_name(spawn.item) or "(no item)"
 			if words and not all(w in f"{name} {spawn.id} item spawn".lower() for w in words):
 				continue
-			source = "your spawn file" if style == MINE else spawn.source
+			source = "custom spawn file" if style == MINE else spawn.source
 			item = QTreeWidgetItem([name, "item spawn" if spawn.always else "item spawn (chance)", source])
 			item.setData(0, Qt.ItemDataRole.UserRole, key)
 			item.setToolTip(0, spawn.summary(name))
@@ -702,7 +692,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 			if key == self.selected:
 				current = item
 		for (map_name, i), why in self.broken_spawns.items():
-			item = QTreeWidgetItem([f"({map_name} spawn {i + 1})", "?", "your spawn file"])
+			item = QTreeWidgetItem([f"({map_name} spawn {i + 1})", "?", "custom spawn file"])
 			item.setToolTip(0, why)
 			item.setForeground(0, QBrush(QColor(220, 50, 40)))
 			self.zoneList.addTopLevelItem(item)
@@ -786,7 +776,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 
 	def _fill_form(self, zone, editable):
 		self.zoneGroup.setEnabled(zone is not None)
-		self.zoneGroup.setTitle("Zone" if zone is None else ("Your zone" if editable else f"Zone of {'the game' if zone.source == Z.GAME else zone.source} (read only)"))
+		self.zoneGroup.setTitle("Zone" if zone is None or editable else ("Base game zone (read-only)" if zone.source == Z.GAME else f"Zone ({zone.source}) (read-only)"))
 		for widget in (self.idEdit, self.nameEdit, self.kindBox, self.xSpin, self.ySpin, self.zSpin, self.widthSpin, self.heightSpin, self.depthSpin, self.yawSpin):
 			widget.setEnabled(editable)
 		for button in (self.floorButton, self.slopeButton, self.deleteButton):
@@ -801,7 +791,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		self._fill_box(zone.box)
 		upright = G.is_upright(zone.box.rotation)
 		self.yawSpin.setEnabled(editable and upright)
-		self.yawSpin.setToolTip("Degrees clockwise, seen from above" if upright else "It is tilted, so it can only be turned in its file")
+		self.yawSpin.setToolTip("(degrees clockwise)" if upright else "")
 
 	def _fill_box(self, box):
 		values = {"x": box.center[0], "y": box.center[1], "z": box.center[2], "width": box.size[0], "height": box.size[1], "depth": box.size[2], "yaw": G.yaw_of(box.rotation)}
@@ -845,7 +835,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 
 	def _fill_spawn_form(self, spawn, editable):
 		self.spawnGroup.setEnabled(spawn is not None)
-		self.spawnGroup.setTitle("Item spawn" if spawn is None else ("Your item spawn" if editable else f"Item spawn of {spawn.source} (read only)"))
+		self.spawnGroup.setTitle("Item spawn" if spawn is None or editable else f"Item spawn ({spawn.source}) (read-only)")
 		for widget in (
 			self.chooseItemButton, self.spawnCountSpin, self.spawnIdEdit, self.spawnXSpin, self.spawnYSpin, self.spawnZSpin, self.spawnYawSpin,
 			self.spawnChanceSpin, self.spawnGravityBox, self.spawnRandomBox, self.spawnFloorButton, self.deleteSpawnButton,
@@ -855,8 +845,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		self.spawnLookButton.setEnabled(spawn is not None)
 		self.spawnAlwaysBox.setEnabled(editable and spawn is not None and not spawn.forced)
 		self.spawnAlwaysBox.setToolTip(
-			"Its file is a forced one (in CustomSpawnpointsForced): its spawns come every raid" if spawn is not None and spawn.forced
-			else "IsAlwaysSpawn: it spawns every raid. A forced file's spawns always do"
+			"" if spawn is not None and spawn.forced else "IsAlwaysSpawn (item spawns every raid)"
 		)
 		if spawn is None:
 			return
@@ -983,7 +972,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 	def _place_toggled(self, on):
 		if on:
 			self._placing = ZONE
-			self.view.placing_text = "Click the floor where the new zone goes (Esc to stop)"
+			self.view.placing_text = "Click to place zone (Esc to stop)."
 			_set_checked(self.placeSpawnButton, False)
 		self.view.set_placing(on)
 		if on:
@@ -997,7 +986,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 				_set_checked(self.placeSpawnButton, False)
 				return
 			self._placing = SPAWN
-			self.view.placing_text = f"Click where the {self.item_name(self._spawn_item)} goes (Esc to stop)"
+			self.view.placing_text = f"Click to place {self.item_name(self._spawn_item)} spawn (Esc to stop)"
 			_set_checked(self.placeButton, False)
 			self.spawnsBox.setChecked(True)
 		self.view.set_placing(on)
@@ -1113,7 +1102,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		self._spawn_item = item
 		record = S.spawn_record(item, (point[0], point[1] + S.LIFT, point[2]), name=self._spawn_name(item))
 		self._add_spawn(record, self.location, "Add item spawn")
-		self.statusLabel.setText(f"Placed {self.item_name(item)}, {S.LIFT:.2f} m above the spot clicked: it falls onto it when the raid starts.")
+		self.statusLabel.setText(f"Placed {self.item_name(item)} ({S.LIFT:.2f} m above the chosen location).")
 		return record
 
 	def _add_spawn(self, record, location, label):
@@ -1154,10 +1143,10 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		x, y, z = spawn.position
 		floor = self.index.map(spawn.location).floors.floor_near(x, y, z, below=3.0, above=1.5)
 		if floor is None:
-			self.statusLabel.setText("No floor is mapped under it near it.")
+			self.statusLabel.setText("No floor is mapped underneath the selected item.")
 			return
 		self._set_spawn_record(where, S.changed_record(spawn.record, position=(x, floor + S.LIFT, z)), "Put item spawn on floor")
-		self.statusLabel.setText(f"It is now {S.LIFT:.2f} m above the floor at {floor:.2f} m.")
+		self.statusLabel.setText(f"Moved to {S.LIFT:.2f} m above the floor.")
 
 	def _floor_under(self, x, z, near):
 		"""The floor at (x, z) nearest to height `near` (within 3 m below and 1.5 m above), from the floor map and the
@@ -1172,11 +1161,11 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		bottom = box.center[1] - box.size[1] / 2
 		floor = self._floor_under(box.center[0], box.center[2], bottom + Z.SINK)
 		if floor is None:
-			self.statusLabel.setText("No floor is mapped under its middle near its bottom.")
+			self.statusLabel.setText("No floor is mapped underneath the selected zone.")
 			return
 		new = G.Box((box.center[0], floor - Z.SINK + box.size[1] / 2, box.center[2]), box.size, box.rotation)
 		self._set_record(i, self._changed_record(i, box=new), "Sit zone on floor")
-		self.statusLabel.setText(f"Its bottom is now {Z.SINK:.2f} m under the floor at {floor:.2f} m.")
+		self.statusLabel.setText(f"Bottom moved to {Z.SINK:.2f} m under the floor.")
 
 	def cover_slope(self):
 		if not self._editable():
@@ -1188,13 +1177,13 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		floor = self._floor_under(box.center[0], box.center[2], bottom + Z.SINK)
 		low, high = Z.walkable_span(floors, box, floor if floor is not None else bottom + Z.SINK)
 		if high - low < 0.3:
-			self.statusLabel.setText("The floor under it is level: there is no slope to cover.")
+			self.statusLabel.setText("No slope found to cover (is the floor underneath it already level?)")
 			return
 		new_bottom = low - Z.SINK
 		top = max(box.center[1] + box.size[1] / 2, high + Z.PLAYER_HEIGHT * 0.5)
 		new = G.Box((box.center[0], (new_bottom + top) / 2, box.center[2]), (box.size[0], top - new_bottom, box.size[2]), box.rotation)
 		self._set_record(i, self._changed_record(i, box=new), "Cover slope")
-		self.statusLabel.setText(f"The walk under it goes from {low:.2f} to {high:.2f} m: it now reaches from {new_bottom:.2f} to {top:.2f} m.")
+		self.statusLabel.setText(f"Moved from ({box.center[1] - box.size[1] / 2:.2f} to {box.center[1] + box.size[1] / 2:.2f}) to ({new_bottom:.2f} to {top:.2f}).")
 
 	# --- finding -------------------------------------------------------------------------------------------
 	def find(self, text=None, choose=False):
@@ -1215,10 +1204,10 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		try:
 			results += places.find(self.index, text, self.location, limit=15)
 		except (OSError, ValueError) as e:
-			self.statusLabel.setText(f"Couldn't search the places: {e}")
+			self.statusLabel.setText(f"Couldn't search: {e}")
 		results = results[:20]
 		if not results:
-			self.statusLabel.setText(f"Nothing called '{text}' was found on this map.")
+			self.statusLabel.setText(f"{text} not found")
 		elif len(results) == 1 or not choose:
 			self.go_to(results[0])
 		else:
@@ -1250,45 +1239,6 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		self.view.update()
 		note = result.get("warning") or result.get("note") or ""
 		self.statusLabel.setText(f"{result.get('name', '')} ({result['kind']}). {note}".strip())
-
-	def find_building(self):
-		"""Find the building at the middle of the view: outline it and list its storeys."""
-		if self.index is None or self.location is None:
-			return None
-		x, _y, z = self.view.camera.target
-		found = buildings.building_at(self.index.map(self.location), x, z)
-		self.building = found
-		outline = found.get("outline")
-		storeys = [s for s in found.get("storeys", []) if not s.get("below_ground")]
-		if outline and storeys:
-			low, high = min(s["height"] for s in storeys), max(s["height"] for s in storeys) + 3.0
-			cx, cz = outline["center"]
-			box = G.Box((cx, (low + high) / 2, cz), (outline["size"][0], high - low, outline["size"][1]), G.yaw_rotation(outline["yaw"]))
-			self.view.set_outlines([("building", box)])
-		else:
-			self.view.set_outlines([])
-		self._fill_storeys(storeys)
-		self.statusLabel.setText(" ".join(n for n in found.get("notes", []) if "--picture" not in n))  # (that one is the command line's)
-		return found
-
-	def _fill_storeys(self, storeys=()):
-		self.storeyBox.blockSignals(True)
-		self.storeyBox.clear()
-		self.storeyBox.addItem("Storeys" if storeys else "(Building here first)", None)
-		for s in storeys:
-			self.storeyBox.addItem(f"Floor at {s['height']:.1f} m", s["height"])
-		self.storeyBox.setEnabled(bool(storeys))
-		self.storeyBox.blockSignals(False)
-
-	def _storey_chosen(self, index):
-		height = self.storeyBox.itemData(index)
-		if height is None:
-			self.cutSlider.set_value(None)
-			return
-		self.cutSlider.set_value(height + STOREY_VIEW)
-		x, _y, z = self.view.camera.target
-		self.view.camera.target = (x, height, z)
-		self.view.update()
 
 	# --- importing the maps ---------------------------------------------------------------------------------
 	def _records(self):
@@ -1324,11 +1274,10 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		if last:
 			version = f" (version {last['game_version']})" if last.get("game_version") else ""
 			self.importButton.setToolTip(
-				f"The maps were last imported from {last.get('source')}{version} on {last.get('imported')}. Import them "
-				"again after a game update, or from another game folder (takes a few minutes; nothing in the game is changed)."
+				f"Maps last imported from {last.get('source')}{version} on {last.get('imported')}."
 			)
 		else:
-			self.importButton.setToolTip("Read the maps from the game's own files (takes a few minutes; nothing in the game is changed)")
+			self.importButton.setToolTip("Import map and loot data from SPT files (may take a few minutes)")
 
 	def check_maps_version(self):
 		"""Show the notice above the view if the maps aren't from the game as it is now (maps.mapdata.older_maps), else hide
@@ -1339,11 +1288,10 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		if not older:
 			self.versionLabel.hide()
 			return
-		which = "The maps are" if len(older) == len(self.index.game_maps) else f"{len(older)} of the {len(self.index.game_maps)} maps are"
+		which = "Maps are" if len(older) == len(self.index.game_maps) else f"{len(older)} of {len(self.index.game_maps)} maps are"
 		self.versionLabel.setText(
-			f"{which} from version {' and '.join(sorted(set(older.values())))} of the game, but the game in "
-			f"{html.escape(str(game))} is version {now}. <a href=\"import\">Reimport maps</a> to see that version's maps, "
-			"or <a href=\"hide\">hide this</a>."
+			f"{which} out of date (imported from {' and '.join(sorted(set(older.values())))}, maps in {html.escape(str(game))} are from {now}). "
+			"<a href=\"import\">Reimport</a> to update maps."
 		)
 		self.versionLabel.show()
 
@@ -1360,11 +1308,11 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 			return
 		if game_dir is None:
 			start = self._game_dir()
-			game_dir = QFileDialog.getExistingDirectory(self, "The game's folder (the one with EscapeFromTarkov_Data)", str(start or ""))
+			game_dir = QFileDialog.getExistingDirectory(self, "Root game folder", str(start or ""))
 			if not game_dir:
 				return
 		if not (Path(game_dir) / "EscapeFromTarkov_Data").is_dir():
-			QMessageBox.warning(self, "Import maps", f"{game_dir} has no EscapeFromTarkov_Data folder: choose the game's own folder.")
+			QMessageBox.warning(self, "Import maps", f"{game_dir} has no EscapeFromTarkov_Data folder. Make sure to select the root game folder and try again.")
 			return
 		self.importButton.setEnabled(False)
 		self.versionLabel.hide()
@@ -1384,7 +1332,7 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		self._worker = None
 		self.importButton.setEnabled(True)
 		failed = isinstance(result, Exception)
-		self.statusLabel.setText(f"The maps couldn't be imported: {result}" if failed else f"Imported {len(result)} maps.")
+		self.statusLabel.setText(f"Error importing maps: {result}" if failed else f"Imported {len(result)} maps.")
 		self._floors.clear()
 		self.load()  # (after a failure too: the maps imported before it are new)
 

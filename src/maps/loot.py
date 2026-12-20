@@ -61,13 +61,15 @@ SEASONAL = frozenset((
 
 
 def percent(chance):
-	"""A chance (0 to 1) as people read it: 43%, 5.4%, 0.12%, under 0.01%."""
+	"""A chance (0 to 1) as people read it: 43%, 5.4%, 0.12%, 0.054%, under 0.001%; near certain: 99.7%, 99.95%, 99.995%,
+	over 99.999%."""
 	value = 100.0 * float(chance)
-	if 0 < value < 0.01:
-		return "under 0.01%"
-	if 99.5 <= value < 100:
-		return "over 99%"
-	return f"{value:.0f}%" if value >= 9.95 or value == 0 else f"{value:.1f}%" if value >= 0.95 else f"{value:.2f}%"
+	if 0 < value < 0.001:
+		return "under 0.001%"
+	rest = 100.0 - value
+	if 0 < rest < 0.55:  # (as many decimals as the gap to 100% needs, so it never rounds to 100%)
+		return "over 99.999%" if rest < 0.001 else f"{value:.3f}%" if rest < 0.0095 else f"{value:.2f}%" if rest < 0.095 else f"{value:.1f}%"
+	return f"{value:.0f}%" if value >= 9.95 or value == 0 else f"{value:.1f}%" if value >= 0.95 else f"{value:.2f}%" if value >= 0.095 else f"{value:.3f}%"
 
 
 # --- how likely ------------------------------------------------------------------------------------------
@@ -339,12 +341,12 @@ def load(mapdata, database, progress=None):
 					return Loot(mapdata.location, {name: data[name] for name in data.files if name != "stamp"}, mapdata.containers)
 		except (OSError, ValueError, KeyError) as e:
 			log.warning(f"Couldn't read {path}, so it is made again: {e}")
-	say("Reading SPT's loot files", 0.1)
+	say("Reading base game loot", 0.1)
 	arrays = read_files(database, mapdata.location)
-	say("Working out the chances", 0.8)
+	say("Calculating loot probability", 0.8)
 	loot = Loot(mapdata.location, arrays, mapdata.containers)
 	if path is not None:
-		say("Keeping it for next time", 0.9)
+		say("Storing calculated data", 0.9)
 		try:
 			with jsonio.replacing(path) as f:
 				np.savez_compressed(f, stamp=np.asarray(now), **arrays)

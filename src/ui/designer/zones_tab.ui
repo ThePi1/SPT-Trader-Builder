@@ -14,9 +14,6 @@
      </item>
      <item>
       <widget class="QComboBox" name="mapBox">
-       <property name="toolTip">
-        <string>The map to show (the maps imported from the game)</string>
-       </property>
        <property name="sizeAdjustPolicy">
         <enum>QComboBox::AdjustToContents</enum>
        </property>
@@ -25,7 +22,7 @@
      <item>
       <widget class="QLineEdit" name="search">
        <property name="placeholderText">
-        <string>Find a place, building, object or zone on this map (Enter)</string>
+        <string>Search zones, objects, and buildings</string>
        </property>
        <property name="clearButtonEnabled">
         <bool>true</bool>
@@ -35,7 +32,7 @@
      <item>
       <widget class="QToolButton" name="topDownButton">
        <property name="toolTip">
-        <string>Look straight down, as on a map (T)</string>
+        <string>Toggle top-down view</string>
        </property>
        <property name="text">
         <string>Top-down</string>
@@ -48,17 +45,17 @@
      <item>
       <widget class="QToolButton" name="wholeMapButton">
        <property name="toolTip">
-        <string>Show the whole map</string>
+        <string>Fit view to full map</string>
        </property>
        <property name="text">
-        <string>Whole map</string>
+        <string>Fit view</string>
        </property>
       </widget>
      </item>
      <item>
       <widget class="QPushButton" name="importButton">
        <property name="toolTip">
-        <string>Read the maps from the game's own files (takes a few minutes; nothing in the game is changed)</string>
+        <string>Import map and loot data from SPT files (may take a few minutes)</string>
        </property>
        <property name="text">
         <string>Import maps</string>
@@ -92,7 +89,7 @@
      <item>
       <widget class="QCheckBox" name="floorBox">
        <property name="toolTip">
-        <string>The floor bots walk on (the game's navigation mesh), coloured by height</string>
+        <string>Navigation mesh (colored by height)</string>
        </property>
        <property name="text">
         <string>Floor</string>
@@ -105,7 +102,7 @@
      <item>
       <widget class="QCheckBox" name="wallsBox">
        <property name="toolTip">
-        <string>The walls, floors and stairs players bump into (imported with the maps' walls)</string>
+        <string>Walls, floors, and stairs</string>
        </property>
        <property name="text">
         <string>Walls</string>
@@ -118,7 +115,7 @@
      <item>
       <widget class="QCheckBox" name="gameZonesBox">
        <property name="toolTip">
-        <string>The game's own quest zones</string>
+        <string>Vanilla quest zones</string>
        </property>
        <property name="text">
         <string>Game zones</string>
@@ -131,7 +128,7 @@
      <item>
       <widget class="QCheckBox" name="referenceZonesBox">
        <property name="toolTip">
-        <string>The zones in the quest zone files among your reference files</string>
+        <string>Zones from reference files</string>
        </property>
        <property name="text">
         <string>Reference zones</string>
@@ -144,7 +141,7 @@
      <item>
       <widget class="QCheckBox" name="spawnsBox">
        <property name="toolTip">
-        <string>Item spawns: yours, and those in the item spawn files among your reference files</string>
+        <string>Custom item spawns (open and in reference files)</string>
        </property>
        <property name="text">
         <string>Item spawns</string>
@@ -157,7 +154,7 @@
      <item>
       <widget class="QCheckBox" name="lootBox">
        <property name="toolTip">
-        <string>The base game's loot: where loose loot, containers and quest items are (from your SPT install's files)</string>
+        <string>Base game loot</string>
        </property>
        <property name="text">
         <string>Loot</string>
@@ -167,7 +164,7 @@
      <item>
       <widget class="QCheckBox" name="areasBox">
        <property name="toolTip">
-        <string>The parts the map is made of (each a scene of the game), outlined</string>
+        <string>Each map is made up of areas (scenes)</string>
        </property>
        <property name="text">
         <string>Areas</string>
@@ -177,7 +174,7 @@
      <item>
       <widget class="QCheckBox" name="labelsBox">
        <property name="toolTip">
-        <string>The zones' ids over them</string>
+        <string>Show zone ids over zones</string>
        </property>
        <property name="text">
         <string>Names</string>
@@ -199,26 +196,6 @@
         </size>
        </property>
       </spacer>
-     </item>
-     <item>
-      <widget class="QPushButton" name="buildingButton">
-       <property name="toolTip">
-        <string>Find the building in the middle of the view: its outline, and its storeys to hide the ones above</string>
-       </property>
-       <property name="text">
-        <string>Building here</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QComboBox" name="storeyBox">
-       <property name="toolTip">
-        <string>Show one storey of the building found (and hide the ones above it)</string>
-       </property>
-       <property name="minimumContentsLength">
-        <number>12</number>
-       </property>
-      </widget>
      </item>
     </layout>
    </item>
@@ -247,7 +224,7 @@
        <item>
         <widget class="QLineEdit" name="zoneFilter">
          <property name="placeholderText">
-          <string>Filter the zones and spawns</string>
+          <string>Filter</string>
          </property>
          <property name="clearButtonEnabled">
           <bool>true</bool>
@@ -267,17 +244,17 @@
          </property>
          <column>
           <property name="text">
-           <string>Zone or item</string>
+           <string>Name</string>
           </property>
          </column>
          <column>
           <property name="text">
-           <string>Kind</string>
+           <string>Type</string>
           </property>
          </column>
          <column>
           <property name="text">
-           <string>From</string>
+           <string>Source</string>
           </property>
          </column>
         </widget>
@@ -345,7 +322,7 @@
            <item>
             <widget class="QLabel" name="fileLabel">
              <property name="toolTip">
-              <string>The quest zone file (WTT-CommonLib's CustomQuestZones) your zones are in</string>
+              <string>Zone file (WTT-CommonLib CustomQuestZones format)</string>
              </property>
              <property name="text">
               <string>Zone file: none</string>
@@ -360,7 +337,7 @@
              <item>
               <widget class="QPushButton" name="newFileButton">
                <property name="toolTip">
-                <string>Start an empty zone file</string>
+                <string>Start empty zone file</string>
                </property>
                <property name="text">
                 <string>New</string>
@@ -396,7 +373,7 @@
            <item>
             <widget class="QPushButton" name="placeButton">
              <property name="toolTip">
-              <string>Then click the floor where the new zone goes (Esc to stop)</string>
+              <string>Select spot on map to add zone (Esc to stop)</string>
              </property>
              <property name="text">
               <string>Place a new zone</string>
@@ -422,7 +399,7 @@
               <item row="0" column="1">
                <widget class="QLineEdit" name="idEdit">
                 <property name="toolTip">
-                 <string>ZoneId: what quest conditions name the zone by</string>
+                 <string>ZoneId</string>
                 </property>
                </widget>
               </item>
@@ -436,28 +413,28 @@
               <item row="1" column="1">
                <widget class="QLineEdit" name="nameEdit">
                 <property name="toolTip">
-                 <string>ZoneName (only for you to tell zones apart)</string>
+                 <string>ZoneName</string>
                 </property>
                </widget>
               </item>
               <item row="2" column="0">
                <widget class="QLabel" name="kindLabel">
                 <property name="text">
-                 <string>Kind</string>
+                 <string>Type</string>
                 </property>
                </widget>
               </item>
               <item row="2" column="1">
                <widget class="QComboBox" name="kindBox">
                 <property name="toolTip">
-                 <string>What the zone is for: visit (Visit zone, Inside zone), placeitem (Place marker, Leave items), botkillzone (Inside zone, kills in a zone), flarezone (Launch a flare), salvage</string>
+                 <string>Type of zone</string>
                 </property>
                </widget>
               </item>
               <item row="3" column="0">
                <widget class="QLabel" name="positionLabel">
                 <property name="text">
-                 <string>Middle (x, y, z)</string>
+                 <string>Midpoint (x, y, z)</string>
                 </property>
                </widget>
               </item>
@@ -465,9 +442,6 @@
                <layout class="QHBoxLayout" name="positionRow">
                 <item>
                  <widget class="QDoubleSpinBox" name="xSpin">
-                  <property name="toolTip">
-                   <string>East (metres)</string>
-                  </property>
                   <property name="decimals">
                    <number>2</number>
                   </property>
@@ -484,9 +458,6 @@
                 </item>
                 <item>
                  <widget class="QDoubleSpinBox" name="ySpin">
-                  <property name="toolTip">
-                   <string>Up (metres)</string>
-                  </property>
                   <property name="decimals">
                    <number>2</number>
                   </property>
@@ -503,9 +474,6 @@
                 </item>
                 <item>
                  <widget class="QDoubleSpinBox" name="zSpin">
-                  <property name="toolTip">
-                   <string>North (metres)</string>
-                  </property>
                   <property name="decimals">
                    <number>2</number>
                   </property>
@@ -525,7 +493,7 @@
               <item row="4" column="0">
                <widget class="QLabel" name="sizeLabel">
                 <property name="text">
-                 <string>Size (w, h, d)</string>
+                 <string>Size (x, y, z)</string>
                 </property>
                </widget>
               </item>
@@ -533,9 +501,6 @@
                <layout class="QHBoxLayout" name="sizeRow">
                 <item>
                  <widget class="QDoubleSpinBox" name="widthSpin">
-                  <property name="toolTip">
-                   <string>Width (metres, across before turning)</string>
-                  </property>
                   <property name="decimals">
                    <number>2</number>
                   </property>
@@ -552,9 +517,6 @@
                 </item>
                 <item>
                  <widget class="QDoubleSpinBox" name="heightSpin">
-                  <property name="toolTip">
-                   <string>Height (metres)</string>
-                  </property>
                   <property name="decimals">
                    <number>2</number>
                   </property>
@@ -571,9 +533,6 @@
                 </item>
                 <item>
                  <widget class="QDoubleSpinBox" name="depthSpin">
-                  <property name="toolTip">
-                   <string>Depth (metres, north to south before turning)</string>
-                  </property>
                   <property name="decimals">
                    <number>2</number>
                   </property>
@@ -593,14 +552,14 @@
               <item row="5" column="0">
                <widget class="QLabel" name="yawLabel">
                 <property name="text">
-                 <string>Turned</string>
+                 <string>Rotation</string>
                 </property>
                </widget>
               </item>
               <item row="5" column="1">
                <widget class="QDoubleSpinBox" name="yawSpin">
                 <property name="toolTip">
-                 <string>Degrees clockwise, seen from above</string>
+                 <string>(degrees clockwise)</string>
                 </property>
                 <property name="suffix">
                  <string>°</string>
@@ -624,7 +583,7 @@
                 <item>
                  <widget class="QPushButton" name="floorButton">
                   <property name="toolTip">
-                   <string>Put its bottom just under the floor it is over</string>
+                   <string>Set bottom of zone just underneath its floor</string>
                   </property>
                   <property name="text">
                    <string>Sit on floor</string>
@@ -634,7 +593,7 @@
                 <item>
                  <widget class="QPushButton" name="slopeButton">
                   <property name="toolTip">
-                   <string>For stairs or a ramp: reach down to the lowest floor of the walk under it</string>
+                   <string>Cover zone to fit slope</string>
                   </property>
                   <property name="text">
                    <string>Cover the slope</string>
@@ -644,10 +603,10 @@
                 <item>
                  <widget class="QPushButton" name="lookButton">
                   <property name="toolTip">
-                   <string>Bring it into view (F)</string>
+                   <string>Center view on zone</string>
                   </property>
                   <property name="text">
-                   <string>Look at it</string>
+                   <string>Center view</string>
                   </property>
                  </widget>
                 </item>
@@ -658,17 +617,17 @@
                 <item>
                  <widget class="QPushButton" name="copyButton">
                   <property name="toolTip">
-                   <string>Add a copy of this zone to your zone file, to change</string>
+                   <string>Add a copy of this zone</string>
                   </property>
                   <property name="text">
-                   <string>Copy as a new zone</string>
+                   <string>Copy as new zone</string>
                   </property>
                  </widget>
                 </item>
                 <item>
                  <widget class="QPushButton" name="deleteButton">
                   <property name="toolTip">
-                   <string>Take this zone out of your zone file (Delete)</string>
+                   <string>Remove zone</string>
                   </property>
                   <property name="text">
                    <string>Delete</string>
@@ -714,9 +673,6 @@
            </property>
            <item>
             <widget class="QLabel" name="spawnFileLabel">
-             <property name="toolTip">
-              <string>The item spawn file (WTT-CommonLib's CustomLootspawns) your spawns are in. Its folder says what they are: CustomSpawnpointsForced spawns every raid (as quest items do), CustomSpawnpoints is loose loot</string>
-             </property>
              <property name="text">
               <string>Spawn file: none</string>
              </property>
@@ -766,7 +722,7 @@
            <item>
             <widget class="QPushButton" name="placeSpawnButton">
              <property name="toolTip">
-              <string>Then click where the item goes (Esc to stop). It is the item last placed; the first time, you choose it</string>
+              <string>Click to place (Esc to stop)</string>
              </property>
              <property name="text">
               <string>Place a new item spawn</string>
@@ -793,9 +749,6 @@
                <layout class="QHBoxLayout" name="spawnItemRow">
                 <item>
                  <widget class="QLineEdit" name="spawnItemEdit">
-                  <property name="toolTip">
-                   <string>The item that spawns</string>
-                  </property>
                   <property name="readOnly">
                    <bool>true</bool>
                   </property>
@@ -803,11 +756,8 @@
                 </item>
                 <item>
                  <widget class="QPushButton" name="chooseItemButton">
-                  <property name="toolTip">
-                   <string>Choose the item: the game's, or a custom item in your reference files</string>
-                  </property>
                   <property name="text">
-                   <string>Choose...</string>
+                   <string>Select...</string>
                   </property>
                  </widget>
                 </item>
@@ -816,14 +766,14 @@
               <item row="1" column="0">
                <widget class="QLabel" name="spawnCountLabel">
                 <property name="text">
-                 <string>Count</string>
+                 <string>Quantity</string>
                 </property>
                </widget>
               </item>
               <item row="1" column="1">
                <widget class="QSpinBox" name="spawnCountSpin">
                 <property name="toolTip">
-                 <string>How many in its stack (money and ammo get a random stack from the server instead)</string>
+                 <string>Amount in stack (money/ammo receive a random stack from the server instead)</string>
                 </property>
                 <property name="minimum">
                  <number>1</number>
@@ -843,7 +793,7 @@
               <item row="2" column="1">
                <widget class="QLineEdit" name="spawnIdEdit">
                 <property name="toolTip">
-                 <string>The spawn's template Id. Spawns that come every raid and share an Id are alternatives: the server spawns one of them each raid</string>
+                 <string>Spawn's template id (only 1 forced spawn sharing a template id triggers per raid)</string>
                 </property>
                </widget>
               </item>
@@ -858,9 +808,6 @@
                <layout class="QHBoxLayout" name="spawnPositionRow">
                 <item>
                  <widget class="QDoubleSpinBox" name="spawnXSpin">
-                  <property name="toolTip">
-                   <string>East (metres)</string>
-                  </property>
                   <property name="decimals">
                    <number>3</number>
                   </property>
@@ -877,9 +824,6 @@
                 </item>
                 <item>
                  <widget class="QDoubleSpinBox" name="spawnYSpin">
-                  <property name="toolTip">
-                   <string>Up (metres)</string>
-                  </property>
                   <property name="decimals">
                    <number>3</number>
                   </property>
@@ -896,9 +840,6 @@
                 </item>
                 <item>
                  <widget class="QDoubleSpinBox" name="spawnZSpin">
-                  <property name="toolTip">
-                   <string>North (metres)</string>
-                  </property>
                   <property name="decimals">
                    <number>3</number>
                   </property>
@@ -918,14 +859,14 @@
               <item row="4" column="0">
                <widget class="QLabel" name="spawnYawLabel">
                 <property name="text">
-                 <string>Turned</string>
+                 <string>Rotation</string>
                 </property>
                </widget>
               </item>
               <item row="4" column="1">
                <widget class="QDoubleSpinBox" name="spawnYawSpin">
                 <property name="toolTip">
-                 <string>Degrees clockwise, seen from above (its y rotation)</string>
+                 <string>(degrees clockwise)</string>
                 </property>
                 <property name="decimals">
                  <number>1</number>
@@ -959,7 +900,7 @@
                 <item>
                  <widget class="QCheckBox" name="spawnAlwaysBox">
                   <property name="toolTip">
-                   <string>IsAlwaysSpawn: it spawns every raid. A forced file's spawns always do</string>
+                   <string>IsAlwaysSpawn (item spawns every raid)</string>
                   </property>
                   <property name="text">
                    <string>Every raid</string>
@@ -969,7 +910,7 @@
                 <item>
                  <widget class="QDoubleSpinBox" name="spawnChanceSpin">
                   <property name="toolTip">
-                   <string>Its probability. Loose loot: its weight against the map's own loose loot points (1: every raid). Spawns every raid that share an Id: how likely this one is the one that spawns</string>
+                   <string>Spawn weight (1.0 is spawned every raid)</string>
                   </property>
                   <property name="decimals">
                    <number>3</number>
@@ -995,20 +936,20 @@
                 <item>
                  <widget class="QCheckBox" name="spawnGravityBox">
                   <property name="toolTip">
-                   <string>useGravity: it falls onto what is under it when the raid starts. Off: it stays where it is put</string>
+                   <string>useGravity (item falls after spawning in raid)</string>
                   </property>
                   <property name="text">
-                   <string>Falls into place</string>
+                   <string>Enable gravity</string>
                   </property>
                  </widget>
                 </item>
                 <item>
                  <widget class="QCheckBox" name="spawnRandomBox">
                   <property name="toolTip">
-                   <string>randomRotation: it is turned at random</string>
+                   <string>randomRotation (spawn the item with a random rotation)</string>
                   </property>
                   <property name="text">
-                   <string>Random turn</string>
+                   <string>Random rotation</string>
                   </property>
                  </widget>
                 </item>
@@ -1019,20 +960,20 @@
                 <item>
                  <widget class="QPushButton" name="spawnFloorButton">
                   <property name="toolTip">
-                   <string>Put it on the floor, or the top of what is under it (a table, a shelf)</string>
+                   <string>Place on floor (or on top of whatever is underneath it)</string>
                   </property>
                   <property name="text">
-                   <string>Put on floor</string>
+                   <string>Place on floor</string>
                   </property>
                  </widget>
                 </item>
                 <item>
                  <widget class="QPushButton" name="spawnLookButton">
                   <property name="toolTip">
-                   <string>Bring it into view (F)</string>
+                   <string>Center view on spawn</string>
                   </property>
                   <property name="text">
-                   <string>Look at it</string>
+                   <string>Center view</string>
                   </property>
                  </widget>
                 </item>
@@ -1043,7 +984,7 @@
                 <item>
                  <widget class="QPushButton" name="copySpawnButton">
                   <property name="toolTip">
-                   <string>Add a copy of this spawn to your spawn file, to change</string>
+                   <string>Add a copy of this spawn</string>
                   </property>
                   <property name="text">
                    <string>Copy as a new spawn</string>
@@ -1052,9 +993,6 @@
                 </item>
                 <item>
                  <widget class="QPushButton" name="deleteSpawnButton">
-                  <property name="toolTip">
-                   <string>Take this spawn out of your spawn file (Delete)</string>
-                  </property>
                   <property name="text">
                    <string>Delete</string>
                   </property>
@@ -1100,10 +1038,10 @@
            <item>
             <widget class="QLineEdit" name="lootSearch">
              <property name="toolTip">
-              <string>Type part of an item's name and pick it: only the spots that can have it are shown, the likeliest in yellow</string>
+              <string>Search items to see spawn details</string>
              </property>
              <property name="placeholderText">
-              <string>Find where an item spawns on this map</string>
+              <string>Search items</string>
              </property>
              <property name="clearButtonEnabled">
               <bool>true</bool>
@@ -1114,9 +1052,6 @@
             <layout class="QHBoxLayout" name="lootKindsRow">
              <item>
               <widget class="QCheckBox" name="lootLooseBox">
-               <property name="toolTip">
-                <string>Items lying about (circles: blue is rarely there, yellow often)</string>
-               </property>
                <property name="text">
                 <string>Loose loot</string>
                </property>
@@ -1127,9 +1062,6 @@
              </item>
              <item>
               <widget class="QCheckBox" name="lootContainersBox">
-               <property name="toolTip">
-                <string>Crates, safes, drawers, bags and so on (orange squares)</string>
-               </property>
                <property name="text">
                 <string>Containers</string>
                </property>
@@ -1141,10 +1073,10 @@
              <item>
               <widget class="QCheckBox" name="lootQuestBox">
                <property name="toolTip">
-                <string>The base game's quest items, which are always there (pink circles)</string>
+                <string>Vanilla quest items</string>
                </property>
                <property name="text">
-                <string>Quest items</string>
+                <string>Vanilla quest items</string>
                </property>
                <property name="checked">
                 <bool>true</bool>
@@ -1177,9 +1109,6 @@
                <height>90</height>
               </size>
              </property>
-             <property name="toolTip">
-              <string>The spots likeliest to have the item. Click one to go to it</string>
-             </property>
              <property name="rootIsDecorated">
               <bool>false</bool>
              </property>
@@ -1188,12 +1117,12 @@
              </property>
              <column>
               <property name="text">
-               <string>Likeliest spots</string>
+               <string>Spawn location</string>
               </property>
              </column>
              <column>
               <property name="text">
-               <string>In a raid</string>
+               <string>Per raid</string>
               </property>
              </column>
             </widget>
@@ -1222,9 +1151,6 @@
                <height>90</height>
               </size>
              </property>
-             <property name="toolTip">
-              <string>What the spot can have. Double-click an item to see where else it spawns</string>
-             </property>
              <property name="rootIsDecorated">
               <bool>false</bool>
              </property>
@@ -1238,12 +1164,12 @@
              </column>
              <column>
               <property name="text">
-               <string>If it's there</string>
+               <string>Per spawn</string>
               </property>
              </column>
              <column>
               <property name="text">
-               <string>In a raid</string>
+               <string>Per raid</string>
               </property>
              </column>
             </widget>
@@ -1252,21 +1178,18 @@
             <layout class="QHBoxLayout" name="lootButtonsRow">
              <item>
               <widget class="QPushButton" name="lootCopyButton">
-               <property name="toolTip">
-                <string>Add a spawn of the item chosen in the list above to your item spawn file, at this spot</string>
-               </property>
                <property name="text">
-                <string>Copy as a new item spawn</string>
+                <string>Copy as new item spawn</string>
                </property>
               </widget>
              </item>
              <item>
               <widget class="QPushButton" name="lootLookButton">
                <property name="toolTip">
-                <string>Bring it into view</string>
+                <string>Center view</string>
                </property>
                <property name="text">
-                <string>Look at it</string>
+                <string>Center view</string>
                </property>
               </widget>
              </item>

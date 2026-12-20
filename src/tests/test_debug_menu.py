@@ -122,12 +122,12 @@ def test_regenerating_the_trader_assort_saves_a_new_file_and_changes_nothing_ope
 	asked = []
 	monkeypatch.setattr("ui.main_window.QFileDialog.getSaveFileName", lambda parent, title, start, *a: asked.append((title, start)) or (str(target), ""))
 	window.actionRegenerateAssort.trigger()
-	assert asked[0][0] == "Save the regenerated trader assort" and asked[0][1].endswith("assort.json")
+	assert asked[0][0] == "Save regenerated trader assort" and asked[0][1].endswith("assort.json")
 	saved = json.loads(target.read_text(encoding="utf-8"))
 	assert A.offer_ids(saved) == [first, second] and "somethingElse" not in saved and "l" * 24 not in {p["_id"] for p in saved["items"]}
 	assert window.assort.data == assort and not window.assort.dirty  # (the open assort is as it was)
 	message = window.statusBar().currentMessage()
-	assert "Saved 2 offers to regenerated.json" in message and "Left out" in message
+	assert "Saved 2 offers to regenerated.json" in message and "Excluded" in message
 	window.close()
 
 

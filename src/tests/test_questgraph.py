@@ -64,7 +64,7 @@ def test_what_a_quest_needs_besides_other_quests_is_kept_as_notes():
 	]
 	graph = G.build_graph(open_quests={"a": quest("A", level=12, notes=notes)}, trader_name=lambda trader: {"t9": "Prapor"}.get(trader, ""))
 	node = graph.nodes["a"]
-	assert node.level == 12 and node.notes == ["Player level at least 12", "Prapor loyalty level at least 2", "Prapor standing at least 0.5"]
+	assert node.level == 12 and node.notes == ["Player level >= 12", "Prapor loyalty level >= 2", "Prapor standing >= 0.5"]
 
 
 def test_a_quest_in_more_than_one_place_is_the_open_one_and_the_others_are_noted(tmp_path):

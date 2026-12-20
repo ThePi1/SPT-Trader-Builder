@@ -7,8 +7,8 @@ from (thick: yours, dashed: a reference file, thin: the base game, dotted: nobod
 
 import math
 
-from PySide6.QtCore import QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QBrush, QColor, QFont, QFontMetrics, QMouseEvent, QPainter, QPainterPath, QPen, QPolygonF
+from PySide6.QtCore import QBuffer, QPointF, QRectF, Qt, Signal
+from PySide6.QtGui import QBrush, QColor, QFont, QFontMetrics, QImage, QMouseEvent, QPainter, QPainterPath, QPen, QPolygonF
 from PySide6.QtWidgets import QApplication, QGraphicsItem, QGraphicsRectItem, QGraphicsScene, QGraphicsSimpleTextItem, QGraphicsView
 
 from core import questgraph as G
@@ -41,15 +41,72 @@ def swatch(hue, dark):
 	return QColor.fromHslF(h, s, 0.9), QColor.fromHslF(h, s * 1.2 if s else 0, 0.38), QColor.fromHslF(h, s, 0.16)
 
 
-def _html(node, trader, needs, opens, fails):
+def card_line(source):
+	"""(how thick, the pen style) of the border of a quest from here; 1 is the normal thickness."""
+	return {
+		G.OPEN: (2.0, Qt.PenStyle.SolidLine), G.REFERENCE: (1.0, Qt.PenStyle.DashLine), G.UNKNOWN: (1.0, Qt.PenStyle.DotLine),
+	}.get(source, (0.7, Qt.PenStyle.SolidLine))
+
+
+def link_line(kind, finish, dark):
+	"""(colour, pen style, thickness) of a link of this kind; finish: it is only needed to finish the quest."""
+	color = QColor("#9a9a94") if not dark else QColor("#8a8a85")
+	if kind == G.FAILS:
+		return FAILS_COLOR, Qt.PenStyle.DotLine, 1.6
+	if finish:
+		return color, Qt.PenStyle.DotLine, 1.0
+	if kind == G.ANY:
+		return QColor("#7f77dd"), Qt.PenStyle.DashLine, 1.3
+	return color, {G.STARTED: Qt.PenStyle.DashLine, G.FAILED: Qt.PenStyle.DashDotLine}.get(kind, Qt.PenStyle.SolidLine), 1.3
+
+
+def _sample(draw, width, height=12):
+	"""A little picture for the legend, as HTML: draw(painter) on this much room (twice as many pixels, for a sharp screen)."""
+	image = QImage(width * 2, height * 2, QImage.Format.Format_ARGB32_Premultiplied)
+	image.setDevicePixelRatio(2)
+	image.fill(Qt.GlobalColor.transparent)
+	painter = QPainter(image)
+	painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+	draw(painter)
+	painter.end()
+	data = QBuffer()
+	data.open(QBuffer.OpenModeFlag.WriteOnly)
+	image.save(data, "PNG")
+	return f'<img src="data:image/png;base64,{bytes(data.data().toBase64()).decode()}" width="{width}" height="{height}" style="vertical-align: middle;">'
+
+
+def card_sample(source, dark):
+	"""The border of a quest from here, as a little picture (HTML)."""
+	def draw(painter):
+		thick, style = card_line(source)
+		fill, border, _text = swatch(-1, dark)
+		painter.setBrush(fill)
+		painter.setPen(QPen(border, 1.2 * thick, style))
+		painter.drawRoundedRect(QRectF(1.5, 1.5, 19, 9), 2.5, 2.5)
+	return _sample(draw, 22)
+
+
+def link_sample(kind, finish, dark):
+	"""A link of this kind, as a little picture (HTML)."""
+	def draw(painter):
+		color, style, thick = link_line(kind, finish, dark)
+		painter.setPen(QPen(color, thick, style))
+		painter.drawLine(QPointF(0, 6), QPointF(24, 6))
+		painter.setPen(Qt.PenStyle.NoPen)
+		painter.setBrush(color)
+		painter.drawPolygon(QPolygonF([QPointF(31, 6), QPointF(23, 2.5), QPointF(23, 9.5)]))
+	return _sample(draw, 32)
+
+
+def _html(node, trader, needs, unlocks, failed_by, fails):
 	lines = [f"<b>{_esc(node.label)}</b>"]
-	lines.append(f"{_esc(trader) or 'No trader'} &middot; {_esc(node.where)}")
+	lines.append(f"{_esc(trader) or 'No trader'} - {_esc(node.where)}")
 	lines.extend(_esc(n) for n in node.notes)
 	if node.also_in:
 		lines.append("Also in: " + _esc(", ".join(node.also_in)))
-	counts = [f"needs {needs}" if needs else "", f"opens {opens}" if opens else "", f"fails with {fails}" if fails else ""]
-	if any(counts):
-		lines.append(", ".join(c for c in counts if c).capitalize())
+	counts = [f"{words} {n}" for words, n in (("needs", needs), ("unlocks", unlocks), ("failed by", failed_by), ("fails", fails)) if n]
+	if counts:
+		lines.append(", ".join(counts).capitalize())
 	return "<br>".join(lines)
 
 
@@ -95,17 +152,9 @@ class QuestItem(QGraphicsItem):
 	def _pen(self, width_px):
 		pen = QPen(self.border)
 		pen.setCosmetic(True)
-		node = self.node
-		if node.source == G.OPEN:
-			pen.setWidthF(width_px * 2)
-		elif node.source == G.REFERENCE:
-			pen.setWidthF(width_px)
-			pen.setStyle(Qt.PenStyle.DashLine)
-		elif node.source == G.UNKNOWN:
-			pen.setWidthF(width_px)
-			pen.setStyle(Qt.PenStyle.DotLine)
-		else:
-			pen.setWidthF(width_px * 0.7)
+		thick, style = card_line(self.node.source)
+		pen.setWidthF(width_px * thick)
+		pen.setStyle(style)
 		if self.isSelected() or self.hover:
 			pen.setColor(self.text)
 			pen.setWidthF(max(pen.widthF(), 2.5))
@@ -149,7 +198,7 @@ class QuestItem(QGraphicsItem):
 		if node.level is not None:
 			parts.append(f"Lv {node.level}")
 		painter.setPen(self.border if not self.dark else self.text)
-		painter.drawText(QRectF(10, 25, CARD_WIDTH - 18, 18), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, QFontMetrics(small).elidedText(" · ".join(parts), Qt.TextElideMode.ElideRight, int(CARD_WIDTH - 20)))
+		painter.drawText(QRectF(10, 25, CARD_WIDTH - 18, 18), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, QFontMetrics(small).elidedText(" - ".join(parts), Qt.TextElideMode.ElideRight, int(CARD_WIDTH - 20)))
 
 	def hoverEnterEvent(self, event):
 		self.hover = True
@@ -200,20 +249,7 @@ class EdgeItem(QGraphicsItem):
 		return path.boundingRect().adjusted(-14, -14, 14, 14)
 
 	def _style(self):
-		edge = self.edge
-		color = QColor("#9a9a94") if not self.dark else QColor("#8a8a85")
-		style, width = Qt.PenStyle.SolidLine, 1.3
-		if edge.kind == G.FAILS:
-			color, style, width = FAILS_COLOR, Qt.PenStyle.DotLine, 1.6
-		elif edge.list == G.FINISH:
-			style, width = Qt.PenStyle.DotLine, 1.0
-		elif edge.kind == G.STARTED:
-			style = Qt.PenStyle.DashLine
-		elif edge.kind == G.FAILED:
-			style = Qt.PenStyle.DashDotLine
-		elif edge.kind == G.ANY:
-			style = Qt.PenStyle.DashLine
-			color = QColor("#7f77dd")
+		color, style, width = link_line(self.edge.kind, self.edge.list == G.FINISH, self.dark)
 		if self.source.hover or self.target.hover or self.source.isSelected() or self.target.isSelected():
 			color, width = (QColor("#f2f2ee") if self.dark else QColor("#222")), width + 0.8
 		return color, style, width
@@ -253,16 +289,15 @@ class GraphScene(QGraphicsScene):
 	def __init__(self, graph, layout, trader_names, hues, dark, parent=None):
 		super().__init__(parent)
 		self.items_by_id, self.edge_items, self.dark = {}, [], dark
-		degrees = {}
+		degrees = {}  # {quest id: how many it needs, unlocks, is failed by, fails}
 		for edge in graph.edges:
-			degrees.setdefault(edge.target, [0, 0, 0])
-			degrees.setdefault(edge.source, [0, 0, 0])
+			into, out = degrees.setdefault(edge.target, [0, 0, 0, 0]), degrees.setdefault(edge.source, [0, 0, 0, 0])
 			if edge.kind == G.FAILS:
-				degrees[edge.source][2] += 1
-				degrees[edge.target][2] += 1
+				into[2] += 1
+				out[3] += 1
 			else:
-				degrees[edge.target][0] += 1
-				degrees[edge.source][1] += 1
+				into[0] += 1
+				out[1] += edge.list == G.START  # (a quest that only needs this one to be finished can start without it)
 		for lane, first, last in layout.lanes:
 			band = QGraphicsRectItem(-30, first * ROW_HEIGHT - 52, max(layout.columns, 1) * COLUMN_WIDTH + 30, (last - first) * ROW_HEIGHT + CARD_HEIGHT + 76)
 			band.setBrush(QBrush(QColor(255, 255, 255, 14) if dark else QColor(0, 0, 0, 10)))
@@ -280,8 +315,7 @@ class GraphScene(QGraphicsScene):
 			self.addItem(label)
 		for quest_id, node in graph.nodes.items():
 			column, row = layout.positions[quest_id]
-			needs, opens, fails = degrees.get(quest_id, (0, 0, 0))
-			item = QuestItem(node, trader_names.get(node.trader, ""), hues.get(node.trader, -1), dark, _html(node, trader_names.get(node.trader, ""), needs, opens, fails))
+			item = QuestItem(node, trader_names.get(node.trader, ""), hues.get(node.trader, -1), dark, _html(node, trader_names.get(node.trader, ""), *degrees.get(quest_id, (0, 0, 0, 0))))
 			item.setPos(column * COLUMN_WIDTH, row * ROW_HEIGHT)
 			self.addItem(item)
 			self.items_by_id[quest_id] = item

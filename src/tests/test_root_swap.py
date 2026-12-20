@@ -183,13 +183,13 @@ def test_an_offer_cannot_get_a_second_main_item_so_new_root_item_always_works(ap
 	])
 	tab, offer, _quests = make(tmp_path, picked=[built], library=library)
 	editor = tab.right.findChild(PartsEditor)
-	assert [a.text() for a in editor.more_button.menu().actions() if not a.isSeparator()] == ["Save these as my item..."]  # (no "Add a composite item...")
+	assert [a.text() for a in editor.more_button.menu().actions() if not a.isSeparator()] == ["Save these as my item..."]  # (no "Add an item preset...")
 	monkeypatch.setattr("ui.parts_editor.QMessageBox.question", lambda *a, **k: QMessageBox.StandardButton.Yes)
 	buttons(tab)["New root item..."].click()
 	assert [p["_tpl"] for p in A.offer_parts(tab.doc.data, offer)] == [GUN_C, STOCK]
 	assert len([p for p in tab.doc.data["items"] if A.is_root(p)]) == 1  # (and it is still the only offer)
 	other = PartsEditor([], editor.ctx)  # (the other places that edit items still add composite items)
-	assert "Add a composite item..." in [a.text() for a in other.more_button.menu().actions()]
+	assert "Add an item preset..." in [a.text() for a in other.more_button.menu().actions()]
 
 
 def test_choosing_the_same_item_says_so_and_choosing_nothing_changes_nothing(app, tmp_path, monkeypatch):

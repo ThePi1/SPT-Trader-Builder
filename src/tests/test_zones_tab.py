@@ -185,7 +185,7 @@ def test_reading_a_map_says_how_far_along_it_is_and_a_map_in_memory_says_nothing
 	panel_say = tab.loadingPanel.say
 	tab.loadingPanel.say = lambda text, fraction: (said.append((text, fraction)), panel_say(text, fraction))
 	tab.load()  # (shows Customs first)
-	assert list(dict.fromkeys(text for text, _f in said)) == ["Reading the floor map", "Reading the walls", "Working out where players can stand"]
+	assert list(dict.fromkeys(text for text, _f in said)) == ["Reading floor map", "Reading walls", "Parsing navmesh"]
 	fractions = [f for _t, f in said]
 	assert fractions[0] == 0.0 and fractions[-1] == pytest.approx(1.0) and fractions == sorted(fractions)
 	assert tab.loadingPanel.isHidden() and tab.view.walls is not None
@@ -339,15 +339,15 @@ def test_a_reference_zone_file_opened_here_is_listed_once_and_its_ids_arent_used
 	window.setCentralWidget(tab)
 	tab.load()
 	listed = lambda: sorted((tab.zoneList.topLevelItem(i).text(0), tab.zoneList.topLevelItem(i).text(2)) for i in range(tab.zoneList.topLevelItemCount()))
-	assert listed() == [("game_spot", "the game"), ("my_spot", "my_zones.json")]  # (a reference: read only)
+	assert listed() == [("game_spot", "base game"), ("my_spot", "my_zones.json")]  # (a reference: read only)
 	tab.open_file(path)
-	assert listed() == [("game_spot", "the game"), ("my_spot", "your file")] and not refs.zone_files()
+	assert listed() == [("game_spot", "base game"), ("my_spot", "custom file")] and not refs.zone_files()
 	tab.doc.change("Move", lambda data: data[0]["Position"].update(X="7"))
 	assert tab.mine[0].box.center[0] == 7
 	tab.select((OWN, 0))
 	assert [tab.checksList.item(i).text() for i in range(tab.checksList.count())] == ["No problems found."]
 	tab.set_document(Document([]))  # (another file in its place: the one on disk is a reference again)
-	assert listed() == [("game_spot", "the game"), ("my_spot", "my_zones.json")]
+	assert listed() == [("game_spot", "base game"), ("my_spot", "my_zones.json")]
 	window.deleteLater()
 
 
@@ -404,7 +404,7 @@ def test_placing_an_item_spawn_puts_it_just_above_the_spot_clicked(tab):
 	assert tab.view.selected_handles == SPAWN_HANDLES and tab.view.selected_editable
 	(pin,) = [z for z, _s in tab.view.zones if z.pin]
 	assert pin.key == key and pin.kind == S.SPAWN and pin.label == ITEM  # (no game data here to name it)
-	assert (ITEM, "item spawn", "your spawn file") in _listed(tab)
+	assert (ITEM, "item spawn", "custom spawn file") in _listed(tab)
 	assert "Spawn file: Untitled* (1 spawn; forced" in tab.spawnFileLabel.text()
 	_place_spawn(tab, (6.0, 4.0, 5.0))  # (the item placed last again, without asking)
 	assert len(tab.spawn_doc.data[MAP]) == 2 and tab.spawn_doc.data[MAP][1]["template"]["Position"]["y"] == pytest.approx(4.1)
@@ -443,7 +443,7 @@ def test_a_loose_loot_files_spawns_can_come_by_chance(tab, tmp_path):
 	tab.spawnChanceSpin.setValue(0.25)
 	record = tab.spawn_doc.data[MAP][0]
 	assert record["template"]["IsAlwaysSpawn"] is False and record["probability"] == 0.25
-	assert (ITEM, "item spawn (chance)", "your spawn file") in _listed(tab)
+	assert (ITEM, "item spawn (chance)", "custom spawn file") in _listed(tab)
 	tab.spawnChanceSpin.setValue(0.0)
 	assert "Error: Its probability is 0: it never spawns." in _texts(tab.checksList)
 
@@ -484,7 +484,7 @@ def test_the_spawn_file_is_saved_and_opened_again(tab, tmp_path):
 	tab.set_spawn_document(Document({}))
 	assert not tab.my_spawns
 	tab.open_spawn_file(path)
-	assert len(tab.my_spawns) == 1 and not tab.spawn_doc.dirty and "(1 spawn; forced: they spawn every raid)" in tab.spawnFileLabel.text()
+	assert len(tab.my_spawns) == 1 and not tab.spawn_doc.dirty and "(1 spawn; forced)" in tab.spawnFileLabel.text()
 	assert tab.editTabs.currentWidget() is tab.spawnsPage
 
 
@@ -505,13 +505,13 @@ def test_a_reference_spawn_is_read_only_can_be_copied_and_isnt_listed_twice_when
 	assert spawns() == [(ITEM, "item spawn", "theirs.json")]
 	tab.select((OTHER_SPAWN, 0))
 	assert not tab.spawnXSpin.isEnabled() and tab.copySpawnButton.isEnabled() and not tab.deleteSpawnButton.isEnabled()
-	assert tab.spawnGroup.title() == "Item spawn of theirs.json (read only)"
+	assert tab.spawnGroup.title() == "Item spawn (theirs.json) (read-only)"
 	record = tab.copy_selected()
 	assert tab.selected == (MY_SPAWN, "bigmap", 0) and tab.spawnXSpin.isEnabled()  # (your file has no name for the map yet: its id)
 	assert record["template"]["Id"] != refs.spawn_files()[0][0]["Bigmap"][0]["template"]["Id"]
 	assert any("WTT keeps only the one it reads first" in text for text in _texts(tab.checksList))  # (both at one spot: move it)
 	tab.open_spawn_file(path)
-	assert spawns() == [(ITEM, "item spawn", "your spawn file")] and not refs.spawn_files()
+	assert spawns() == [(ITEM, "item spawn", "custom spawn file")] and not refs.spawn_files()
 	tab.set_spawn_document(Document({}))  # (another file in its place: the one on disk is a reference again)
 	assert spawns() == [(ITEM, "item spawn", "theirs.json")]
 	tab.spawnsBox.setChecked(False)

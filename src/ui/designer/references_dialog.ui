@@ -15,7 +15,7 @@
    <item>
     <widget class="QLabel" name="hint">
      <property name="text">
-      <string>Reference files are only looked at: the quests, items, traders and trader offers in them are named and can be found in Find IDs and the Find windows. They are never edited, merged, saved or exported.</string>
+      <string>Reference files are only looked at: the quests, items, traders and trader offers in them are named and can be found in ID Lookup and the search windows. They are never edited, merged, saved or exported.</string>
      </property>
      <property name="wordWrap">
       <bool>true</bool>

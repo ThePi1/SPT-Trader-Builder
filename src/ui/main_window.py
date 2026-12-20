@@ -103,7 +103,7 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 		self.graph_tab = QuestGraphTab(self._graph_sources)
 		self.graph_tab.open_requested.connect(self.show_quest)
 		self.zones_tab = ZonesTab(settings, self.references, _map_names(gamedata), gamedata=gamedata)
-		self.zones_tab.pick_item = lambda: next(iter(self.pick("item", False, self.zones_tab)), None)  # (the rows Find IDs has made already)
+		self.zones_tab.pick_item = lambda: next(iter(self.pick("item", False, self.zones_tab)), None)  # (the rows ID Lookup has made already)
 		self.zones_tab.zones_changed.connect(self._zones_changed)
 		self.zones_tab.spawns_changed.connect(self._spawns_changed)
 		self.explorer_tab = ExplorerTab(lambda: self.quests.data, lambda: self.locale.data, gamedata, settings)
@@ -141,9 +141,9 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 
 	def pick(self, ref, multi=False, parent=None):
 		title = {
-			"item": "Find an item", "quest": "Find a quest", "achievement": "Find an achievement", "customization": "Find clothing",
-			"composite": "Find a composite item", "part": "Find an item", "item_id": "Find an item", "item_list": "Find an item",
-		}.get(ref, "Find")
+			"item": "Search items", "quest": "Search quests", "achievement": "Search achievements", "customization": "Search clothing",
+			"composite": "Search item presets", "part": "Search items", "item_id": "Search items", "item_list": "Search items",
+		}.get(ref, "Search")
 		kinds = {
 			"composite": (lookup.MINE, lookup.PRESET),  # (saved ones and the game's)
 			"part": (lookup.ITEM, lookup.REF_ITEM, lookup.MINE, lookup.PRESET),  # (what a list of item parts can take)
@@ -238,9 +238,9 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 		items, prices and levels). The open assort is not changed."""
 		offers = assort_schema.offer_ids(self.assort.data)
 		if not offers:
-			QMessageBox.information(self, "Regenerate trader assort", "There is no trader assort open yet: open or import one first.")
+			QMessageBox.information(self, "Regenerate trader assort", "Cannot regenerate trader assort. Open an assort first, then regenerate.")
 			return None
-		path, _ = QFileDialog.getSaveFileName(self, "Save the regenerated trader assort", str(Path(self._folder_of(self.assort)) / "assort.json"), JSON_FILTER)
+		path, _ = QFileDialog.getSaveFileName(self, "Save regenerated trader assort", str(Path(self._folder_of(self.assort)) / "assort.json"), JSON_FILTER)
 		if not path:
 			return None
 		new, left_out = assort_schema.regenerate_assort(self.assort.data)
@@ -251,9 +251,9 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 		base game or in a reference file) that are known. The open quest assort is not changed."""
 		offers = set(assort_schema.offer_ids(self.assort.data))
 		if not offers:
-			QMessageBox.information(self, "Regenerate quest assort", "There is no trader assort open, so no offer is known and every link would be removed. Open or import one first.")
+			QMessageBox.information(self, "Regenerate quest assort", "Cannot regenerate quest assort. This would remove all links. Open a trader assort first, then regenerate.")
 			return None
-		path, _ = QFileDialog.getSaveFileName(self, "Save the regenerated quest assort", str(Path(self._folder_of(self.locks)) / "questassort.json"), JSON_FILTER)
+		path, _ = QFileDialog.getSaveFileName(self, "Save regenerated quest assort", str(Path(self._folder_of(self.locks)) / "questassort.json"), JSON_FILTER)
 		if not path:
 			return None
 		known = self.quests.data
@@ -272,7 +272,7 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 			return None
 		text = f"Saved {what} to {Path(path).name}."
 		if left_out:
-			text += f" Left out: {'; '.join(left_out[:4])}" + (f" (and {len(left_out) - 4} more)" if len(left_out) > 4 else "") + "."
+			text += f" Excluded {'; '.join(left_out[:4])}" + (f" (and {len(left_out) - 4} more)" if len(left_out) > 4 else "") + "."
 		self.statusBar().showMessage(text, 20000)
 		return {"path": path, "data": data, "left_out": left_out}
 
@@ -321,7 +321,7 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 		self._references_changed()
 		text = f"Added {len(added)} reference file{'' if len(added) == 1 else 's'}."
 		if skipped:
-			text += f" Left out: {', '.join(f'{name} ({why})' for name, why in skipped[:3])}" + (" ..." if len(skipped) > 3 else "")
+			text += f" Excluded {', '.join(f'{name} ({why})' for name, why in skipped[:3])}" + (" ..." if len(skipped) > 3 else "")
 		self.statusBar().showMessage(text, 15000)
 		return added
 
@@ -329,7 +329,7 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 		"""Add every reference file in a folder (chosen if not given) and the folders inside it: core.references.References.add
 		keeps the files with ids to look up, up to its LIMIT, and the status bar says what was left out."""
 		if folder is None:
-			folder = QFileDialog.getExistingDirectory(self, "Add the reference files in a folder")
+			folder = QFileDialog.getExistingDirectory(self, "Add reference files in folder")
 		if not folder:
 			return None
 		return self.add_references([folder])
@@ -343,7 +343,7 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 	def reload_references(self):
 		self.references.reload()
 		self._references_changed()
-		self.statusBar().showMessage("Reference files read again.", 8000)
+		self.statusBar().showMessage("Reloaded reference files.", 8000)
 
 	def zone_index(self):
 		"""The quest zones known: the game's (when the maps have been imported, see maps.mapdata), the zone files among
@@ -377,14 +377,14 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 			doc, count, names = getattr(self, key), self._count(key), self.imported_files(key)
 			imports = f"{len(names)} file{'' if len(names) == 1 else 's'} imported" if names else ""
 			if doc.path:
-				file_text = doc.name + (f" \u00b7 +{imports}" if imports else "")
+				file_text = doc.name + (f" - +{imports}" if imports else "")
 			else:
-				file_text = ("not saved yet" if count else "empty") + (f" \u00b7 {imports}" if imports else "")
+				file_text = ("unsaved" if count else "empty") + (f" - {imports}" if imports else "")
 			state, tone = ("unsaved", "warn") if doc.dirty else (("saved", "ok") if doc.path else ("", "muted"))
 			self.files_strip.segment(key).set_info(count, state, tone, file_text, str(doc.path) if doc.path else "")
 		files = self.references.files
-		names = "\n".join(ref.name + (" (open for editing: left out)" if self.references.is_open(ref) else "") for ref in files)
-		self.files_strip.segment("references").set_info(len(files), "", "muted", "", names or "No reference files yet")  # (the count in the title says it; the file names are the tooltip)
+		names = "\n".join(ref.name + (" (open in editor, excluded)" if self.references.is_open(ref) else "") for ref in files)
+		self.files_strip.segment("references").set_info(len(files), "", "muted", "", names)  # (the count in the title says it; the file names are the tooltip, and there is none when there are no files)
 
 	# --- files ------------------------------------------------------------------------------
 	def _confirm_discard(self, doc, label):
@@ -437,7 +437,7 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 			QMessageBox.warning(self, f"Open {label} file", f"The file could not be opened.\n\n{e}")
 			return
 		if not isinstance(opened.data, dict):
-			QMessageBox.warning(self, f"Open {label} file", f"This doesn't look like a {label} file.")
+			QMessageBox.warning(self, f"Open {label} file", f"Unable to parse as a {label} file.")
 			return
 		setter(opened)
 
@@ -493,7 +493,7 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 			self._restoring = False
 		self._remember_files()
 		if missing:
-			self.statusBar().showMessage(f"Not opened again, because they are gone: {', '.join(missing)}.", 15000)
+			self.statusBar().showMessage(f"Unable to reopen {', '.join(missing)}.", 15000)
 		return opened
 
 	def copy_text_to_other_languages(self):
@@ -507,11 +507,11 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 		languages = self.gamedata.languages if self.gamedata is not None else {"en": "English"}
 		changed, failed = copy_to_other_languages(entries, folder, Path(self.locale.path).name, languages)
 		if changed:
-			self.statusBar().showMessage(f"The text was also added to {len(changed)} other language file(s).", 8000)
+			self.statusBar().showMessage(f"Added text to {len(changed)} other language file{'' if len(changed) == 1 else 's'}.", 8000)
 		if failed:
 			QMessageBox.warning(
 				self, "Copy text",
-				"The text could not be added to some language files:\n\n" + "\n".join(f"{name}: {why}" for name, why in failed.items()),
+				"Text could not be added to some other locale files:\n\n" + "\n".join(f"{name}: {why}" for name, why in failed.items()),
 			)
 
 	def new_quests(self):
@@ -572,7 +572,7 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 			choices.append((current, current))  # (a trader the list doesn't know: shown by its id)
 		labels = [label for label, _id in choices]
 		start = next((i for i, (_label, trader_id) in enumerate(choices) if trader_id == current), 0)
-		text, ok = QInputDialog.getItem(self, "Trader", "Which trader is this assort for? (You can also paste a trader id.)", labels, start, True)
+		text, ok = QInputDialog.getItem(self, "Trader", "Select a trader for this assort (or paste a trader id).", labels, start, True)
 		if not ok:
 			return False
 		text = text.strip()
@@ -635,13 +635,13 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 		"""Show the import window for these files (and the .json files in these folders); apply it if accepted."""
 		items = M.load_items(paths)
 		if not items:
-			QMessageBox.information(self, "Import files", "There are no .json files to import there.")
+			QMessageBox.information(self, "Import files", "No .json files found to import.")
 			return None
 		if only:
 			for item in items:
 				if item.kind and item.kind != only:
 					item.include = False
-					item.error = f"This looks like a {M.KIND_LABEL[item.kind].lower()} file."
+					item.error = f"Parsing indicates this is a {M.KIND_LABEL[item.kind].lower()} file."
 		dialog = ImportDialog(
 			items, self._workspace(), self,
 			traders=self.gamedata.all_traders() if self.gamedata is not None else None, trader=self.assort_tab.trader_id,
@@ -673,7 +673,7 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 		text = ("Imported " + ", ".join(parts) + ".") if parts else "Imported."
 		bare = [qid for qid in plan.sources if locale_schema.missing_keys({qid: self.quests.data[qid]}, self.locale.data)] if self.quests.data else []
 		if bare:
-			text += f" {len(bare)} imported quest{'' if len(bare) == 1 else 's'} {'has' if len(bare) == 1 else 'have'} no text yet: import a locale file."
+			text += f" {len(bare)} imported quest{'' if len(bare) == 1 else 's'} {'is' if len(bare) == 1 else 'are'} missing locales."
 		self.statusBar().showMessage(text, 15000)
 		return plan
 
@@ -682,7 +682,7 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 		"""Write the selected quests (and, if wanted, their text, trader offers and locks) as files of their own."""
 		ids = self.quest_outline.selected_quest_ids()
 		if not ids:
-			QMessageBox.information(self, "Export quests", "Select one or more quests in the outline first (Ctrl-click to pick several).")
+			QMessageBox.information(self, "Export quests", "Select one or more quests first (Ctrl-click to select multiple).")
 			return None
 		result = export_selection(ids, self.quests.data, self.locale.data, self.assort.data, self.locks.data)
 		names = [q.get("QuestName") or qid for qid, q in result.quests.items()]

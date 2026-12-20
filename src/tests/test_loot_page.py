@@ -172,14 +172,14 @@ def test_the_loot_is_read_and_drawn_once_its_page_is_opened(tab, maps):
 	assert tab.view.loot is None and not tab.lootBox.isChecked() and not (maps / f"{MAP}.loot.npz").exists()
 	loot = _open(tab)
 	assert tab.lootBox.isChecked() and len(tab.view.loot.at) == 14 == len(loot.dots_at)
-	assert tab.checksList.isHidden() and "Click a dot" in tab.hintLabel.text()  # (the page takes the checks' room)
-	assert "6 loose loot spots, about" in tab.lootSummaryLabel.text() and "4 containers; 3 quest item spots" in tab.lootSummaryLabel.text()
+	assert tab.checksList.isHidden() and "Select a dot" in tab.hintLabel.text()  # (the page takes the checks' room)
+	assert "Showing 6 loose loot spawns (4 avg.)" in tab.lootSummaryLabel.text() and "4 containers, 3 quest item spots" in tab.lootSummaryLabel.text()
 	assert tab.lootSpotsList.isHidden() and not tab.lootCopyButton.isEnabled()
 	tab.lootLooseBox.setChecked(False)
 	assert sorted(tab.view.loot.spot.tolist()) == list(range(6, 13)) and tab.view.loot.square.sum() == 4
 	assert tab.view.loot.colour[tab.view.loot.square][0].tolist() == pytest.approx(CONTAINER_COLOUR)
 	tab.lootBox.setChecked(False)
-	assert tab.view.loot is None and "Tick Loot" in tab.lootSummaryLabel.text()
+	assert tab.view.loot is None and "Enable loot above the map" in tab.lootSummaryLabel.text()
 	tab.editTabs.setCurrentWidget(tab.zonesPage)
 	assert not tab.checksList.isHidden()
 
@@ -188,15 +188,15 @@ def test_clicking_a_spot_lists_what_it_can_have(tab):
 	loot = _open(tab)
 	tab.view.zone_clicked.emit((LOOT, 0))
 	assert tab.loot_page.spot == 0 and tab.view.loot_picked == [(5, 0, 5)] and tab.view.loot_label == "Loose loot"
-	assert tab.lootSpotLabel.text().startswith("<b>Loose loot</b> at 5.0, 0.0, 5.0 (Yard)") and "2 different items" in tab.lootSpotLabel.text()
+	assert tab.lootSpotLabel.text().startswith("<b>Loose loot</b> at 5.0, 0.0, 5.0 (Yard)") and "2 in spawn pool" in tab.lootSpotLabel.text()
 	assert [(name, there) for name, there, _raid in _rows(tab.lootItemsList)] == [(MEDKIT, "75%"), (BOLTS, "25%")]  # (no game data here to name them)
-	assert tab.loot_page.about(0).startswith("Loose loot: there in ") and tab.loot_page.about(6) == f"Quest item: {QUEST}"
+	assert tab.loot_page.about(0).startswith("Loose loot: ") and tab.loot_page.about(0).endswith(" of raids") and tab.loot_page.about(6) == f"Quest item: {QUEST}"
 	tab.select((LOOT, 2))
 	assert len(tab.view.loot_picked) == 2 and "at one of 2 places" in tab.lootSpotLabel.text()
 	tab.select((LOOT, 4))
-	assert "One of 2 places this can be in, one of them each raid: here in 75% of raids" in tab.lootSpotLabel.text()
+	assert "This item spawns at one of 2 locations (75% to spawn here)" in tab.lootSpotLabel.text()
 	tab.select((LOOT, 9))
-	assert "Always there, with 1.5 items on average" in tab.lootSpotLabel.text() and not tab.lootCopyButton.isEnabled()
+	assert "100% chance to spawn (1.5 items on average)" in tab.lootSpotLabel.text() and not tab.lootCopyButton.isEnabled()
 	assert _rows(tab.lootItemsList)[0] == (KEY, "100%", "100%") and tab.view.loot_label == CRATE
 	tab.select(("base", 0))  # (a zone instead)
 	assert tab.loot_page.spot is None and tab.view.loot_picked == [] and tab.editTabs.currentWidget() is tab.zonesPage
@@ -210,7 +210,7 @@ def test_searching_for_an_item_leaves_the_spots_that_can_have_it_the_likeliest_f
 	assert tab.loot_page.item == KEY and tab.lootSearch.text() == KEY
 	assert sorted(tab.view.loot.spot.tolist()) == [4, 5, 9]
 	assert _rows(tab.lootSpotsList) == [(f"{CRATE}, Yard", "100%"), ("Loose loot, Yard", "75%"), ("Loose loot, Yard", "25%")] and not tab.lootSpotsList.isHidden()
-	assert "3 spots can have it, about 2.0 in a raid" in tab.lootSummaryLabel.text()
+	assert "3 spawns, 2.0 average per raid" in tab.lootSummaryLabel.text()
 	tab.lootSpotsList.itemClicked.emit(tab.lootSpotsList.topLevelItem(1), 0)
 	assert tab.loot_page.spot == 4 and tab.lootItemsList.currentItem().text(0) == KEY and KEY in tab.loot_page.about(4)
 	tab.select((LOOT, 9))
@@ -218,9 +218,9 @@ def test_searching_for_an_item_leaves_the_spots_that_can_have_it_the_likeliest_f
 	tab.lootItemsList.itemDoubleClicked.emit(row, 0)  # (where else that one spawns)
 	assert tab.loot_page.item == BOLTS and "(SPT allows 1 at most)" in tab.lootSummaryLabel.text() and loot.limit(BOLTS) == 1
 	tab.loot_page.find("5")  # (in every name)
-	assert "pick one from the list" in tab.statusLabel.text() and tab.loot_page.item == BOLTS
+	assert "Showing 5 items." in tab.statusLabel.text() and tab.loot_page.item == BOLTS
 	tab.loot_page.find("no such thing")
-	assert "No loot on this map is called 'no such thing'" in tab.statusLabel.text()
+	assert 'No loot "no such thing" found on this map' in tab.statusLabel.text()
 	tab.lootSearch.setText("")
 	assert tab.loot_page.item is None and len(tab.view.loot.at) == 14
 
@@ -287,11 +287,11 @@ def test_the_page_says_what_is_missing(app, maps, tmp_path):
 	window.setCentralWidget(tab)
 	tab.load()
 	_open(tab)
-	assert "The containers aren't shown" in tab.lootSummaryLabel.text() and len(tab.view.loot.at) == 10
+	assert "Containers are missing" in tab.lootSummaryLabel.text() and len(tab.view.loot.at) == 10
 	_write_containers(maps)
 	tab.load()  # (as after importing the maps again)
-	assert "containers aren't shown" not in tab.lootSummaryLabel.text() and len(tab.view.loot.at) == 14
+	assert "Containers are missing" not in tab.lootSummaryLabel.text() and len(tab.view.loot.at) == 14
 	(tmp_path / "game" / "SPT_Runtime" / "SPT_Data" / "database" / "locations" / MAP / "looseLoot.json").unlink()
 	tab.loot_page.forget()
-	assert tab.view.loot is None and "Choose your SPT_Data/database folder in Settings" in tab.lootSummaryLabel.text()
+	assert tab.view.loot is None and "Select your SPT_Data/database folder in Settings" in tab.lootSummaryLabel.text()
 	window.deleteLater()

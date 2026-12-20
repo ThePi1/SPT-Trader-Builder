@@ -104,7 +104,7 @@ def settings_with(tmp_path, **values):
 def test_the_locale_tab_shows_no_more_than_the_limit(app, tmp_path):
 	locale = Document({f"key{i}": f"text {i}" for i in range(30)})
 	tab = LocaleTab(locale, Document({}), settings_with(tmp_path, locale_max_entries=12))
-	assert len(tab.model.keys) == 12 and "first 12 of 30" in tab.note.text()
+	assert len(tab.model.keys) == 12 and "Showing 12 of 30." in tab.note.text()
 	tab.model.settings.locale_max_entries = 40
 	tab.refresh()
 	assert len(tab.model.keys) == 30 and tab.note.text() == "30 entries."

@@ -182,7 +182,7 @@ def test_the_window_has_a_references_part_and_menu(window, tmp_path):
 	files = mod_files(tmp_path / "mod")
 	segment = window.files_strip.segment("references")
 	assert "References" in segment.titleLabel.text() and segment.fileLabel.isHidden() and not segment.fileLabel.text()  # (just the title and the count)
-	assert segment.toolTip() == "No reference files yet"
+	assert segment.toolTip() == ""
 	actions = ["Add reference files...", "Add a reference folder...", "Manage reference files...", "Reload reference files"]
 	assert [a.text().replace("&", "") for a in window.menuReferences.actions()] == actions
 	assert [a.text().replace("&", "") for a in segment.menu.actions()] == actions
@@ -220,7 +220,7 @@ def test_a_reference_file_opened_for_editing_counts_as_the_open_copy_until_anoth
 	window.add_references([str(files["quests"]), str(files["items"])])
 	window.open_quests(str(files["quests"]))
 	segment = window.files_strip.segment("references")
-	assert "quests.json (open for editing: left out)" in segment.toolTip() and "items.json\n" not in segment.toolTip()
+	assert "quests.json (open in editor, excluded)" in segment.toolTip() and "items.json\n" not in segment.toolTip()
 	dialog = ReferencesDialog(window.references)
 	assert [dialog.table.item(r, 1).text() for r in range(2)] == ["Quests (open)", "Item templates"]
 	assert "open for editing" in dialog.table.item(0, 0).toolTip()
@@ -228,7 +228,7 @@ def test_a_reference_file_opened_for_editing_counts_as_the_open_copy_until_anoth
 	assert not window.gamedata.knows_quest(QUEST_ID)  # (deleted from the open file: the copy on disk doesn't keep it known)
 	assert QUEST_ID not in {r.id for r in window.rows(("quest", "ref_quest"))}
 	window.new_quests()  # (the file isn't open any more: it is a reference again)
-	assert window.gamedata.knows_quest(QUEST_ID) and "(open for editing" not in segment.toolTip()
+	assert window.gamedata.knows_quest(QUEST_ID) and "(open in editor" not in segment.toolTip()
 	assert QUEST_ID in {r.id for r in window.rows(("quest", "ref_quest")) if r.kind == "ref_quest"}
 	window.references.remove(window.references.files[:])
 
@@ -249,7 +249,7 @@ def test_the_find_windows_search_the_references_too(window, tmp_path, monkeypatc
 	window.pick("quest")
 	window.pick("item")
 	window.pick("part")
-	assert seen[0][1:] == (("quest", "ref_quest"), "Find a quest") and "ref_quest" in seen[0][0]
+	assert seen[0][1:] == (("quest", "ref_quest"), "Search quests") and "ref_quest" in seen[0][0]
 	assert seen[1][1] == ("item", "ref_item") and seen[2][1] == ("item", "ref_item", "my_composite", "composite")
 
 

@@ -10,7 +10,7 @@ ITEM, QUEST, TRADER, MAP, ACHIEVEMENT, CUSTOMIZATION, MINE, PRESET, CATEGORY = (
 REF_ITEM, REF_QUEST, REF_TRADER, REF_OFFER = "ref_item", "ref_quest", "ref_trader", "ref_offer"
 KIND_LABEL = {
 	ITEM: "Item", CATEGORY: "Item category", QUEST: "Quest", TRADER: "Trader", MAP: "Map", ACHIEVEMENT: "Achievement",
-	CUSTOMIZATION: "Clothing", MINE: "Your composite item", PRESET: "Vanilla composite item",
+	CUSTOMIZATION: "Clothing", MINE: "Custom item preset", PRESET: "Vanilla item preset",
 	REF_ITEM: "Item (reference)", REF_QUEST: "Quest (reference)", REF_TRADER: "Trader (reference)", REF_OFFER: "Trader offer (reference)",
 }
 
@@ -90,7 +90,7 @@ def build_rows(gamedata, quests=None, kinds=None, library=None, references=None)
 	if QUEST in want:
 		for quest_id, quest in (quests or {}).items():
 			if isinstance(quest, dict):
-				rows.append(Row(quest_id, quest.get("QuestName", ""), QUEST, "your quest"))
+				rows.append(Row(quest_id, quest.get("QuestName", ""), QUEST, "custom quest"))
 				seen.add(quest_id)
 		for quest_id, quest in gamedata.vanilla_quests.items():
 			if quest_id not in seen:

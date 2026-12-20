@@ -110,7 +110,7 @@ class ViewZone:
 @dataclass
 class Label:
 	"""A name drawn over the picture: its box on screen (pixels), text and colour, and the key of the zone it names
-	(None for an area or a building)."""
+	(None for an area)."""
 
 	rect: QRectF
 	text: str
@@ -247,7 +247,6 @@ class MapView(QOpenGLWidget):
 		self.cut = NO_CUT
 		self.zones = []  # [(ViewZone, style)]
 		self.areas = []  # [(name, maps.geometry.Box)]: the parts of the map, outlined when show_areas is on
-		self.outlines = []  # [(name, maps.geometry.Box)]: always outlined (the building found)
 		self.markers = []  # [((x, y, z), label)]
 		self.samples = []  # [((x, y, z), ok)]: where the checks looked for floor under the selected zone
 		self.selected_key = None
@@ -256,13 +255,13 @@ class MapView(QOpenGLWidget):
 		self.selected_editable = False
 		self.selected_handles = None  # the kinds of handle the selected one has (None: all of them)
 		self.placing = False
-		self.placing_text = "Click the floor where the new zone goes (Esc to stop)"
+		self.placing_text = "Click to place zone (Esc to stop)."
 		self.message = ""  # said in the middle when there is nothing to draw
 		self.gl_problem = ""  # why the view can't draw, if it can't
 		self.renderer = ""  # the OpenGL version and renderer in use
 		self._heights = (0.0, 10.0)
 		self._floor_buffer, self._wall_buffer = _Buffer(), _Buffer()
-		self._zone_faces, self._zone_edges, self._area_edges, self._outline_edges = _Buffer(), _Buffer(), _Buffer(), _Buffer()
+		self._zone_faces, self._zone_edges, self._area_edges = _Buffer(), _Buffer(), _Buffer()
 		self._selected_faces, self._selected_edges = _Buffer(), _Buffer()
 		self._section_lines = _Buffer()  # the walls' outline at the cut
 		self.loot = None  # the LootDots drawn, or None
@@ -321,12 +320,6 @@ class MapView(QOpenGLWidget):
 		"""areas: [(name, maps.geometry.Box)], outlined when show_areas is on."""
 		self.areas = list(areas)
 		self._area_edges.set(np.concatenate([box_edges(b) for _n, b in self.areas]) if self.areas else None)
-		self.update()
-
-	def set_outlines(self, outlines):
-		"""outlines: [(name, maps.geometry.Box)], always outlined (a building found)."""
-		self.outlines = list(outlines)
-		self._outline_edges.set(np.concatenate([box_edges(b) for _n, b in self.outlines]) if self.outlines else None)
 		self.update()
 
 	def set_loot(self, dots):
@@ -422,7 +415,7 @@ class MapView(QOpenGLWidget):
 		program.bindAttributeLocation("position", 0)
 		if not (ok and program.link()):
 			self.gl_problem = (
-				"The 3D view needs OpenGL 2.1 or later" + (f"; this computer gives {self.renderer}" if self.renderer else "")
+				"The 3D view needs OpenGL 2.1 or later" + (f"; this computer supports {self.renderer}" if self.renderer else "")
 				+ ". Settings > General > 'Draw the 3D map without the graphics card' may help."
 			)
 			return
@@ -435,7 +428,7 @@ class MapView(QOpenGLWidget):
 		if ok and points.link():
 			self._point_program = points
 		else:
-			log.warning(f"The loot can't be drawn: {points.log()}")
+			log.warning(f"Unable to draw loot: {points.log()}")
 		self.context().aboutToBeDestroyed.connect(self._release)
 
 	def _release(self):
@@ -447,7 +440,7 @@ class MapView(QOpenGLWidget):
 
 	def _buffers(self):
 		return (
-			self._floor_buffer, self._wall_buffer, self._zone_faces, self._zone_edges, self._area_edges, self._outline_edges,
+			self._floor_buffer, self._wall_buffer, self._zone_faces, self._zone_edges, self._area_edges,
 			self._selected_faces, self._selected_edges, self._section_lines, self._loot_points,
 		)
 
@@ -502,9 +495,6 @@ class MapView(QOpenGLWidget):
 		if self.show_areas and self._area_edges.count:
 			self._uniforms(cut=NO_CUT, shading=0, by_height=0, colour=(0.8, 0.8, 0.8, 0.5))
 			self._lines(f, self._area_edges, 0, self._area_edges.count)
-		if self._outline_edges.count:
-			self._uniforms(cut=NO_CUT, shading=0, by_height=0, colour=(1.0, 1.0, 1.0, 0.9))
-			self._lines(f, self._outline_edges, 0, self._outline_edges.count, width=2.0)
 		if self.show_zones and self.zones:
 			f.glDepthMask(False)
 			for i, (zone, style) in enumerate(self.zones):
@@ -712,10 +702,10 @@ class MapView(QOpenGLWidget):
 		return font
 
 	def labels(self):
-		"""The names drawn over the picture, as they are laid out now: [Label] of the areas (when shown), the buildings
-		outlined, then the zones nearest what the view looks at (up to MOST_LABELS; not the selected one, whose handles
-		are drawn). A label that would cover one before it is left out. Drawing and clicking both use this, so a click
-		on a zone's name selects that zone (see zone_at)."""
+		"""The names drawn over the picture, as they are laid out now: [Label] of the areas (when shown), then
+		the zones nearest what the view looks at (up to MOST_LABELS; not the selected one, whose handles are drawn). A
+		label that would cover one before it is left out. Drawing and clicking both use this, so a click on a zone's
+		name selects that zone (see zone_at)."""
 		w, h = self.width(), self.height()
 		metrics = QFontMetrics(self._label_font(), self)
 		found = []
@@ -731,8 +721,6 @@ class MapView(QOpenGLWidget):
 		if self.show_areas:
 			for name, box in self.areas:
 				add(box, name, AREA_COLOUR)
-		for name, box in self.outlines:
-			add(box, name, QColor(255, 255, 255))
 		if self.show_zones and self.show_labels:
 			target = np.asarray(self.camera.target)
 			shown = [

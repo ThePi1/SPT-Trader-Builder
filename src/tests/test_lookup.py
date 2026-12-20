@@ -21,7 +21,7 @@ def make_db(tmp_path):
 def test_rows_and_search(tmp_path):
 	rows = lookup.build_rows(make_db(tmp_path), quests={"e" * 24: {"QuestName": "My quest"}}, kinds=("item", "quest"))
 	assert [r.kind for r in rows] == ["quest", "quest", "item"]
-	assert rows[0].name == "My quest" and rows[0].detail == "your quest"
+	assert rows[0].name == "My quest" and rows[0].detail == "custom quest"
 	found = lookup.search(rows, "makarov pistol")
 	assert [r.id for r in found] == ["a" * 24]
 	assert lookup.search(rows, "zzz") == []

@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QApplication, QWidget
 
 from core import graphlayout, questgraph as G
 from ui.compiled.ui_quest_graph_tab import Ui_QuestGraphForm
-from ui.graph_view import GraphView, swatch, trader_colors
+from ui.graph_view import GraphView, card_sample, link_sample, swatch, trader_colors
 
 EVERYTHING, AROUND = "everything", "around"
 
@@ -30,8 +30,17 @@ class Sources:
 	game_name: object = lambda quest_id: ""  # quest id -> its name in the chosen language
 
 
+def _number(n):
+	return f"{n:,}".replace(",", " ")
+
+
 def _plural(n, word):
-	return f"{n:,} {word}{'' if n == 1 else 's'}".replace(",", " ")
+	return f"{_number(n)} {word}{'' if n == 1 else 's'}"
+
+
+def _first(names, limit):
+	"""The first few of these names, and how many more there are."""
+	return _esc(", ".join(names[:limit])) + (f" and {len(names) - limit} more" if len(names) > limit else "")
 
 
 class QuestGraphTab(QWidget, Ui_QuestGraphForm):
@@ -53,7 +62,7 @@ class QuestGraphTab(QWidget, Ui_QuestGraphForm):
 		self.view = GraphView()
 		self.viewLayout.addWidget(self.view)
 		self.modeBox.addItem("Everything", EVERYTHING)
-		self.modeBox.addItem("Around the selected quest", AROUND)
+		self.modeBox.addItem("Before/after selected quest", AROUND)
 		self.traderBox.addItem("All traders", "")
 		self._timer = QTimer(self)
 		self._timer.setSingleShot(True)
@@ -168,13 +177,13 @@ class QuestGraphTab(QWidget, Ui_QuestGraphForm):
 
 	def _summary(self):
 		sub_edges = sum(1 for e in self.graph.edges if e.source in self.shown and e.target in self.shown)
-		text = f"{_plural(len(self.shown), 'quest')} drawn of {_plural(len(self.graph.nodes), 'quest')}, {_plural(sub_edges, 'link')}."
+		text = f"Showing {_number(len(self.shown))} of {_plural(len(self.graph.nodes), 'quest')}, {_plural(sub_edges, 'link')}."
 		missing = [self.graph.nodes[i].label for i in self.graph.unknown() if i in self.shown]
 		if missing:
-			text += f" {_plural(len(missing), 'quest')} that a link names but no file has."
+			text += f" {_plural(len(missing), 'quest')} named in links only."
 		loops = self.graph.loops()
 		if loops:
-			text += " These quests need each other to start, so none of them can start: " + "; ".join(
+			text += " These quests form a loop and cannot start: " + "; ".join(
 				", ".join(self.graph.nodes[i].label for i in loop[:4]) for loop in loops[:3]) + "."
 		self.info.setText(text)
 
@@ -199,39 +208,39 @@ class QuestGraphTab(QWidget, Ui_QuestGraphForm):
 			self._show_legend()
 
 	def _show_legend(self):
-		dark = self.view.dark
-		keys = " &nbsp; ".join(
-			f'<span style="color: {swatch(hue, dark)[1].name()};">&#9632;</span> {name}'
+		dark, gap = self.view.dark, " &nbsp; "
+		traders = [
+			f'<span style="color: {swatch(hue, dark)[1].name()};">&#9632;</span> {_esc(name)}'
 			for trader, hue in self.hues.items() if (name := self.sources.trader_names.get(trader) or (not trader and "no trader"))
-		)
-		self.details.setText(
-			(f"{keys}<br>" if keys else "") +
-			"Thick border: your quest. Dashed: a reference file. Thin: the base game. Dotted: nobody has it. "
-			"Solid arrow: after completing. Dashed: after starting. Dotted: needed to finish. Red dotted: fails the other quest. "
-			"Click a quest to follow its chain; double-click one of yours to open it."
-		)
+		]
+		cards = ((G.OPEN, "your quest"), (G.REFERENCE, "reference file"), (G.GAME, "base game"), (G.UNKNOWN, "not found"))
+		links = [(kind, False, G.KIND_LABEL[kind]) for kind in G.ORDERING] + [(G.COMPLETED, True, "needed to finish"), (G.FAILS, False, "fails the other quest")]
+		rows = [traders, [f"{card_sample(source, dark)} {words}" for source, words in cards], [f"{link_sample(kind, finish, dark)} {words}" for kind, finish, words in links]]
+		self.details.setText("<br>".join([gap.join(row) for row in rows if row] + ["Click a quest to follow its chain; double-click one of yours to open it."]))
 
 	def _show_quest(self, node):
 		graph = self.graph
 		name = lambda i: graph.nodes[i].label
 		needs = [e for e in graph.needs(node.id) if e.kind != G.FAILS]
-		opens = [e for e in graph.opens(node.id) if e.kind != G.FAILS]
-		fails = {e.source if e.target == node.id else e.target for e in graph.edges if e.kind == G.FAILS and node.id in (e.source, e.target)}
+		unlocks = [e for e in graph.opens(node.id) if e.kind != G.FAILS]
+		failed_by = list(dict.fromkeys(name(e.source) for e in graph.needs(node.id, (G.FAILS,))))
+		fails = list(dict.fromkeys(name(e.target) for e in graph.opens(node.id, (G.FAILS,))))
 		trader = self.sources.trader_names.get(node.trader, "")
-		lines = [f"<b>{_esc(node.label)}</b> &middot; {_esc(trader) or 'no trader'}" + (f" &middot; level {node.level}" if node.level is not None else "")
-			+ f" &middot; {_esc(node.where)}"]
+		lines = [f"<b>{_esc(node.label)}</b> - {_esc(trader) or 'no trader'}" + (f" - level {node.level}" if node.level is not None else "") + f" - {_esc(node.where)}"]
 		if node.notes:
-			lines.append("Needs " + _esc("; ".join(node.notes)))
+			lines.append("Requires " + _esc("; ".join(node.notes)))
 		if needs:
-			lines.append("Comes after: " + _esc(", ".join(f"{name(e.source)} ({e.words()})" for e in needs[:6])) + (f" and {len(needs) - 6} more" if len(needs) > 6 else ""))
-		if opens:
-			lines.append(f"Opens {len(opens)}: " + _esc(", ".join(name(e.target) for e in opens[:6])) + (" ..." if len(opens) > 6 else ""))
+			lines.append("Unlocked by: " + _first([f"{name(e.source)} ({e.words()}{', needed to finish' if e.list == G.FINISH else ''})" for e in needs], 6))
+		if unlocks:
+			lines.append("Unlocks: " + _first([name(e.target) + (" (needed to finish)" if e.list == G.FINISH else "") for e in unlocks], 6))
+		if failed_by:
+			lines.append("Failed by: " + _first(failed_by, 4))
 		if fails:
-			lines.append("Fails with: " + _esc(", ".join(name(i) for i in sorted(fails)[:4])))
+			lines.append("Fails: " + _first(fails, 4))
 		if node.also_in:
 			lines.append("Also in: " + _esc(", ".join(node.also_in)))
 		if node.source == G.UNKNOWN:
-			lines.append("No file the program has holds this quest.")
+			lines.append("This quest does not exist in any known file.")
 		self.details.setText("<br>".join(lines))
 		self.openButton.setVisible(node.source == G.OPEN)
 
@@ -252,7 +261,7 @@ class QuestGraphTab(QWidget, Ui_QuestGraphForm):
 		"""Select the first quest that matches the search (and show everything if it is not drawn now)."""
 		found = self.matches(self.search.text())
 		if not found:
-			self.info.setText("No quest matches that.")
+			self.info.setText("No quest found.")
 			return None
 		target = found[0]
 		if target not in self.shown:
@@ -275,7 +284,7 @@ class QuestGraphTab(QWidget, Ui_QuestGraphForm):
 			self._busy = False
 		self._selected(target, render=False)
 		if len(found) > 1:
-			self.info.setText(f"{_plural(len(found), 'quest')} match; showing the first. Press Enter again after changing the words to narrow it.")
+			self.info.setText(f"Found {_plural(len(found), 'quest')}, showing the first.")
 		return target
 
 

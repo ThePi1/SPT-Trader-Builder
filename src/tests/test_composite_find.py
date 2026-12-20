@@ -37,7 +37,7 @@ def test_find_ids_lists_saved_and_vanilla_composite_items(tmp_path):
 	assert [(r.id, r.name, r.kind, r.detail) for r in rows] == [
 		(entry_id, "My gun", lookup.MINE, "1 part"), (PRESET_ID, "Vanilla gun", lookup.PRESET, "2 parts"),
 	]
-	assert lookup.KIND_LABEL[lookup.MINE] == "Your composite item"
+	assert lookup.KIND_LABEL[lookup.MINE] == "Custom item preset"
 	assert [r.id for r in lookup.search(rows, "my gun")] == [entry_id]
 	assert [r.id for r in lookup.search(rows, entry_id[:8])] == [entry_id]  # (by id too)
 	assert lookup.library_rows(None) == []
@@ -63,9 +63,9 @@ def test_the_find_ids_tab_and_the_picker_offer_them(tmp_path, monkeypatch):
 		win.lookup_tab.set_rows(win.rows())
 		view = win.lookup_tab.view
 		labels = [view.filter.itemText(i) for i in range(view.filter.count())]
-		assert "Your composite item" in labels and "Vanilla composite item" in labels  # (so the Find IDs list can be narrowed to them)
+		assert "Custom item preset" in labels and "Vanilla item preset" in labels  # (so the Find IDs list can be narrowed to them)
 		assert not view.filter.isHidden()
-		view.filter.setCurrentIndex(labels.index("Your composite item"))
+		view.filter.setCurrentIndex(labels.index("Custom item preset"))
 		assert [view.table.item(r, 3).text() for r in range(view.table.rowCount())] == [entry_id]
 	finally:
 		win.close()
@@ -111,7 +111,7 @@ def test_the_find_an_item_list_offers_composite_items_and_adds_them_whole(tmp_pa
 	dialog = PickerDialog(rows, (lookup.ITEM, lookup.MINE, lookup.PRESET), "Find an item", True)
 	view = dialog.view
 	assert not view.filter.isHidden()  # (a Type filter, since it lists several kinds)
-	assert [view.filter.itemText(i) for i in range(view.filter.count())] == ["Everything", "Item", "Your composite item", "Vanilla composite item"]
+	assert [view.filter.itemText(i) for i in range(view.filter.count())] == ["Everything", "Item", "Custom item preset", "Vanilla item preset"]
 	assert PickerDialog(rows, (lookup.ITEM,), "Find an item").view.filter.isHidden()  # (one kind: no filter)
 	asked = []
 	ctx = Context(data, Names(data), lambda ref, multi, parent: asked.append(ref) or ["c" * 24, entry_id, PRESET_ID], lib)

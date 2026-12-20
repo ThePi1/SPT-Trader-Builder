@@ -1,6 +1,6 @@
-"""The composite items tab: items made of parts that you save once and reuse in rewards and trader offers.
+"""The Item Presets tab: items made of parts that you save once and reuse in rewards and trader offers.
 
-Your saved items are listed first and can be edited. The base game's own composite items are in a
+Your saved items are listed first and can be edited. The base game's own presets are in a
 separate read-only list; copy one to make it yours.
 """
 

@@ -1,4 +1,4 @@
-"""The Schema Explorer: browse what a quest, task, reward ... is made of, and check any JSON file."""
+"""The Schema tab: browse what a quest, task, reward ... is made of, and check any JSON file."""
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFileDialog, QListWidgetItem, QTabWidget, QTableWidgetItem, QTreeWidgetItem, QWidget

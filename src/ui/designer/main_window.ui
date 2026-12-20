@@ -52,7 +52,7 @@
       </widget>
       <widget class="QWidget" name="page_composite">
        <attribute name="title">
-        <string>Composite items</string>
+        <string>Item Presets</string>
        </attribute>
       </widget>
       <widget class="QWidget" name="page_quest_graph">
@@ -65,17 +65,17 @@
         <string>Zones</string>
        </attribute>
        <attribute name="toolTip">
-        <string>Quest zones on a 3D view of the game's maps: look at the game's zones, and make and change your own</string>
+        <string>Manage zones and loot</string>
        </attribute>
       </widget>
       <widget class="QWidget" name="page_find_ids">
        <attribute name="title">
-        <string>Find IDs</string>
+        <string>ID Lookup</string>
        </attribute>
       </widget>
       <widget class="QWidget" name="page_explorer">
        <attribute name="title">
-        <string>Schema Explorer</string>
+        <string>Schema</string>
        </attribute>
       </widget>
      </widget>
@@ -304,32 +304,20 @@
    <property name="text">
     <string>&amp;Add reference files...</string>
    </property>
-   <property name="toolTip">
-    <string>Files that are only looked at (other mods' quests, items, traders), never edited or saved</string>
-   </property>
   </action>
   <action name="actionAddReferenceFolder">
    <property name="text">
     <string>Add a reference &amp;folder...</string>
-   </property>
-   <property name="toolTip">
-    <string>Every reference file in a folder and the folders inside it (another mod's db folder, say); the other files are left out</string>
    </property>
   </action>
   <action name="actionManageReferences">
    <property name="text">
     <string>&amp;Manage reference files...</string>
    </property>
-   <property name="toolTip">
-    <string>See, remove or reload the reference files</string>
-   </property>
   </action>
   <action name="actionReloadReferences">
    <property name="text">
     <string>&amp;Reload reference files</string>
-   </property>
-   <property name="toolTip">
-    <string>Read the reference files again</string>
    </property>
   </action>
   <action name="actionImportFiles">
@@ -383,16 +371,10 @@
    <property name="text">
     <string>Regenerate trader assort using known data...</string>
    </property>
-   <property name="toolTip">
-    <string>Save a new trader assort file made only from the offers the program knows: their items, prices and levels</string>
-   </property>
   </action>
   <action name="actionRegenerateLocks">
    <property name="text">
     <string>Regenerate quest assort using known data...</string>
-   </property>
-   <property name="toolTip">
-    <string>Save a new quest assort file with only the links to offers and quests the program knows</string>
    </property>
   </action>
   <action name="actionUpdates">

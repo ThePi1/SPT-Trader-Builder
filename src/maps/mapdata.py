@@ -385,7 +385,7 @@ def import_maps(game_dir, out_dir=None, locations=None, progress=None):
 	say = progress or (lambda text: None)
 	data_dir = Path(game_dir) / "EscapeFromTarkov_Data"
 	if not (data_dir / "globalgamemanagers").is_file():
-		raise FileNotFoundError(f"No EscapeFromTarkov_Data\\globalgamemanagers in {game_dir}: is this the game's folder?")
+		raise FileNotFoundError(f"Unable to find 'EscapeFromTarkov_Data\\globalgamemanagers' - is this the correct root game folder?")
 	from maps import walls as W  # (numpy)
 
 	version = game_version(game_dir)
@@ -562,10 +562,10 @@ class MapData:
 		key = location_key(location) or location
 		path = maps_dir(folder) / f"{key}.json"
 		if not path.is_file():
-			raise FileNotFoundError(f"The map {location} hasn't been imported (no {path}).")
+			raise FileNotFoundError(f"Map {location} hasn't been imported yet (no {path}).")
 		record = jsonio.read_json(path)
 		if record.get("format") != FORMAT:
-			raise ValueError(f"{path} was imported by another version of this program: import the maps again.")
+			raise ValueError(f"{path} was imported by another version of this program. Import the maps again.")
 		return cls(record, path)
 
 	@property
@@ -641,11 +641,11 @@ class MapData:
 		fraction) is told what is being done and how far along the whole is; it isn't called when nothing is left to do."""
 		steps = []  # [(what is done, its share of the time (as measured on Lighthouse and Interchange), doing it)]
 		if self._navmesh is None:
-			steps.append(("Reading the floor map", 0.2, lambda part: self.navmesh))
+			steps.append(("Reading floor map", 0.2, lambda part: self.navmesh))
 		if self._walls is None:
-			steps.append(("Reading the walls", 0.3, self.read_walls))
+			steps.append(("Reading walls", 0.3, self.read_walls))
 		if self._walls is None or (self._walls and not self._walls.is_prepared()):
-			steps.append(("Working out where players can stand", 0.5, lambda part: self.walls and self.walls.prepare(progress=part)))
+			steps.append(("Parsing navmesh", 0.5, lambda part: self.walls and self.walls.prepare(progress=part)))
 		say = progress or (lambda text, fraction: None)
 		total, done = sum(share for _t, share, _do in steps), 0.0
 		for text, share, do in steps:

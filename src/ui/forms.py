@@ -60,7 +60,7 @@ class Context:
 		return None
 
 	def pick_item_ids(self, multi=False, parent=None, ref="part"):
-		"""Item ids chosen in the Find an item window, which lists items and composite items. A composite item
+		"""Item ids chosen in the Search items window, which lists items and composite items. A composite item
 		gives the id of its main item (its root part's template), as the game's own files do: a list of ids can't
 		hold its parts, and the composite's own id is not an item id.
 		The window also lists item categories for ref "item_id" (the list takes the category's id as it is) and "item_list" (the game

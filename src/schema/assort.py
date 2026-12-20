@@ -428,11 +428,11 @@ def validate_composite(composite):
 	issues = []
 	parts = composite.get("items") if isinstance(composite, dict) else None
 	if not isinstance(parts, list) or not parts:
-		return [Issue(ERROR, ("items",), "A composite item needs at least one part.")]
+		return [Issue(ERROR, ("items",), "An item preset needs at least one part.")]
 	_parts_issues(parts, ("items",), issues, rooted=False)
 	roots = [p for p in parts if isinstance(p, dict) and (not p.get("parentId") or p.get("parentId") == ROOT)]
 	if len(roots) != 1:
-		issues.append(Issue(WARNING, ("items",), "A composite item should have exactly one main part."))
+		issues.append(Issue(WARNING, ("items",), "An item preset should have exactly one main part."))
 	for i, p in enumerate(parts):
 		for e in server.check_record(p, "Item", ("items", i)):
 			issues.append(e if isinstance(e, Issue) else Issue(ERROR, ("items", i), str(e)))

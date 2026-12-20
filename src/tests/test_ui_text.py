@@ -236,7 +236,7 @@ def test_reference_locale_entries_are_listed_greyed_out_and_cannot_be_edited(app
 	assert at("mine", 3) == "" and at("shared", 2) == "My version"
 	grey = at("ref1", 2, Qt.ItemDataRole.ForegroundRole)
 	assert isinstance(grey, QBrush) and at("mine", 2, Qt.ItemDataRole.ForegroundRole) is None
-	assert "can't be edited" in at("ref1", 2, Qt.ItemDataRole.ToolTipRole)
+	assert "(read-only)" in at("ref1", 2, Qt.ItemDataRole.ToolTipRole)
 	assert model.flags(model.index(rows["ref1"], 2)) & Qt.ItemFlag.ItemIsEditable == Qt.ItemFlag.NoItemFlags
 	assert model.flags(model.index(rows["mine"], 2)) & Qt.ItemFlag.ItemIsEditable
 	assert not model.setData(model.index(rows["ref1"], 2), "changed") and locale.data == {"mine": "My text", "shared": "My version"}

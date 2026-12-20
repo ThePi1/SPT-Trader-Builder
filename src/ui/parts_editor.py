@@ -1,7 +1,7 @@
 """Editing an item made of parts (a weapon with mods): a tree of the parts, and the details of the selected one.
 
 It edits the list of parts in place and says so with ``changed``. Used for reward items, trader
-offers and the composite item builder.
+offers and the Item Presets tab.
 """
 
 from PySide6.QtCore import Qt, Signal
@@ -40,7 +40,7 @@ class PartsEditor(QWidget):
 		)
 		self.add_button.clicked.connect(self.add_item)
 		self.root_button = QPushButton("New root item...")
-		self.root_button.setToolTip("Swap the root item for another root item. All compatible mods stay. Adding a composite item here will replace mods with its own.")
+		self.root_button.setToolTip("Swap the root item for another root item. All compatible mods stay. Adding an item preset here will replace mods with its own.")
 		self.root_button.clicked.connect(self.swap_root)
 		self.remove_button = QPushButton("Remove")
 		self.remove_button.clicked.connect(self.remove_selected)
@@ -49,7 +49,7 @@ class PartsEditor(QWidget):
 		more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
 		menu = QMenu(more)
 		if not offer:  # (a composite item has a main item of its own: a trader offer has one main item, which New root item... swaps for it)
-			menu.addAction("Add a composite item...", self.add_composite)
+			menu.addAction("Add an item preset...", self.add_composite)
 			menu.addSeparator()
 		menu.addAction("Save these as my item...", self.save_to_library)
 		more.setMenu(menu)
@@ -300,7 +300,7 @@ class PartsEditor(QWidget):
 		old = P.children(self.parts, root["_id"])
 		if old and QMessageBox.question(
 			self, "New root item",
-			f"The composite item replaces the root item, its {len(old)} part{'' if len(old) == 1 else 's'}, and any nested parts. Continue?",
+			f"The item preset replaces the root item, its {len(old)} part{'' if len(old) == 1 else 's'}, and any nested parts. Continue?",
 		) != QMessageBox.StandardButton.Yes:
 			return
 		for child in old:
@@ -342,8 +342,8 @@ class PartsEditor(QWidget):
 		presets = self.ctx.gamedata.item_presets if self.ctx.gamedata is not None else {}
 		if not (lib and lib.entries) and not presets:
 			QMessageBox.information(
-				self, "Composite items",
-				"There are no composite items yet. Save your own with More > Save these as my item, or set the SPT database folder in Settings for the game's.",
+				self, "Item presets",
+				"There are no item presets yet. Save your own with More > Save these as my item, or set the SPT database folder in Settings for the game's.",
 			)
 			return
 		for entry_id in self.ctx.pick("composite", False, self):

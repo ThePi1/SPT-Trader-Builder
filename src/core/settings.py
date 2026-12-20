@@ -72,9 +72,9 @@ SETTINGS = (
 	Setting("display", "problems_collapsed", "bool", True),  # (set by the Problems header, not in the dialog)
 	Setting("display", "software_3d", "bool", False),  # the Zones tab's 3D view without the graphics card (read at start)
 	Setting("lists", "locale_max_entries", "int", 5000),  # the Locale tab
-	Setting("lists", "lookup_max_rows", "int", 2000),  # Find IDs, and the pickers that search for an id
+	Setting("lists", "lookup_max_rows", "int", 2000),  # ID Lookup, and the pickers that search for an id
 	Setting("lists", "problems_max_shown", "int", 1000),  # the Problems list under the quests
-	Setting("lists", "explorer_max_problems", "int", 500),  # the results of Schema Explorer > Check a file
+	Setting("lists", "explorer_max_problems", "int", 500),  # the results of Schema > Check a file
 	Setting("updates", "version_file", "path", "data/version.txt"),
 	Setting("updates", "version_url", "url", "https://raw.githubusercontent.com/ThePi1/SPT-Trader-Builder/main/src/data/version.txt"),
 	Setting("updates", "project_url", "url", "https://github.com/ThePi1/SPT-Trader-Builder"),

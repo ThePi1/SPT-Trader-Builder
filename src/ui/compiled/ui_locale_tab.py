@@ -91,7 +91,7 @@ class Ui_LocaleForm(object):
     # setupUi
 
     def retranslateUi(self, LocaleForm):
-        self.search.setPlaceholderText(QCoreApplication.translate("LocaleForm", u"Search the text, keys or quest names", None))
+        self.search.setPlaceholderText(QCoreApplication.translate("LocaleForm", u"Search text / keys / quest names", None))
         self.note.setText("")
         self.addMissingButton.setText(QCoreApplication.translate("LocaleForm", u"Add all missing fields", None))
         self.addEntryButton.setText(QCoreApplication.translate("LocaleForm", u"Add an entry...", None))

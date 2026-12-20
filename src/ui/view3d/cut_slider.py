@@ -36,9 +36,7 @@ class CutSlider(QWidget):
 		self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
 		self.setAccessibleName("Hide above")
 		self.setToolTip(
-			"Hide everything above a height, to see inside buildings.\n"
-			"Drag it down: it stops at the storeys at the middle of the view (Shift: anywhere).\n"
-			"Wheel or arrow keys: a storey at a time. Double-click or Home: show everything."
+			"Hide everything above this height."
 		)
 
 	def sizeHint(self):

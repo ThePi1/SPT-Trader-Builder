@@ -102,7 +102,7 @@ class Ui_ReferencesForm(object):
 
     def retranslateUi(self, ReferencesForm):
         ReferencesForm.setWindowTitle(QCoreApplication.translate("ReferencesForm", u"Reference files", None))
-        self.hint.setText(QCoreApplication.translate("ReferencesForm", u"Reference files are only looked at: the quests, items, traders and trader offers in them are named and can be found in Find IDs and the Find windows. They are never edited, merged, saved or exported.", None))
+        self.hint.setText(QCoreApplication.translate("ReferencesForm", u"Reference files are only looked at: the quests, items, traders and trader offers in them are named and can be found in ID Lookup and the search windows. They are never edited, merged, saved or exported.", None))
         ___qtablewidgetitem = self.table.horizontalHeaderItem(0)
         ___qtablewidgetitem.setText(QCoreApplication.translate("ReferencesForm", u"File", None));
         ___qtablewidgetitem1 = self.table.horizontalHeaderItem(1)

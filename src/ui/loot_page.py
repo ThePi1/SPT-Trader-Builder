@@ -29,13 +29,10 @@ CONTAINERS, QUESTS = (1.0, 0.55, 0.1), (1.0, 0.25, 0.75)
 DOT = 10.0  # pixels: a dot's width
 BEST = 200  # the most spots listed for an item
 ROOM = (12.0, 5.0, 12.0)  # metres round a spot to bring into view
-HINT = (
-	"Click a dot to see what can spawn there. Circles are loose loot (blue: rarely there, yellow: often), squares are "
-	"containers, pink circles are quest items; faint ones are behind something. The slider beside the view opens buildings up."
-)
+HINT = "Select a dot to view what can spawn there.\nCircles - loose loot, Squares - containers, Pink circles - quest items."
 NO_LOOT = (
-	"The loot comes from your SPT install's files, and none were found for this map. Choose your SPT_Data/database folder "
-	"in Settings, or import the maps from your SPT game folder."
+	"No loot found (loot comes from the SPT database). Select your SPT_Data/database folder in Settings or import the maps "
+	"from your SPT game folder."
 )
 
 
@@ -90,12 +87,12 @@ class LootPage(QObject):
 		if database is None:
 			return None
 		was, t._loading = t._loading, True  # (the panel lets the window paint meanwhile: see ZonesTab._read_map)
-		t.loadingPanel.start(f"Reading the loot of {t.map_names.get(location, location)}")
+		t.loadingPanel.start(f"Reading loot for {t.map_names.get(location, location)}")
 		try:
 			self._loots[location] = L.load(t.index.map(location), database, t.loadingPanel.say)
 		except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError) as e:  # (files of another shape: an SPT version this doesn't know, a mod's)
 			log.exception("Couldn't read the loot")
-			t.statusLabel.setText(f"The loot of this map couldn't be read from {database}: {e}")
+			t.statusLabel.setText(f"Loot could not be read for this map ({database}, {e})")
 		finally:
 			t._loading = was
 			t.loadingPanel.finish()
@@ -140,7 +137,7 @@ class LootPage(QObject):
 		if loot is None:
 			self.spot = None
 			t.view.set_loot(None)
-			t.lootSummaryLabel.setText(NO_LOOT if t.lootBox.isChecked() and t.location is not None else "Tick Loot above the map to see it.")
+			t.lootSummaryLabel.setText(NO_LOOT if t.lootBox.isChecked() and t.location is not None else "(Enable loot above the map to view)")
 			t.lootSpotsList.setVisible(False)
 		else:
 			self._draw(loot)
@@ -187,27 +184,27 @@ class LootPage(QObject):
 		t.lootSpotsList.setVisible(bool(self.item) and len(spots) > 0)
 		if not self.item:
 			lines.append(
-				f"{loot.loose:,} loose loot spots, about {loot.used:,.0f} of them used in a raid; "
-				f"{int((loot.kind == L.CONTAINER).sum()):,} containers; {loot.placed:,} quest item spots."
+				f"Showing {loot.loose:,} loose loot spawns ({loot.used:,.0f} avg.), "
+				f"{int((loot.kind == L.CONTAINER).sum()):,} containers, {loot.placed:,} quest item spots."
 			)
 		elif not len(spots):
-			lines.append(f"{html.escape(t.item_name(self.item))} isn't in the loot shown on this map.")
+			lines.append(f"{html.escape(t.item_name(self.item))} not found in any loot spawn on this map.")
 		else:
 			most = loot.limit(self.item)
 			lines.append(
-				f"<b>{html.escape(t.item_name(self.item))}</b>: {len(spots):,} spot{'' if len(spots) == 1 else 's'} can have it, about "
-				f"{_count(loot.expected(self.item))} in a raid on this map{f' (SPT allows {most} at most)' if most is not None else ''}."
+				f"<b>{html.escape(t.item_name(self.item))}</b>: {len(spots):,} spawn{'' if len(spots) == 1 else 's'}, "
+				f"{_count(loot.expected(self.item))} average per raid{f' (SPT allows {most} at most)' if most is not None else ''}."
 			)
 			for spot in spots[np.argsort(-chances[spots], kind="stable")][:BEST].tolist():
 				area = self.area(loot, spot)
 				row = QTreeWidgetItem([self.title(loot, spot) + (f", {area}" if area else ""), L.percent(chances[spot])])
 				row.setData(0, Qt.ItemDataRole.UserRole, spot)
-				row.setToolTip(0, "At " + ", ".join(f"{v:.1f}" for v in loot.at[spot]))
+				row.setToolTip(0, ", ".join(f"{v:.1f}" for v in loot.at[spot]))
 				row.setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
 				t.lootSpotsList.addTopLevelItem(row)
 			_fit(t.lootSpotsList)
 		if not loot.has_places:
-			lines.append("The containers aren't shown: the maps were imported before the program knew where they are. <a href=\"import\">Reimport maps</a> to see them.")
+			lines.append("Containers are missing due to old map imports. <a href=\"import\">Reimport maps</a>.")
 		t.lootSummaryLabel.setText("<br>".join(lines))
 
 	def title(self, loot, spot):
@@ -233,7 +230,7 @@ class LootPage(QObject):
 			return f"{self.title(loot, spot)}: {self.tab.item_name(self.item)} in {L.percent(loot.chances(self.item)[spot])} of raids"
 		if loot.kind[spot] == L.PLACED:
 			return f"Quest item: {self.tab.item_name(loot.items(spot)[0][0])}"
-		return f"{self.title(loot, spot)}: there in {L.percent(loot.chance[spot])} of raids"
+		return f"{self.title(loot, spot)}: {L.percent(loot.chance[spot])} of raids"
 
 	# --- looking for an item ------------------------------------------------------------------------------------
 	def find(self, text):
@@ -250,8 +247,8 @@ class LootPage(QObject):
 			self.set_item(found[0])
 		else:
 			t.statusLabel.setText(
-				f"{len(found)} items on this map have '{text.strip()}' in their name: pick one from the list under the search box." if found
-				else f"No loot on this map is called '{text.strip()}'."
+				f"Showing {len(found)} items." if found
+				else f'No loot "{text.strip()}" found on this map.'
 			)
 
 	def set_item(self, tpl):
@@ -300,17 +297,17 @@ class LootPage(QObject):
 		area = self.area(loot, spot)
 		lines = [f"<b>{html.escape(title)}</b> at {', '.join(f'{v:.1f}' for v in loot.at[spot])}{f' ({html.escape(area)})' if area else ''}"]
 		if loot.alternatives(spot) > 1:
-			lines.append(f"One of {loot.alternatives(spot)} places this can be in, one of them each raid: here in {chance} of raids.")
+			lines.append(f"This item spawns at one of {loot.alternatives(spot)} locations ({chance} to spawn here)")
 		elif loot.chance[spot] >= 1.0:
-			lines.append("Always there." if kind != L.CONTAINER else f"Always there, with {loot.holds(spot):.1f} items on average.")
+			lines.append("100% chance to spawn" if kind != L.CONTAINER else f"100% chance to spawn ({loot.holds(spot):.1f} items on average)")
 		elif kind == L.CONTAINER:
-			lines.append(f"There in {chance} of raids, with {loot.holds(spot):.1f} items on average.")
+			lines.append(f"{chance} to spawn ({loot.holds(spot):.1f} items on average)")
 		else:
-			lines.append(f"Has something in {chance} of raids.")
+			lines.append(f"{chance} to spawn")
 		if len(places) > 1:
-			lines.append(f"The item lies at one of {len(places)} places (all ringed).")
+			lines.append(f"This item spawns at one of {len(places)} places (highlighted).")
 		if len(items) > 1:
-			lines.append(f"{len(items):,} different items can be here" + (":" if kind == L.CONTAINER else ", one at a time:"))
+			lines.append(f"{len(items):,} in spawn pool" + (":" if kind == L.CONTAINER else ""))
 		t.lootSpotLabel.setText("<br>".join(lines))
 		current = None
 		for tpl, there, raid in items:
@@ -347,7 +344,7 @@ class LootPage(QObject):
 		record["template"]["Rotation"] = S.vector(loot.turn(spot))
 		t._spawn_item = item
 		t._add_spawn(record, loot.location, "Copy loot spot")
-		t.statusLabel.setText(f"Added a spawn of {t.item_name(item)} where the game has {'a quest item' if loot.kind[spot] == L.PLACED else 'loose loot'}. The game's own stays too.")
+		t.statusLabel.setText(f"Added spawn of {t.item_name(item)} where game has {'a quest item' if loot.kind[spot] == L.PLACED else 'loose loot'}.")
 		return record
 
 

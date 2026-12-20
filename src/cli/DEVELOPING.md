@@ -68,7 +68,7 @@ The app uses the same pieces: `schema/validate.validate_quests(..., zones=)` add
 
 **Building.** `build_quest` starts from `schema.quest.make_quest` and `schema.registry.new_item` for every condition and reward, so new items look exactly like the app's. Each spec key is a schema field, converted by `convert()` by the field's kind (`schema/fields.py`). Keys the kind's base has but no field shows (`index`, `parentId`, ...) are set as given; anything else is a problem. Problems are collected (`_Problems`) and raised together as `SpecError`, each with a path like `finish[1].conditions[0].target`.
 
-**Names.** `Resolver` looks names up in the same rows as Find IDs (`core.lookup.build_rows`, so reference files count). A name must match exactly (any case, items also by short name). An id is kept as is. Several matches or none is an error listing candidates. Special cases:
+**Names.** `Resolver` looks names up in the same rows as ID Lookup (`core.lookup.build_rows`, so reference files count). A name must match exactly (any case, items also by short name). An id is kept as is. Several matches or none is an error listing candidates. Special cases:
 
 - A quest's `location` is a map's `_id` (`data/locations.json`); a `Location` condition's `target` is a map key (`bigmap`). The game compares the raid's map key with `Location` targets exactly (`EFT.Quests.ConditionLocationProgressChecker`), so a map `_id` there never matches. The app's Location field and `schema/validate._check_map_keys` follow this too.
 - `Quest` targets can name another quest of the same spec file (`Resolver(batch=...)`).

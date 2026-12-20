@@ -8,7 +8,7 @@
      <item>
       <widget class="QLineEdit" name="search">
        <property name="placeholderText">
-        <string>Search the text, keys or quest names</string>
+        <string>Search text / keys / quest names</string>
        </property>
        <property name="clearButtonEnabled">
         <bool>true</bool>
