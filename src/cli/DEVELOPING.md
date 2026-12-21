@@ -33,6 +33,7 @@ so both report the same problems: those modules are shared, not part of either s
 | `cli/usage.py` | `usage`: the values the base game's quests give a field, with worked-out fields (`PSEUDO`: a counter's `steps`, a reward's `money`). |
 | `cli/servercheck.py` | `check --server`: finds `SPT_Runtime`, runs `cli/server_check --json`, turns its report into problems. |
 | `cli/package.py` | `package`: the project's files in WTT-CommonLib's folder layout. |
+| `cli/main.py` (`cmd_composites_*`) | `composites`: the app's saved composite items (`core.library.Library`, `data/my_items.json`), changed in memory and saved only with `--write` (`Library.add` and `remove` would save at once). |
 | `cli/offers.py` | `offers`: the assort's offers described, found by id or item, changed; which of them `package` writes (`package`). New offers are built by `cli/spec.build_offer`, as an AssortmentUnlock's are. |
 | `cli/loot.py` | `loot`: a map's loot (`Workspace.loot`) as the Loot page gives it: a summary, an item's spots by chance, what a spot holds, the area a spot is in. |
 | `cli/questdata.py` | WTT-CommonLib's `QuestSideData.json` and `QuestTimeData.json` (a spec's `onlyFor` and `dates`: `parse`, `describe`, `apply`, `forget`, the checks in `problems`) and quest images (`image_problems`, `package`). |
@@ -279,6 +280,7 @@ What the server does with a loaded quest (4.1 source): `QuestHelper.GetClientQue
 - `tests/test_view3d_math.py`: triangles and picking, the camera (east right, north up from above; the ray under a pixel), the handles.
 - `tests/test_view3d_view.py`: clicks and drags in the view (no OpenGL needed; a spawn's dot from far away), and real drawings in a separate process with Qt's software OpenGL (skipped where there is none): the floor and zones, and walls cut through drawn solid.
 - `tests/test_cut_slider.py`: the height slider's stops above each storey, dragging (snapping, Shift), the keys and wheel, the heights its track spans.
+- `tests/test_cli_composites.py`: `composites make` (from an item with mods, a copy, raw parts), list, show, remove, and an offer using a saved one.
 - `tests/test_cli_questdata.py`: `onlyFor` and `dates` written, shown, updated, removed and built again unchanged; their checks; `package` writing them and copying images; `project init` naming them.
 - `tests/test_cli_offers.py`: the `offers` commands, removing an offer's quest locks, and which offers `package` writes.
 - `tests/test_cli_loot.py`: the `loot` commands on a made-up SPT install, with Settings > Loot's multipliers.
@@ -295,5 +297,5 @@ What the server does with a loaded quest (4.1 source): `QuestHelper.GetClientQue
 - The game client reading a quest isn't checked beyond matching the base game's shapes, and WTT-CommonLib's quest loader isn't checked.
 - Offers: `offers` doesn't change an offer's item or parts (remove it and add another), and `package` can't tell a base-game trader's offers from new ones without an SPT install's game data.
 - Quest images: the command line doesn't make or check the picture itself, only that a file of the quest's image name is there.
-- Composite items: specs can use the app's saved ones and the vanilla presets, but there is no command to make one.
+- Composite items: `composites make` checks parts as the app does (`schema.assort.validate_composite`), not that a part fits its slot.
 - Loot: the odds are for an unmodded server outside the seasonal events; items too big for what is left of a container are a little rarer than said; stationary weapons aren't shown.

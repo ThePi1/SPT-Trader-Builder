@@ -88,14 +88,13 @@ For the other project's agent, add to its `CLAUDE.md` or `AGENTS.md`:
 | `check` | Every problem in the project's quests, text, assort, quest locks, quest side and date files, zone files and item spawn file (`--server`: with SPT's own code). |
 | `project init`, `show` | Project files for a WTT-CommonLib mod; what a project uses. |
 | `package` | The quests, text, quest locks, zones, item spawns and a base-game trader's new offers in WTT-CommonLib's folders. |
+| `composites list`, `show`, `make`, `remove` | The app's saved composite items (its Composite items tab's file), which specs and offers use by name. |
 | `offers list`, `add`, `change`, `remove` | The offers of the project's trader assort on their own: item, price or barter, level, stack, buy limit. |
 | `maps import`, `list`, `verify` | Read the game's maps; what is imported; check them against the game's own quests and achievements. |
 | `zones list`, `at`, `find`, `building`, `areas`, `objects`, `render` | Look at the maps: zones (`list --map --kind --source --near`), what is at a spot, places by name, buildings, pictures. |
 | `zones make`, `check`, `edit` | Make a custom zone, check zone files, or open the 3D window. |
 | `spawns list`, `check`, `make`, `change`, `remove` | The project's item spawns: put an item on a map, checked as the Zones tab checks it. |
 | `loot map`, `item`, `spot` | The base game's loot (read only): a map's, where an item spawns with its real chance, what a spot or container holds. |
-
-What has no command yet: composite items (saved ones can be used, not made).
 
 ## Workflow for a new quest
 
@@ -308,3 +307,18 @@ the project edits in place), so `package` leaves it alone. For a base-game trade
 offers the trader doesn't sell already to `db/CustomAssortSchemes/<assort file name>.json` as `{trader id: assort}`,
 which WTT-CommonLib merges into the trader when the mod calls `CustomAssortSchemeService.CreateCustomAssortSchemes`.
 Offers whose id the base game's assort has (when the game data read is an SPT install's) are left out.
+
+## Composite items
+
+A composite item is an item with its parts (a weapon with its mods). The app keeps the ones you save in
+`data/my_items.json` (its Composite items tab, shared by every project); the base game's are its presets. A spec's
+`"composite"` (item rewards, assort unlocks) and `offers add --composite` take either by name.
+
+- `composites list` (part of a name), `composites show <id or name>` (its parts, with names).
+- `composites make --name "My M4" --from "<a preset or saved one>"` copies one; `--parts parts.json` reads raw parts
+  (`[{_id, _tpl, parentId, slotId, upd}]`); `--item <main item> --mod mod_magazine=<item>` (repeatable) puts parts in
+  the main item's slots. Ids are always new. Read its `problems` (the app's checks), then `--write`.
+- `composites remove <id or name> --write`. Base-game presets can't be changed, only copied.
+
+Slot names (`mod_magazine`, `mod_stock`, ...) are the item template's `_props.Slots[].name`; copying a preset and
+changing it with `--parts` is the easy way to a working weapon.

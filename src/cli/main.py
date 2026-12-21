@@ -1,4 +1,5 @@
-"""The command line: make and check quests, look things up, import the maps and make quest zones, without the window.
+"""The command line: make and check quests, quest zones, item spawns, trader offers and composite items, look things
+up, import the maps and read the base game's loot, without the window.
 
 Run from the src folder: ``python -m cli <command> ...`` (``python -m cli --help`` lists the commands). Every command
 prints JSON. A command that fails prints {"error": ...} and exits with 1. Commands that change files only write
@@ -1368,6 +1369,114 @@ def cmd_offers_remove(args):
 	return _offer_result(ws, result, args)
 
 
+# --- composite items ------------------------------------------------------------------------------------
+
+def _composite_entry(ws, text):
+	"""The id of a saved composite item, by id or name (exactly, any case)."""
+	entries = ws.library.entries
+	if text in entries:
+		return text
+	named = [i for i, e in entries.items() if str(e.get("name", "")).lower() == text.lower()]
+	if len(named) == 1:
+		return named[0]
+	if named:
+		raise CommandError(f"{len(named)} saved composite items are called '{text}': {', '.join(named)}. Use the id.")
+	raise CommandError(f"No saved composite item '{text}' (`composites list` lists them; vanilla ones can't be changed, only copied with `composites make --from`).")
+
+
+def _composite_row(ws, entry_id, parts_too=False):
+	from core import parts as PT
+
+	entry = ws.library.entries[entry_id]
+	parts = entry.get("items") or []
+	names = SP.facts(ws).name
+	main = next(iter(PT.roots([p for p in parts if isinstance(p, dict)])), None) if parts else None
+	row = {"id": entry_id, "name": entry.get("name", ""), "parts": len(parts), "main": names(main.get("_tpl", "")) if main else ""}
+	issues = A.validate_composite(entry)
+	if issues:
+		row["problems"] = [{"level": i.level, "path": list(i.path), "message": i.message} for i in issues]
+	if parts_too:
+		row["items"] = [dict(p, name=names(p.get("_tpl", ""))) if isinstance(p, dict) else p for p in parts]
+	return row
+
+
+def cmd_composites_list(args):
+	ws = _workspace(args)
+	rows = [_composite_row(ws, i) for i, _name in ws.library.names()]
+	if args.text:
+		rows = [r for r in rows if args.text.lower() in r["name"].lower() or args.text.lower() in r["main"].lower()]
+	out({"file": str(ws.library.path), "composites": rows})
+
+
+def cmd_composites_show(args):
+	ws = _workspace(args)
+	out(_composite_row(ws, _composite_entry(ws, args.composite), parts_too=True))
+
+
+def cmd_composites_make(args):
+	from cli.spec import Resolver
+	from core.ids import new_id
+
+	ws = _workspace(args)
+	resolver = Resolver(ws)
+	given = [bool(args.source), bool(args.parts), bool(args.item)]
+	if sum(given) != 1:
+		raise CommandError("Give what it is made of: --from <a vanilla or saved composite item>, --parts <a JSON file of parts>, or --item <the main item> (with --mod).")
+	if args.mod and not args.item:
+		raise CommandError("--mod attaches parts to --item's main part.")
+	try:
+		if args.source:
+			parts = resolver.composite(args.source)
+		elif args.parts:
+			data = _read_spec(args.parts)
+			parts = data.get("items") if isinstance(data, dict) else data
+			if not isinstance(parts, list) or not all(isinstance(p, dict) for p in parts):
+				raise CommandError("--parts is a JSON list of item parts ({_id, _tpl, parentId, slotId, upd}), or a saved entry {name, items}.")
+			from schema.copying import with_new_ids
+
+			parts = with_new_ids(parts)
+		else:
+			main = {"_id": new_id(), "_tpl": resolver.item(args.item)}
+			parts = [main]
+			for text in args.mod or []:
+				slot, eq, item = text.partition("=")
+				if not eq or not slot or not item:
+					raise CommandError(f"--mod takes <slot>=<item> (mod_magazine=<name or id>), not '{text}'")
+				parts.append({"_id": new_id(), "_tpl": resolver.item(item), "parentId": main["_id"], "slotId": slot})
+	except ValueError as e:
+		raise CommandError(str(e)) from e
+	if any(e.get("name", "").lower() == args.name.lower() for e in ws.library.entries.values()) and not args.force:
+		raise CommandError(f"A saved composite item is called '{args.name}' already: give another --name (or --force).")
+	entry_id = new_id()
+	ws.library.entries[entry_id] = A.new_composite(args.name, parts)
+	row = _composite_row(ws, entry_id, parts_too=True)
+	errors = [p for p in row.get("problems", []) if p["level"] == ERROR]
+	if args.write:
+		if errors and not args.force:
+			raise CommandError("The composite item has errors, so it wasn't saved (add --force to save it anyway): " + "; ".join(p["message"] for p in errors))
+		ws.library.save()
+		row["written"] = str(ws.library.path)
+	else:
+		row["note"] = "Nothing was written: run it again with --write to save it with the app's composite items."
+	out(row)
+	return 0
+
+
+def cmd_composites_remove(args):
+	ws = _workspace(args)
+	entry_id = _composite_entry(ws, args.composite)
+	row = _composite_row(ws, entry_id)
+	ws.library.entries.pop(entry_id)
+	result = {"removed": row}
+	if args.write:
+		ws.library.save()
+		result["written"] = str(ws.library.path)
+	else:
+		result["note"] = "Nothing was written: run it again with --write to remove it from the app's composite items."
+	out(result)
+	return 0
+
+
 # --- the parser -----------------------------------------------------------------------------------------
 
 class _Parser(argparse.ArgumentParser):
@@ -1379,7 +1488,7 @@ class _Parser(argparse.ArgumentParser):
 
 
 def parser():
-	p = _Parser(prog="python -m cli", description="Make and check SPT quests and quest zones. Prints JSON.")
+	p = _Parser(prog="python -m cli", description="Make and check SPT quests, quest zones, item spawns, trader offers and composite items; read the maps and the base game's loot. Prints JSON.")
 	p.add_argument("--project", help=f"the project file (JSON) naming the files to work on; default: ${PROJECT_ENV}")
 	p.add_argument("--maps", help="the folder of imported maps (default: data/maps)")
 	sub = p.add_subparsers(dest="command", required=True)
@@ -1643,6 +1752,26 @@ def parser():
 	c.add_argument("--write", action="store_true")
 	c.set_defaults(run=cmd_offers_remove)
 
+	co = sub.add_parser("composites", help="list, show, make and remove the app's saved composite items (its Composite items tab)").add_subparsers(dest="action", required=True)
+	c = co.add_parser("list", help="the saved composite items: name, main item, parts, problems")
+	c.add_argument("text", nargs="?", help="only those whose name or main item has this in it")
+	c.set_defaults(run=cmd_composites_list)
+	c = co.add_parser("show", help="a saved composite item with its parts")
+	c.add_argument("composite", help="its id or name")
+	c.set_defaults(run=cmd_composites_show)
+	c = co.add_parser("make", help="save a new composite item: a copy of another, parts from a file, or an item with mods")
+	c.add_argument("--name", required=True)
+	c.add_argument("--from", dest="source", help="copy a vanilla composite item (preset) or a saved one, by name or id")
+	c.add_argument("--parts", help="a JSON file of parts (- reads stdin): [{_id, _tpl, parentId, slotId, upd}], or {name, items}")
+	c.add_argument("--item", help="the main item's name or id")
+	c.add_argument("--mod", action="append", help="with --item: a part in a slot of the main item, <slot>=<item> (repeatable)")
+	c.add_argument("--write", action="store_true")
+	c.add_argument("--force", action="store_true", help="save it even with errors, or a name taken already")
+	c.set_defaults(run=cmd_composites_make)
+	c = co.add_parser("remove", help="remove a saved composite item")
+	c.add_argument("composite", help="its id or name")
+	c.add_argument("--write", action="store_true")
+	c.set_defaults(run=cmd_composites_remove)
 	return p
 
 
