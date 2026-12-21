@@ -5,9 +5,14 @@ unless told otherwise), a data/ folder next to it (settings.ini with every setti
 data) and LICENSE (the MIT License and the notice for the SPT files; it must go with the program). Your own files in
 data/ stay out: your settings (the shipped settings.ini has only the comments of yours), saved items, reference list
 and imported maps. Run tools/bundle_database.py first to include the game data.
+
+The .exe gets a version resource (the name, version and maker under Properties > Details) from data/version.txt and
+LICENSE's copyright line. Build with a PyInstaller whose bootloader you compiled yourself: see "Version, build and
+release" in DEVELOPING.md.
 """
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -17,8 +22,10 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))  # (run as python tools/build.py: the program's own modules are in ROOT)
 from core.settings import default_ini_text  # noqa: E402
 NAME = "SPTTraderBuilder"
+PRODUCT = "SPT Trader Builder"
 CONTENTS_DIR = "lib"  # the folder for everything but the .exe and our own data/ (PyInstaller's default is _internal)
 LICENSE_FILE = ROOT.parent / "LICENSE"  # in the root of the repository
+VERSION_FILE = ROOT / "data" / "version.txt"
 
 
 def add_license(out):
@@ -26,14 +33,74 @@ def add_license(out):
 	shutil.copyfile(LICENSE_FILE, Path(out) / LICENSE_FILE.name)
 
 
+def version_numbers(text):
+	"""The four numbers Windows keeps for a version, from data/version.txt's text: "2.0.2-tbt" is (2, 0, 2, 0)."""
+	numbers = [int(n) for n in re.findall(r"\d+", text.strip().split("-")[0])][:4]
+	if not numbers:
+		raise ValueError(f"No version number in {text!r}")
+	return tuple(numbers + [0] * (4 - len(numbers)))
+
+
+def copyright_line(license_text):
+	"""The MIT License's "Copyright (c) <year> <holder>" line."""
+	match = re.search(r"^Copyright \(c\) .+$", license_text, re.MULTILINE)
+	if not match:
+		raise ValueError("LICENSE has no copyright line")
+	return match.group(0).strip()
+
+
+def version_info_text(version_text, license_text):
+	"""The .exe's version resource, in the form PyInstaller's --version-file reads."""
+	numbers = version_numbers(version_text)
+	version = ".".join(str(n) for n in numbers[:3])
+	holder = copyright_line(license_text).split(" ", 3)[3]  # (after "Copyright (c) <year>")
+	strings = [
+		("CompanyName", holder),
+		("FileDescription", PRODUCT),
+		("FileVersion", version),
+		("InternalName", NAME),
+		("LegalCopyright", copyright_line(license_text) + ". MIT License."),
+		("OriginalFilename", f"{NAME}.exe"),
+		("ProductName", PRODUCT),
+		("ProductVersion", version),
+	]
+	table = ",\n".join(f"          StringStruct({key!r}, {value!r})" for key, value in strings)
+	return (
+		"VSVersionInfo(\n"
+		f"  ffi=FixedFileInfo(filevers={numbers}, prodvers={numbers}, mask=0x3f, flags=0x0, OS=0x40004,"
+		" fileType=0x1, subtype=0x0, date=(0, 0)),\n"
+		"  kids=[\n"
+		"    StringFileInfo([\n"
+		"      StringTable('040904B0', [\n"
+		f"{table},\n"
+		"      ])\n"
+		"    ]),\n"
+		"    VarFileInfo([VarStruct('Translation', [1033, 1200])]),\n"
+		"  ]\n"
+		")\n"
+	)
+
+
+def write_version_info(folder):
+	"""Write the version resource for PyInstaller into folder, and return its path."""
+	folder = Path(folder)
+	folder.mkdir(parents=True, exist_ok=True)
+	path = folder / "version_info.txt"
+	text = version_info_text(VERSION_FILE.read_text(encoding="utf-8"), LICENSE_FILE.read_text(encoding="utf-8"))
+	path.write_text(text, encoding="utf-8")
+	return path
+
+
 def main():
 	if not LICENSE_FILE.is_file():
 		sys.exit(f"{LICENSE_FILE} is missing: the build has to include it.")
+	version_info = write_version_info(ROOT / "build")
 	subprocess.check_call([
 		sys.executable, "-m", "PyInstaller", "--noconfirm", "--windowed", "--name", NAME,
 		"--contents-directory", CONTENTS_DIR,
 		"--paths", str(ROOT), "--distpath", str(ROOT / "dist"), "--workpath", str(ROOT / "build"),
 		"--specpath", str(ROOT / "build"), "--icon", str(ROOT / "data" / "icon.ico"),
+		"--version-file", str(version_info),
 		# the schema's two JSON files are read next to the schema code
 		"--add-data", f"{ROOT / 'schema' / 'server_models.json'}{os.pathsep}schema",
 		"--add-data", f"{ROOT / 'schema' / 'vanilla_profile.json'}{os.pathsep}schema",
