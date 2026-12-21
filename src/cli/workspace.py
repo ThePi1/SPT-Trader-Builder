@@ -13,6 +13,12 @@ A project file is JSON. Paths are relative to the project file's folder:
         "spawns": "db/CustomLootspawns/CustomSpawnpointsForced/spawns.json",
                                                  the item spawn file (WTT CustomLootspawns) the `spawns` commands
                                                  and `zones edit` change (optional)
+        "questside": "db/CustomQuests/QuestSideData.json",
+                                                 WTT's faction-only quest lists (optional; made when written)
+        "questtime": "db/CustomQuests/QuestTimeData.json",
+                                                 WTT's quest date windows (optional; made when written)
+        "images": "db/CustomQuests/<trader>/Images",
+                                                 the quests' image files, a folder or a list (optional)
         "game": "<game folder>",                 the game's folder, for importing maps (optional)
         "spt": "<game folder>/SPT_Runtime",      the SPT server's folder, for `check --server` (optional; default:
                                                  the game folder's SPT_Runtime)
@@ -41,7 +47,7 @@ from core.settings import Settings
 from maps.zones import ZoneIndex
 from schema import assort as assort_schema
 
-KEYS = ("quests", "locale", "assort", "questassort", "trader", "zones", "zone_files", "spawns", "game", "spt", "database", "language", "references")
+KEYS = ("quests", "locale", "assort", "questassort", "trader", "zones", "zone_files", "spawns", "questside", "questtime", "images", "game", "spt", "database", "language", "references")
 BUNDLED = "the copy bundled with the program (SPT 4.1.6)"
 OPEN_OWNER = "project"  # the name the project's own files are left out of the references under (core.references.References.set_open)
 
@@ -83,6 +89,8 @@ class Workspace:
 		self.assort = self._open("assort", assort_schema.empty_assort()) if self.config.get("assort") else None
 		self.questassort = self._open("questassort", assort_schema.empty_questassort()) if self.config.get("questassort") else None
 		self.spawns = self._open("spawns", {}) if self.config.get("spawns") else None
+		self.questside = self._open("questside", {"usecOnlyQuests": [], "bearOnlyQuests": []}) if self.config.get("questside") else None
+		self.questtime = self._open("questtime", {}) if self.config.get("questtime") else None
 		self.references.set_open(OPEN_OWNER, [doc.path for _key, doc in self.documents()])  # (the project's own files count as they are being changed, not as references)
 		self._zones = None
 		self._loot = {}
@@ -136,7 +144,8 @@ class Workspace:
 			raise ProjectError(f"Can't read {path}: {e}") from e
 
 	def documents(self):
-		docs = (("quests", self.quests), ("locale", self.locale), ("assort", self.assort), ("questassort", self.questassort), ("spawns", self.spawns))
+		docs = (("quests", self.quests), ("locale", self.locale), ("assort", self.assort), ("questassort", self.questassort), ("spawns", self.spawns),
+			("questside", self.questside), ("questtime", self.questtime))
 		return [(key, doc) for key, doc in docs if doc is not None]
 
 	def save(self):

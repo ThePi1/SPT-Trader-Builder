@@ -26,6 +26,9 @@ relative to it:
 	"zones": "db/CustomQuestZones/new_zones.json",
 	"zone_files": ["db/CustomQuestZones"],
 	"spawns": "db/CustomLootspawns/CustomSpawnpointsForced/spawns.json",
+	"questside": "db/CustomQuests/QuestSideData.json",
+	"questtime": "db/CustomQuests/QuestTimeData.json",
+	"images": "db/CustomQuests/x/Images",
 	"references": ["db/CustomItems", "db/CustomQuests/y/Quests/quests.json"],
 	"language": "en",
 	"game": "<game folder>"
@@ -37,6 +40,8 @@ assort unlocks and the `offers` commands (`assort` is the trader's own assort.js
 offers for a base-game trader). `zones` is the file `zones make --write` adds to; `zone_files` (files or folders) are read for checks.
 `spawns` is the item spawn file (WTT-CommonLib's CustomLootspawns) the `spawns` commands and `zones edit` change; its
 folder says how its spawns come (`CustomSpawnpointsForced`: every raid; `CustomSpawnpoints`: as loose loot).
+`questside` and `questtime` are WTT-CommonLib's faction-only and date files, which a spec's `onlyFor` and `dates` change;
+`images` is the folder (or a list of them) with the quests' image files, which `package` copies.
 `references` are files and folders whose ids are looked up too, so their names work in specs and `find`: other
 traders' quests and text, item templates, WTT `CustomItems` files, trader `base.json` files, assorts, zone files.
 `game` is the game's folder: `maps import` reads it, names are looked up in its SPT database
@@ -53,8 +58,8 @@ The tool stays in this repository; another project only needs project files poin
 
 1. **Write the project files**: `python -m cli project init --mod <the mod's folder> --out <folder> --game <game folder>`
    finds the traders of a WTT-CommonLib mod (`db/CustomQuests/<trader id>/`), and for each one its quests, text and
-   quest locks, the mod's zone folder, its trader file and assort (a `*base.json` with the trader's id, and the
-   `*assort.json` beside it), and makes the other traders' quests, the mod's custom items and trader files references.
+   quest locks, the mod's zone folder, item spawn file, quest side and date files and the trader's quest images, its
+   trader file and assort (a `*base.json` with the trader's id, and the `*assort.json` beside it), and makes the other traders' quests, the mod's custom items and trader files references.
    Read the plan, then add `--write`. Put the project files in the mod (`--out <mod>/questtools`, say) to keep paths
    relative to it; elsewhere they are absolute. `--trader <id>` starts a project for a trader with no quests yet.
 2. **Check what it sees**: `TB_PROJECT=<project file> python -m cli project show`, then `quest list` and `check`. Done
@@ -80,7 +85,7 @@ For the other project's agent, add to its `CLAUDE.md` or `AGENTS.md`:
 | `find` | Items, categories, traders, quests, maps, achievements, customization and composite items by name or id (`--kind`). |
 | `kinds`, `usage` | The condition and reward kinds and their fields; how the base game's quests fill a field. |
 | `quest list`, `show`, `add`, `update`, `remove` | The project's quests. `show` also reads base-game and reference quests; `remove --text` drops the quest's text too. |
-| `check` | Every problem in the project's quests, text, assort, quest locks, zone files and item spawn file (`--server`: with SPT's own code). |
+| `check` | Every problem in the project's quests, text, assort, quest locks, quest side and date files, zone files and item spawn file (`--server`: with SPT's own code). |
 | `project init`, `show` | Project files for a WTT-CommonLib mod; what a project uses. |
 | `package` | The quests, text, quest locks, zones, item spawns and a base-game trader's new offers in WTT-CommonLib's folders. |
 | `offers list`, `add`, `change`, `remove` | The offers of the project's trader assort on their own: item, price or barter, level, stack, buy limit. |
@@ -90,8 +95,7 @@ For the other project's agent, add to its `CLAUDE.md` or `AGENTS.md`:
 | `spawns list`, `check`, `make`, `change`, `remove` | The project's item spawns: put an item on a map, checked as the Zones tab checks it. |
 | `loot map`, `item`, `spot` | The base game's loot (read only): a map's, where an item spawns with its real chance, what a spot or container holds. |
 
-What has no command yet: composite items (saved ones can be used, not made), and WTT-CommonLib's `QuestSideData.json`
-and `QuestTimeData.json`.
+What has no command yet: composite items (saved ones can be used, not made).
 
 ## Workflow for a new quest
 
@@ -112,9 +116,10 @@ and `QuestTimeData.json`.
    back into exactly the same quest (all 558 base-game quests do), so only the edit changes. Use `--out` rather than a
    shell redirect, which can write the file in an encoding `quest update` can't read.
 7. **Hand it over**: `package --out <mod folder> --write` writes the quests, their text, quest locks, the custom
-   zones they use, the item spawn file and a base-game trader's new offers in the folders WTT-CommonLib reads
-   (`db/CustomQuests/<trader id>/...`, `db/CustomQuestZones`, `db/CustomLootspawns/<CustomSpawnpointsForced or
-   CustomSpawnpoints>`, `db/CustomAssortSchemes`). It refuses while `check` has errors.
+   zones they use, their images, the side and date files, the item spawn file and a base-game trader's new offers in
+   the folders WTT-CommonLib reads (`db/CustomQuests/<trader id>/...`, `db/CustomQuests/QuestSideData.json` and
+   `QuestTimeData.json`, `db/CustomQuestZones`, `db/CustomLootspawns/<CustomSpawnpointsForced or CustomSpawnpoints>`,
+   `db/CustomAssortSchemes`). It refuses while `check` has errors.
 
 ## Quest specs
 
@@ -155,8 +160,16 @@ holds one spec, a list of them, or `{"quests": [...]}`; quests in one file can n
   `text` (the locale: `name`, `description`, `successMessageText`, `failMessageText`, `startedMessageText`, ...), the
   condition lists `start` / `finish` / `fail`, `rewards` with `success` / `started` / `fail`, and any of the quest's own
   JSON keys (`location`, `type`, `side`, `image`, `restartable`, ...: `kinds quest` lists them). `side` alone doesn't
-  keep a quest from the other faction: the server takes that from its quest config's lists (WTT-CommonLib's
-  `QuestSideData.json`), which the command line doesn't write.
+  keep a quest from the other faction: `onlyFor` does (below).
+- **Faction-only and dated quests**: `"onlyFor": "usec"` (or `"bear"`) puts the quest in WTT-CommonLib's
+  `QuestSideData.json` (the project's `questside`), which keeps it from the other faction. `"dates": {"StartMonth": 12,
+  "StartDay": 20, "EndMonth": 1, "EndDay": 5}` puts it in `QuestTimeData.json` (`questtime`): the quest is only loaded
+  when the server starts within those days (a window ending before it starts spans the new year). An impossible date
+  (31 April, 29 February) makes the server fail loading the trader's quests, so it is an error. `quest show` gives
+  both back; `quest update` without them takes the quest out of those files, and `quest remove` does too.
+- **Image**: `"image": "/files/quest/icon/<name>.png"`. A name that isn't a base-game quest's must be a file
+  `<name>.png` (or .jpg, .jpeg, .bmp, .gif) in the project's `images` folder: `package` copies it to
+  `db/CustomQuests/<trader>/Images`, where WTT-CommonLib serves it, and `check` warns about a missing one.
 - **Conditions and rewards** have a `kind` and their JSON keys (`kinds task <Kind>`, `kinds subtask <Kind>`,
   `kinds reward <Kind>`). A `CounterCreator` holds its steps in `conditions` (subtask kinds). A condition's `text` is its
   locale line; `"auto"` writes it for FindItem, HandoverItem and Skill.

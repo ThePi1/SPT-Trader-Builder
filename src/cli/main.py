@@ -15,6 +15,7 @@ from pathlib import Path
 from core import lookup
 from maps import mapdata as M
 from maps import zones as Z
+from cli import questdata as QD
 from cli import spawns as SP
 from core.jsonio import read_json, write_json
 from schema import assort as A
@@ -282,8 +283,9 @@ def cmd_quest_add(args, replace=False):
 		out({"error": "The spec has problems; nothing was changed.", "problems": problems})
 		return 1
 	try:
-		for quest, texts, locks in built:
+		for (quest, texts, locks), spec in zip(built, specs):
 			apply_quest(ws, quest, texts, locks, replace=replace)
+			QD.apply(ws, quest["_id"], *QD.parse(spec), replace=replace)
 	except SpecError as e:
 		raise CommandError("; ".join(e.problems)) from e
 	result = {"quests": [{"id": q["_id"], "name": q.get("QuestName", "")} for q, _t, _l in built]}
@@ -325,7 +327,11 @@ def cmd_quest_remove(args):
 				if qid == quest_id:
 					removed_locks.append({"section": section, "offer": offer})
 		ws.questassort.change("Remove locks", lambda data: [data[l["section"]].pop(l["offer"]) for l in removed_locks])
-	result = {"removed": quest_id, "text": removed_text, "locks": removed_locks, "written": ws.save() if args.write else []}
+	result = {"removed": quest_id, "text": removed_text, "locks": removed_locks}
+	side_and_dates = QD.forget(ws, quest_id)
+	if side_and_dates:
+		result["side_and_dates"] = side_and_dates
+	result["written"] = ws.save() if args.write else []
 	if not args.write:
 		result["note"] = "Nothing was written: run it again with --write to save."
 	return _finish(result)
@@ -358,6 +364,8 @@ def _issues(ws, only=None):
 			_issue(i, "questassort") for i in A.lock_problems(ws.quests.data, ws.questassort.data, ws.assort.data, ws.trader_id or None)
 			if len(i.path) > 1 and (i.path[1] in only or ws.questassort.data.get(i.path[0], {}).get(i.path[1]) in only)
 		]
+	found += [p for p in QD.image_problems(ws) if only is None or p["path"][0] in only]
+	found += [p for p in QD.problems(ws) if only is None or p.get("quest") in only]
 	return found
 
 
@@ -482,7 +490,7 @@ def cmd_project_show(args):
 
 	ws = _workspace(args)
 	files = {}
-	for key in ("quests", "locale", "assort", "questassort", "zones", "spawns"):
+	for key in ("quests", "locale", "assort", "questassort", "zones", "spawns", "questside", "questtime"):
 		path = ws.path(key)
 		if path is not None:
 			files[key] = {"path": str(path), "exists": path.is_file()}
@@ -526,7 +534,10 @@ def cmd_package(args):
 	if args.write:
 		for path, data in files.items():
 			path.parent.mkdir(parents=True, exist_ok=True)
-			write_json(path, data)
+			if isinstance(data, Path):
+				QD.write({path: data})  # (an image: copied)
+			else:
+				write_json(path, data)
 		result["written"] = True
 	else:
 		result["note"] = "Nothing was written: run it again with --write to write these files."
@@ -1631,6 +1642,7 @@ def parser():
 	c.add_argument("offer", help="the offer's id, or the item only one offer sells")
 	c.add_argument("--write", action="store_true")
 	c.set_defaults(run=cmd_offers_remove)
+
 	return p
 
 

@@ -30,7 +30,7 @@ REWARD_LISTS = {"success": "Success", "started": "Started", "fail": "Fail"}
 LOCK_OF = {"Success": "success", "Started": "started"}  # the quest assort section an unlock reward in this list goes with
 MONEY = set(A.MONEY.values())
 CURRENCIES = {"roubles": A.MONEY["roubles"], "rub": A.MONEY["roubles"], "dollars": A.MONEY["dollars"], "usd": A.MONEY["dollars"], "euros": A.MONEY["euros"], "eur": A.MONEY["euros"]}
-QUEST_KEYS = ("id", "name", "trader", "text", "start", "finish", "fail", "rewards", "extra", "omit", "names")  # (names: what describe tells; ignored)
+QUEST_KEYS = ("id", "name", "trader", "text", "start", "finish", "fail", "rewards", "extra", "omit", "names", "onlyFor", "dates")  # (names: what describe tells; ignored. onlyFor, dates: WTT's side and date files, cli/questdata)
 OTHER_MAPS = ("develop",)  # maps the base game's Location conditions name that aren't raid maps
 
 # Short ways to write the conditions the base game builds the same way every time. Each becomes a CounterCreator.
@@ -766,6 +766,9 @@ def build_quest(spec, ws, resolver, quest_id=None):
 	if isinstance(spec.get("extra"), dict):
 		quest.update(copy.deepcopy(spec["extra"]))
 	_omit(quest, spec, "quest", problems)
+	from cli import questdata
+
+	questdata.parse(spec, ws, problems)  # (kept in WTT's own files, not the quest: apply_quest's caller writes them)
 	problems.raise_any()
 	return quest, texts, locks
 
@@ -817,6 +820,9 @@ def describe_quest(quest, ws, locale=None):
 			spec[key] = copy.deepcopy(quest[key])
 	text = {k: locale.get(L.quest_key(quest_id, k)) for k in L.QUEST_TEXT_KEYS}
 	spec["text"] = {k: v for k, v in text.items() if v}
+	from cli import questdata
+
+	spec.update(questdata.describe(ws, quest_id))  # (onlyFor, dates: from WTT's files, when the project names them)
 	for list_name, list_key in TASK_LISTS.items():
 		items = (quest.get("conditions") or {}).get(list_key) or []
 		if items:

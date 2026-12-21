@@ -5,6 +5,8 @@ WTT-CommonLib's CustomQuestService reads, next to the mod's DLL:
     db/CustomQuests/<trader id>/Quests/*.json        the quests ({quest id: quest}), per trader
     db/CustomQuests/<trader id>/Locales/<lang>.json  their text
     db/CustomQuests/<trader id>/QuestAssort/*.json   the trader offers they unlock ({started, success, fail})
+    db/CustomQuests/<trader id>/Images/*             the quests' images (cli/questdata.py)
+    db/CustomQuests/QuestSideData.json, QuestTimeData.json   faction-only quests and date windows
     db/CustomQuestZones/*.json                       custom quest zones (CustomQuestZoneService)
     db/CustomLootspawns/CustomSpawnpointsForced/*.json   item spawns every raid (WTTCustomLootspawnService)
     db/CustomLootspawns/CustomSpawnpoints/*.json         item spawns as loose loot
@@ -18,6 +20,7 @@ CreateCustomQuests, CreateCustomQuestZones, CreateCustomLootSpawns and CreateCus
 from pathlib import Path
 
 from cli import offers as OF
+from cli import questdata as QD
 from maps import spawns as S
 from maps import zones as Z
 from schema import assort as A
@@ -93,6 +96,9 @@ def plan(ws, out_dir):
 		folder = S.FORCED_FOLDER if S.file_forced(ws.path("spawns")) is not False else S.LOOSE_FOLDER
 		files[out_dir / "db" / "CustomLootspawns" / folder / ws.path("spawns").name] = ws.spawns.data
 		loaders.append("CustomLootspawnService.CreateCustomLootSpawns(assembly)")
+	side_and_images, image_notes = QD.package(ws, out_dir, by_trader)
+	files.update(side_and_images)
+	notes += image_notes
 	schemes, offer_notes = OF.package(ws)
 	notes += offer_notes
 	if schemes:

@@ -131,6 +131,10 @@ def init(mod, out_dir, language="en", game=None, trader_names=None, new_trader=N
 			config["zones"] = zones_dir / "new_zones.json"
 		if spawn_file is not None:
 			config["spawns"] = spawn_file
+		config["questside"] = quests_root / "QuestSideData.json"  # (WTT-CommonLib's, shared by the traders; made when written)
+		config["questtime"] = quests_root / "QuestTimeData.json"
+		if (folder / "Images").is_dir():
+			config["images"] = folder / "Images"
 		refs = [p for p in quests if p != quest_file]
 		refs += [p for p in spawn_files if p != spawn_file]
 		for other in folders:
