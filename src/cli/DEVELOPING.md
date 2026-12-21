@@ -1,7 +1,7 @@
 # Developer notes: the command line, the map import and quest zones
 
 How the code behind `python -m cli` works, what it relies on in the game, and how to keep it right. For using it, see
-[README.md](README.md). Everything here is Qt-free except `cli/render.py` and the 3D zone editor (`ui/view3d/`,
+[README.md](README.md); for the rest of the program, [../DEVELOPING.md](../DEVELOPING.md). Everything here is Qt-free except `cli/render.py` and the 3D zone editor (`ui/view3d/`,
 `ui/zones_tab.py`), which the app shows as its Zones tab and `zones edit` opens as a window of its own.
 
 ## Layout
