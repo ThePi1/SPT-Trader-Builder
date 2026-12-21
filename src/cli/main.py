@@ -1125,6 +1125,99 @@ def cmd_spawns_remove(args):
 	return 0
 
 
+# --- the base game's loot -------------------------------------------------------------------------------
+
+def _loot(ws, location):
+	from cli import loot as LT
+
+	try:
+		return LT.of(ws, location)
+	except LT.LootError as e:
+		raise CommandError(str(e)) from e
+
+
+def _kinds(args):
+	from cli import loot as LT
+
+	if not args.kind:
+		return None
+	kinds = {k.strip() for k in args.kind.split(",")}
+	bad = kinds - set(LT.KIND_WORD.values())
+	if bad:
+		raise CommandError(f"Unknown kind {', '.join(sorted(bad))}: give {', '.join(LT.KIND_WORD.values())}.")
+	return kinds
+
+
+def cmd_loot_map(args):
+	from cli import loot as LT
+
+	ws = _workspace(args)
+	loot = _loot(ws, _map_of(args, ws))
+	result = LT.summary(ws, loot)
+	if not loot.has_places:
+		result["note"] = "The map was imported before its containers' places were: run `maps import` again for them."
+	out(result)
+
+
+def cmd_loot_item(args):
+	from cli import loot as LT
+
+	ws = _workspace(args)
+	tpl = _spawn_item(ws, args.item)
+	names = SP.facts(ws).name
+	kinds = _kinds(args)
+	locations = [_map_of(args, ws)] if args.map else ws.zone_index().game_maps
+	if not locations:
+		raise CommandError("No maps are imported: run `maps import` first.")
+	maps, notes = [], []
+	for location in locations:
+		try:
+			loot = LT.of(ws, location)
+		except LT.LootError as e:
+			if args.map:
+				raise CommandError(str(e)) from e
+			notes.append(str(e))
+			continue
+		if loot.has(tpl):
+			found = LT.item_on(ws, names, loot, tpl, args.limit, kinds)
+			if found["spots"]:
+				found["multipliers"] = LT.multipliers(loot)
+				maps.append(found)
+	maps.sort(key=lambda m: -m["per_raid"])
+	result = {"item": names(tpl), "tpl": tpl, "maps": maps}
+	if not maps:
+		result["note"] = f"{names(tpl)} isn't loot on {'that map' if args.map else 'any map whose loot was read'} (outside the seasonal events)."
+	if notes:
+		result["notes"] = notes
+	out(result)
+
+
+def cmd_loot_spot(args):
+	from cli import loot as LT
+
+	ws = _workspace(args)
+	loot = _loot(ws, _map_of(args, ws))
+	names = SP.facts(ws).name
+	if args.id:
+		spot = LT.by_id(loot, args.id)
+		if spot is None:
+			raise CommandError(f"No loot spot or container on {loot.location} has the id '{args.id}'.")
+		out({"spots": [LT.what_it_holds(ws, names, loot, spot, args.limit)], "multipliers": LT.multipliers(loot)})
+		return
+	if not args.at:
+		raise CommandError("Give --at x,z (or x,z,y) or --id <locationId or container id>.")
+	point = _point(args.at)
+	near = LT.nearest(loot, point[0], point[1], point[2] if len(point) > 2 else None, args.radius, _kinds(args))
+	if not near:
+		raise CommandError(f"No loot spot within {args.radius:g} m of {args.at} on {loot.location}: try a bigger --radius.")
+	spots = []
+	for spot, gap in near[: args.spots]:
+		row = LT.what_it_holds(ws, names, loot, spot, args.limit)
+		row["distance"] = round(gap, 2)
+		spots.append(row)
+	out({"spots": spots, "more": max(len(near) - args.spots, 0), "multipliers": LT.multipliers(loot)})
+
+
 # --- the parser -----------------------------------------------------------------------------------------
 
 class _Parser(argparse.ArgumentParser):
@@ -1349,6 +1442,25 @@ def parser():
 	c.add_argument("--write", action="store_true")
 	c.set_defaults(run=cmd_spawns_remove)
 
+	lt = sub.add_parser("loot", help="the base game's loot (read only): a map's, where an item spawns, what a spot holds").add_subparsers(dest="action", required=True)
+	c = lt.add_parser("map", help="a map's loot: spots, containers, loose loot a raid, the multipliers used")
+	c.add_argument("--map", required=True)
+	c.set_defaults(run=cmd_loot_map)
+	c = lt.add_parser("item", help="where an item spawns, with its chance in a raid at each spot (every imported map, or --map)")
+	c.add_argument("item", help="its name or id")
+	c.add_argument("--map")
+	c.add_argument("--kind", help="comma-separated: loose, container, quest_item")
+	c.add_argument("--limit", type=int, default=15, help="the most spots per map")
+	c.set_defaults(run=cmd_loot_item)
+	c = lt.add_parser("spot", help="what a loot spot or container can hold, with each item's chance")
+	c.add_argument("--map", required=True)
+	c.add_argument("--at", help="x,z or x,z,y: the spots nearest it")
+	c.add_argument("--id", help="instead of --at: a spot's locationId or a container's id")
+	c.add_argument("--radius", type=float, default=3.0, help="for --at: metres to look around")
+	c.add_argument("--kind", help="for --at, comma-separated: loose, container, quest_item")
+	c.add_argument("--spots", type=int, default=3, help="for --at: the most spots")
+	c.add_argument("--limit", type=int, default=30, help="the most items per spot")
+	c.set_defaults(run=cmd_loot_spot)
 	return p
 
 

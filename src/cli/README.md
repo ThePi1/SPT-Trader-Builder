@@ -86,9 +86,9 @@ For the other project's agent, add to its `CLAUDE.md` or `AGENTS.md`:
 | `zones list`, `at`, `find`, `building`, `areas`, `objects`, `render` | Look at the maps: zones (`list --map --kind --source --near`), what is at a spot, places by name, buildings, pictures. |
 | `zones make`, `check`, `edit` | Make a custom zone, check zone files, or open the 3D window. |
 | `spawns list`, `check`, `make`, `change`, `remove` | The project's item spawns: put an item on a map, checked as the Zones tab checks it. |
+| `loot map`, `item`, `spot` | The base game's loot (read only): a map's, where an item spawns with its real chance, what a spot or container holds. |
 
-What has no command yet: the base game's loot (the app's Zones tab, Loot
-page), trader offers on their own (an offer is made or unlocked only through a quest's `AssortmentUnlock` reward),
+What has no command yet: trader offers on their own (an offer is made or unlocked only through a quest's `AssortmentUnlock` reward),
 composite items (saved ones can be used, not made), and WTT-CommonLib's `QuestSideData.json` and `QuestTimeData.json`.
 
 ## Workflow for a new quest
@@ -259,3 +259,19 @@ drawn by `--chance` against the map's own spots (`--always` makes one come every
    game or another file has is dropped by WTT (an error); an unknown map name loses the spawns without a word.
 4. `spawns list` (`--references` adds the reference files' spawns), `spawns change <Id or map:index> --at ... --write`
    (anything not given is kept), `spawns remove <Id or map:index> --write`.
+
+## The base game's loot
+
+`loot` reads the base game's loot as the Zones tab's Loot page does: from an SPT install (the project's `database` or
+`game`, the app's database setting, or the game the maps came from) and the imported maps (for the containers' places).
+The chances are the real ones in a raid, worked out as the server draws (not the files' numbers), with the map's loot
+multipliers: SPT's own, or those in the app's Settings > Loot (`multipliers.from_settings` says which).
+
+- `loot map --map Customs`: how many spots and containers, loose loot spots used a raid, the multipliers.
+- `loot item "Bolts"` (`--map`, `--kind loose,container,quest_item`): every map where it spawns, its average a raid
+  (`per_raid`, counting SPT's limit), and its likeliest spots with their chance in a raid.
+- `loot spot --map Customs --at x,z` (or `--id <locationId or container id>`): what the spots there can hold, each
+  item's chance when the spot has loot (`when_there`) and in a raid.
+
+Seasonal-event items are left out, as outside the events. Use it to place an item spawn beside the game's own
+(`spawns make`), or to tell how rare an item a quest asks for is.
