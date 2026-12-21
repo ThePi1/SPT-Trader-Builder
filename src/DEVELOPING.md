@@ -1,5 +1,7 @@
 # Developer notes: the program
 
+***This was created quickly with AI and has not been rewritten for clarity yet, so pardon the dense language.***
+
 How the program is put together and where to make a change. For the command line, the map import, quest zones, item
 spawns, the base game's loot and the Zones tab's 3D view, see [cli/DEVELOPING.md](cli/DEVELOPING.md).
 

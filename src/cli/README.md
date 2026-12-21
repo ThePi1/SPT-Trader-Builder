@@ -1,5 +1,7 @@
 # Command line
 
+***This was created quickly with AI and has not been rewritten for clarity yet, so pardon the dense language.***
+
 Make, change and check quests and quest zones without the window, using the same schema and checks as the app.
 Run from this repository's `src` folder (Python 3.11 with the packages in `src/requirements.txt`; PySide6 draws the
 map pictures, and `check --server` needs the .NET SDK):
