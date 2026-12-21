@@ -6,13 +6,16 @@ WTT-CommonLib's CustomQuestService reads, next to the mod's DLL:
     db/CustomQuests/<trader id>/Locales/<lang>.json  their text
     db/CustomQuests/<trader id>/QuestAssort/*.json   the trader offers they unlock ({started, success, fail})
     db/CustomQuestZones/*.json                       custom quest zones (CustomQuestZoneService)
+    db/CustomLootspawns/CustomSpawnpointsForced/*.json   item spawns every raid (WTTCustomLootspawnService)
+    db/CustomLootspawns/CustomSpawnpoints/*.json         item spawns as loose loot
 
 (the layout rtt2-traders uses, and the folder names in WTT-ServerCommonLib). The mod's own code calls
-CreateCustomQuests and CreateCustomQuestZones. No Qt.
+CreateCustomQuests, CreateCustomQuestZones and CreateCustomLootSpawns. No Qt.
 """
 
 from pathlib import Path
 
+from maps import spawns as S
 from maps import zones as Z
 from schema import assort as A
 from schema import locale as L
@@ -80,13 +83,15 @@ def plan(ws, out_dir):
 				notes.append(f"{quest.get('QuestName', qid)} uses the zone '{zone_id}', which no zone file or imported map has: it isn't packaged.")
 	if records:
 		files[out_dir / "db" / "CustomQuestZones" / f"{stem}.json"] = records
+	loaders = ["CustomQuestService.CreateCustomQuests(assembly)", "CustomQuestZoneService.CreateCustomQuestZones(assembly)"]
+	if ws.spawns is not None and isinstance(ws.spawns.data, dict) and any(ws.spawns.data.values()):
+		folder = S.FORCED_FOLDER if S.file_forced(ws.path("spawns")) is not False else S.LOOSE_FOLDER
+		files[out_dir / "db" / "CustomLootspawns" / folder / ws.path("spawns").name] = ws.spawns.data
+		loaders.append("CustomLootspawnService.CreateCustomLootSpawns(assembly)")
 	if any(r.get("type") == "AssortmentUnlock" for q in quests.values() for rs in (q.get("rewards") or {}).values() for r in rs or []):
 		notes.append(
 			"Some quests unlock trader offers. The quest locks are in QuestAssort, but the offers themselves (the project's assort "
 			"file) aren't packaged: a base-game trader's new offers must be added by the mod (WTT's assort tools or its own code)."
 		)
-	notes.append(
-		"The mod's server code loads these with WTT-CommonLib: CustomQuestService.CreateCustomQuests(assembly) and "
-		"CustomQuestZoneService.CreateCustomQuestZones(assembly), which read the db folder next to the mod's DLL."
-	)
+	notes.append(f"The mod's server code loads these with WTT-CommonLib: {', '.join(loaders)}, which read the db folder next to the mod's DLL.")
 	return files, list(dict.fromkeys(packaged)), notes

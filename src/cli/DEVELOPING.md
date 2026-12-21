@@ -26,13 +26,14 @@ so both report the same problems: those modules are shared, not part of either s
 | Module | What it does |
 | --- | --- |
 | `cli/main.py` | The commands (argparse). Each `cmd_*` prints JSON and returns an exit code. |
-| `cli/workspace.py` | `Workspace`: the project file's documents (`core.documents.Document`), game data (`database`, else the game folder's, else the app's setting, else the bundled copy), language, references (the project's list, else the app's), the app's saved composite items, and the zone index. `sources()` says which were used. |
+| `cli/workspace.py` | `Workspace`: the project file's documents (`core.documents.Document`, the item spawn file among them), game data (`database`, else the game folder's, else the app's setting, else the bundled copy), language, references (the project's list, else the app's), the app's saved composite items, the zone index, and the base game's loot of a map (`loot`, as the Zones tab finds it: `loot_databases`, Settings > Loot's multipliers). `sources()` says which were used. |
 | `cli/project.py` | `project init`: project files per trader of a WTT-CommonLib mod; finds trader `base.json` files and the assort beside them. |
 | `cli/spec.py` | Quest specs: `build_quest` (spec to quest JSON), `describe_quest` (quest JSON to spec), `Resolver` (names to ids), `apply_quest` (into the workspace). |
 | `cli/render.py` | Top-down PNGs of a map (Qt, off screen). |
 | `cli/usage.py` | `usage`: the values the base game's quests give a field, with worked-out fields (`PSEUDO`: a counter's `steps`, a reward's `money`). |
 | `cli/servercheck.py` | `check --server`: finds `SPT_Runtime`, runs `cli/server_check --json`, turns its report into problems. |
 | `cli/package.py` | `package`: the project's files in WTT-CommonLib's folder layout. |
+| `cli/spawns.py` | The project's item spawn file for `spawns` and `check`: reading it and the references' spawn files, the checks as the Zones tab runs them (`check`, `problems`), finding a spawn by Id or `map:index`, putting a new one on the floor (`place`). |
 | `maps/unity.py` | A read-only reader of the game's Unity files: serialized files, the objects the import needs, navmesh tiles. |
 | `maps/mapdata.py` | `import_maps` (game files to `data/maps`), `MapData` (reading it back), `ObjectIndex` (a map's named objects), `LOCATIONS` (which scenes make up each map), `find_objects` (live), `game_version` and `older_maps` (which maps aren't from the game as it is now). |
 | `maps/navmesh.py` | `NavMesh`: floor heights at a point, polygons near an area, sampling a box. |
@@ -156,6 +157,8 @@ A mod adds items to a map with WTT-CommonLib's loot spawn files: every `.json` i
 - **The map's name** goes through `LocationTable.GetMappedKey`, whose list (`SERVER_MAP_NAMES`) has each map's id in small letters and the server's own name (`bigmap`, `Bigmap`); anything else is kept as given and then never matches a map, so its spawns are dropped without a word. The tool's own key for Ground Zero (high) is `Sandbox_high`, which isn't in that list: new spawns go under `file_name_of` (the id in small letters), and `check_spawn` flags any other name.
 - **Position and Rotation** are `x, y, z` in small letters (4.1's `Vector3`, 4.0's `XYZ`; the server's JSON options are case sensitive), Rotation as Unity's Euler angles in degrees. rtt2's files write Position as `X, Y, Z`: the server keeps those as unknown keys and passes them on, so whether the item lands there is up to the client's JSON reading. `check_spawn` warns, and any change made in the tab writes them in small letters.
 
+The command line runs the same checks (`cli/spawns.py`): `check` and `spawns check` give every spawn the floor of its map (when imported), `ItemFacts` from the game data and the references' WTT custom items, the other spawns (the file's and the references' spawn files) and the map's loot (`Workspace.loot`), as `ZonesTab._check_spawn` does. `project init` makes a mod's first spawn file (the forced folder's first) the project's `spawns` and the rest references; `package` writes it into the `CustomLootspawns` folder its own path names (forced when it doesn't say, as the tab has it).
+
 The spawn checks are errors only where the server or WTT would surely drop the spawn (an unknown map name, no item, no item for loose loot to draw, a probability of 0, a forced `locationId` taken), else warnings. The floor check uses `MapData.floors`, so with the walls read it knows tables and shelves: an item falls onto what is under it when `useGravity` is on (the tab's default: new spawns go `LIFT` above the spot clicked), and stays put when it is off.
 
 ## The base game's loot (`maps/loot.py`, `ui/loot_page.py`)
@@ -192,7 +195,7 @@ With `--json` it prints one JSON object (`ok`, `quests`, `dropped`, `changed`, `
 
 ## Packaging (`cli/package.py`)
 
-WTT-ServerCommonLib's CustomQuestService reads `db/CustomQuests/<trader key>/{Quests,Locales,QuestAssort}` next to the mod's DLL (its log lines say "Loading quests for trader"; a trader key may be the id), and CustomQuestZoneService reads `db/CustomQuestZones`. rtt2-traders uses that layout with trader ids and an empty QuestAssort file per trader, and `package` writes the same: per trader the quests, the text of their keys, and the project's quest locks for those quests; and one zone file with every custom zone the quests use (from the project's zone files and reference files). It doesn't package the assort (new offers for a base-game trader need the mod's code) or quest images.
+WTT-ServerCommonLib's CustomQuestService reads `db/CustomQuests/<trader key>/{Quests,Locales,QuestAssort}` next to the mod's DLL (its log lines say "Loading quests for trader"; a trader key may be the id), and CustomQuestZoneService reads `db/CustomQuestZones`. rtt2-traders uses that layout with trader ids and an empty QuestAssort file per trader, and `package` writes the same: per trader the quests, the text of their keys, and the project's quest locks for those quests; and one zone file with every custom zone the quests use (from the project's zone files and reference files). It also writes the project's item spawn file in `db/CustomLootspawns/CustomSpawnpointsForced` or `CustomSpawnpoints` (WTTCustomLootspawnService.CreateCustomLootSpawns reads both). It doesn't package the assort (new offers for a base-game trader need the mod's code) or quest images.
 
 What the server does with a loaded quest (4.1 source): `QuestHelper.GetClientQuests` shows a quest with no start conditions to everyone (side comes from the quest config's lists, not the quest's `side`); accepting sends the description as the start message when there's no `startedMessageText`; `CompleteQuest` doesn't re-check conditions (the client does); `RewardHelper.ApplyRewards` handles each reward type.
 
@@ -269,6 +272,7 @@ What the server does with a loaded quest (4.1 source): `QuestHelper.GetClientQue
 - `tests/test_view3d_math.py`: triangles and picking, the camera (east right, north up from above; the ray under a pixel), the handles.
 - `tests/test_view3d_view.py`: clicks and drags in the view (no OpenGL needed; a spawn's dot from far away), and real drawings in a separate process with Qt's software OpenGL (skipped where there is none): the floor and zones, and walls cut through drawn solid.
 - `tests/test_cut_slider.py`: the height slider's stops above each storey, dragging (snapping, Shift), the keys and wheel, the heights its track spans.
+- `tests/test_cli_spawns.py`: the `spawns` commands, the spawn checks in `check` (with a made-up SPT install's loot), `project init` finding spawn files, `package` writing them.
 - `tests/test_spawns.py`: item spawn files: reading (rtt2's shape too), new and changed entries, the map names WTT finds, the checks (clashes, alternatives, quest items, money, the floor).
 - `tests/test_zones_tab.py`: the tab on a made-up map: placing, the form, dragging, undo, copying a game zone, saving, item spawns (placing, the form, dragging, a loose loot file, saving, a reference's spawns), the notice when the maps are from another game version, the loading panel's steps (and none for a map in memory, and shown on the first load once the tab is drawn), Factory (day) first, and the main window's checks seeing the tab's zones.
 - Isolation: `conftest.py` points the reference list and `data/maps` at empty temp folders for every test; `test_cli.py`'s `plain_program` gives the app's default settings and no saved composite items.
@@ -279,7 +283,6 @@ What the server does with a loaded quest (4.1 source): `QuestHelper.GetClientQue
 - Areas are a heuristic named after scenes, often in transliterated Russian. Room names are a heuristic too: each map names its rooms its own way.
 - `maps/places.json` names only places that were checked (some of Reserve's so far).
 - The game client reading a quest isn't checked beyond matching the base game's shapes, and WTT-CommonLib's quest loader isn't checked.
-- Item spawns: the command line has no spawn commands (`zones edit` opens the project's `spawns` file); `check` doesn't run the spawn checks (`spawns.check_spawn` runs only in the Zones tab), `project init` doesn't find a mod's `db/CustomLootspawns` files, and `package` doesn't write spawn files.
 - Trader offers: a new offer is made only through a quest's `AssortmentUnlock` reward (`cli/spec.py`); there is no command to add, change or remove an offer by itself, and `package` doesn't write the assort.
 - WTT-CommonLib's `db/CustomQuests/QuestSideData.json` (faction-only quests) and `QuestTimeData.json` (date windows) are neither read, checked nor written, and quest images aren't packaged.
 - Composite items: specs can use the app's saved ones and the vanilla presets, but there is no command to make one.

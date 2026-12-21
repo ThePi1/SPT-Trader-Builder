@@ -11,7 +11,8 @@ A project file is JSON. Paths are relative to the project file's folder:
         "zones": "db/CustomQuestZones/new.json", the custom zone file new zones go into (optional)
         "zone_files": ["db/CustomQuestZones"],   more custom zone files or folders, for checking (optional)
         "spawns": "db/CustomLootspawns/CustomSpawnpointsForced/spawns.json",
-                                                 the item spawn file `zones edit` changes (optional)
+                                                 the item spawn file (WTT CustomLootspawns) the `spawns` commands
+                                                 and `zones edit` change (optional)
         "game": "<game folder>",                 the game's folder, for importing maps (optional)
         "spt": "<game folder>/SPT_Runtime",      the SPT server's folder, for `check --server` (optional; default:
                                                  the game folder's SPT_Runtime)
@@ -81,8 +82,10 @@ class Workspace:
 		self.locale = self._open("locale", {})
 		self.assort = self._open("assort", assort_schema.empty_assort()) if self.config.get("assort") else None
 		self.questassort = self._open("questassort", assort_schema.empty_questassort()) if self.config.get("questassort") else None
+		self.spawns = self._open("spawns", {}) if self.config.get("spawns") else None
 		self.references.set_open(OPEN_OWNER, [doc.path for _key, doc in self.documents()])  # (the project's own files count as they are being changed, not as references)
 		self._zones = None
+		self._loot = {}
 
 	# --- the files -------------------------------------------------------------------------------------
 	def path(self, key):
@@ -133,7 +136,8 @@ class Workspace:
 			raise ProjectError(f"Can't read {path}: {e}") from e
 
 	def documents(self):
-		return [(key, doc) for key, doc in (("quests", self.quests), ("locale", self.locale), ("assort", self.assort), ("questassort", self.questassort)) if doc is not None]
+		docs = (("quests", self.quests), ("locale", self.locale), ("assort", self.assort), ("questassort", self.questassort), ("spawns", self.spawns))
+		return [(key, doc) for key, doc in docs if doc is not None]
 
 	def save(self):
 		"""Write the files that changed; returns their paths. A file the project doesn't name can't be written."""
@@ -193,3 +197,38 @@ class Workspace:
 
 	def forget_zones(self):
 		self._zones = None
+
+	# --- the base game's loot ---------------------------------------------------------------------------
+	def loot_databases(self):
+		"""The SPT_Data/database folders to look for the base game's loot in, as the Zones tab does: the project's (or
+		its game's, or the app's setting), the game folder's, the app's setting, then those of the games the maps were
+		imported from."""
+		found = [self.database, database_in(self.path("game")), self.settings.resolve("database_folder")]
+		index = self.zone_index()
+		for location in index.game_maps:
+			found.append(database_in(index.map(location).record.get("source")))
+		return list(dict.fromkeys(f for f in found if f))
+
+	def loot(self, location):
+		"""The base game's loot of an imported map (maps.loot.Loot), with the multipliers of Settings > Loot, or None
+		when the map isn't imported or no SPT install has its loot. Raises ValueError when the files can't be read."""
+		if location in self._loot:
+			return self._loot[location]
+		from core.settings import map_multipliers
+		from maps import loot as L
+
+		index = self.zone_index()
+		loot = None
+		if location in index.game_maps:
+			database = L.loot_database(self.loot_databases(), location)
+			if database is not None:
+				mine = lambda key: map_multipliers(self.settings, key).get(location.lower())
+				try:
+					loot = L.load(
+						index.map(location), database,
+						loose_multiplier=mine("loose_loot_multipliers"), container_multiplier=mine("container_loot_multipliers"),
+					)
+				except (OSError, KeyError, IndexError, TypeError, AttributeError) as e:  # (files of another shape: another SPT version, a mod's)
+					raise ValueError(f"The loot of {location} in {database} can't be read: {e}") from e
+		self._loot[location] = loot
+		return loot

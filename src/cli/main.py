@@ -15,6 +15,7 @@ from pathlib import Path
 from core import lookup
 from maps import mapdata as M
 from maps import zones as Z
+from cli import spawns as SP
 from core.jsonio import read_json, write_json
 from schema import assort as A
 from schema import choices, registry, validate
@@ -391,8 +392,9 @@ def _where(ws, path, names):
 	return " > ".join(words)
 
 
-def _all_problems(ws, server=False, spt=None):
-	"""(problems, zone files, the server check's report or None) for every file of the project."""
+def _all_problems(ws, server=False, spt=None, notes=None):
+	"""(problems, zone files, the server check's report or None) for every file of the project. notes, a list, is told
+	what couldn't be checked."""
 	found = _issues(ws)
 	zone_files = []
 	index = ws.zone_index()
@@ -405,6 +407,7 @@ def _all_problems(ws, server=False, spt=None):
 			for level, texts in ((ERROR, errors), ("warning", warnings)):
 				for text in texts:
 					found.append({"level": level, "file": path.name, "where": f"zone {zone.id} ({zone.location})", "message": text})
+	found += SP.problems(ws, notes if notes is not None else [])
 	report = None
 	if server:
 		from cli import servercheck
@@ -426,12 +429,17 @@ def _all_problems(ws, server=False, spt=None):
 
 def cmd_check(args):
 	ws = _workspace(args)
-	found, zone_files, report = _all_problems(ws, args.server, args.spt)
+	notes = []
+	found, zone_files, report = _all_problems(ws, args.server, args.spt, notes)
 	index = ws.zone_index()
 	summary = {
 		"errors": sum(1 for f in found if f["level"] == ERROR), "warnings": sum(1 for f in found if f["level"] != ERROR),
 		"maps_imported": index.game_maps, "zone_files": zone_files,
 	}
+	if ws.spawns is not None:
+		summary["spawn_file"] = str(ws.path("spawns"))
+	if notes:
+		summary["notes"] = notes
 	if report is not None:
 		summary["server"] = {k: report[k] for k in ("ok", "quests", "locale_entries", "runtime") if k in report}
 	sources = ws.sources()
@@ -946,6 +954,177 @@ def cmd_objects(args):
 	out(M.find_objects(game, key, args.text, args.limit))
 
 
+# --- item spawns ----------------------------------------------------------------------------------------
+
+def _spawn_file(ws):
+	if ws.spawns is None:
+		raise CommandError("The project names no item spawn file: set \"spawns\" in the project file (a .json in the mod's db/CustomLootspawns/CustomSpawnpointsForced, or CustomSpawnpoints for loose loot).")
+	if not isinstance(ws.spawns.data, dict):
+		raise CommandError(f"{ws.path('spawns')} isn't an item spawn file ({{map name: [spawns]}}).")
+	return ws.spawns
+
+
+def cmd_spawns_list(args):
+	ws = _workspace(args)
+	spawns, broken = SP.mine(ws)
+	if args.references:
+		spawns = spawns + SP.others(ws)
+	if args.map:
+		key = _map_of(args, ws)
+		spawns = [s for s in spawns if s.location == key]
+	result = {
+		"file": str(ws.path("spawns")) if ws.spawns is not None else None, "forced": SP.forced(ws) if ws.spawns is not None else None,
+		"spawns": [SP.describe(s, ws) for s in spawns[: args.limit]],
+	}
+	if broken:
+		result["unreadable"] = [{"map": m, "index": i, "message": why} for (m, i), why in broken.items()]
+	out(result)
+
+
+def cmd_spawns_check(args):
+	ws = _workspace(args)
+	_spawn_file(ws)
+	spawns, broken = SP.mine(ws)
+	everyone = SP.others(ws) + spawns
+	notes, results = [], []
+	for (m, i), why in broken.items():
+		results.append({"spawn": None, "map": m, "index": i, "errors": [why], "warnings": []})
+	for spawn in spawns:
+		errors, warnings, spawn_notes = SP.check(ws, spawn, everyone, notes)
+		if errors or warnings or spawn_notes or args.all:
+			entry = {"spawn": spawn.id, "map": spawn.map_name, "index": spawn.index, "item": SP.facts(ws).name(spawn.item), "errors": errors, "warnings": warnings}
+			if spawn_notes:
+				entry["notes"] = spawn_notes
+			results.append(entry)
+	index = ws.zone_index()
+	result = {"file": str(ws.path("spawns")), "forced": SP.forced(ws), "maps_imported": index.game_maps, "results": results}
+	if notes:
+		result["notes"] = notes
+	out(result)
+	return 1 if args.strict and any(r["errors"] for r in results) else 0
+
+
+def _spawn_result(ws, doc, spawn_where, label, notes, write):
+	"""Check the spawn now at (map name, index) of the file, and say what was (or would be) written."""
+	spawns, _broken = SP.mine(ws)
+	spawn = next(s for s in spawns if (s.map_name, s.index) == spawn_where)
+	everyone = SP.others(ws) + spawns
+	errors, warnings, spawn_notes = SP.check(ws, spawn, everyone, notes)
+	result = {label: SP.describe(spawn, ws), "record": spawn.record, "errors": errors, "warnings": warnings, "notes": notes + spawn_notes}
+	return result, errors
+
+
+def _save_spawns(ws, result, errors, args):
+	if args.write:
+		if errors and not args.force:
+			raise CommandError("The spawn has errors, so it wasn't written (add --force to write it anyway): " + "; ".join(errors))
+		result["written"] = ws.save()
+	else:
+		result["note"] = "Nothing was written: run it again with --write to save the spawn file."
+	out(result)
+	return 0
+
+
+def _spawn_item(ws, text):
+	from cli.spec import Resolver
+
+	try:
+		return Resolver(ws).item(text)
+	except ValueError as e:
+		raise CommandError(str(e)) from e
+
+
+def cmd_spawns_make(args):
+	from maps import spawns as S
+
+	ws = _workspace(args)
+	doc = _spawn_file(ws)
+	key = _map_of(args, ws)
+	item = _spawn_item(ws, args.item)
+	point = _point(args.at)
+	x, z = point[0], point[1]
+	y = point[2] if len(point) > 2 else None
+	gravity = not args.no_gravity
+	try:
+		y, notes = SP.place(ws, key, x, z, y, args.exact, gravity)
+	except SP.SpawnError as e:
+		raise CommandError(str(e)) from e
+	always = SP.forced(ws) or args.always
+	if args.chance is not None and not 0 < args.chance <= 1:
+		raise CommandError("--chance is a probability above 0, up to 1.")
+	name = args.name or SP.facts(ws).name(item)
+	record = S.spawn_record(item, (x, y, z), args.yaw or 0.0, args.count, always, args.chance if args.chance is not None else 1.0, name, gravity, args.random_rotation)
+	if args.alternative_of:
+		try:
+			record["template"]["Id"] = SP.find(ws, args.alternative_of).id
+		except SP.SpawnError as e:
+			raise CommandError(str(e)) from e
+	placed = []
+	doc.change("Add item spawn", lambda data: placed.append(S.add_spawn(data, key, record)))
+	result, errors = _spawn_result(ws, doc, placed[0], "spawn", notes, args.write)
+	return _save_spawns(ws, result, errors, args)
+
+
+def cmd_spawns_change(args):
+	from maps import spawns as S
+
+	ws = _workspace(args)
+	doc = _spawn_file(ws)
+	try:
+		spawn = SP.find(ws, args.spawn)
+	except SP.SpawnError as e:
+		raise CommandError(str(e)) from e
+	notes, position = [], None
+	if args.at:
+		point = _point(args.at)
+		x, z = point[0], point[1]
+		y = point[2] if len(point) > 2 else spawn.position[1]
+		gravity = spawn.gravity if args.gravity is None else args.gravity
+		try:
+			y, notes = SP.place(ws, spawn.location, x, z, y, args.exact, gravity)
+		except SP.SpawnError as e:
+			raise CommandError(str(e)) from e
+		position = (x, y, z)
+	if args.chance is not None and not 0 < args.chance <= 1:
+		raise CommandError("--chance is a probability above 0, up to 1.")
+	item = _spawn_item(ws, args.item) if args.item else None
+	record = S.changed_record(
+		spawn.record, position=position, yaw=args.yaw, item=item, count=args.count, always=args.always,
+		probability=args.chance, gravity=args.gravity, random_rotation=args.random_rotation,
+	)
+	where = (spawn.map_name, spawn.index)
+
+	def edit(data):
+		node = data[where[0]][where[1]]
+		node.clear()
+		node.update(record)
+
+	doc.change("Change item spawn", edit)
+	result, errors = _spawn_result(ws, doc, where, "spawn", notes, args.write)
+	return _save_spawns(ws, result, errors, args)
+
+
+def cmd_spawns_remove(args):
+	ws = _workspace(args)
+	doc = _spawn_file(ws)
+	try:
+		spawn = SP.find(ws, args.spawn)
+	except SP.SpawnError as e:
+		raise CommandError(str(e)) from e
+
+	def edit(data):
+		data[spawn.map_name].pop(spawn.index)
+		if not data[spawn.map_name] and not args.keep_map:
+			data.pop(spawn.map_name)
+
+	doc.change("Remove item spawn", edit)
+	result = {"removed": SP.describe(spawn, ws), "written": ws.save() if args.write else []}
+	if not args.write:
+		result["note"] = "Nothing was written: run it again with --write to save the spawn file."
+	out(result)
+	return 0
+
+
 # --- the parser -----------------------------------------------------------------------------------------
 
 class _Parser(argparse.ArgumentParser):
@@ -1001,7 +1180,7 @@ def parser():
 	c.add_argument("--write", action="store_true")
 	c.set_defaults(run=cmd_quest_remove)
 
-	c = sub.add_parser("check", help="every problem in the project's files (quests, text, assort, locks, zones)")
+	c = sub.add_parser("check", help="every problem in the project's files (quests, text, assort, locks, zones, item spawns)")
 	c.add_argument("--limit", type=int, default=0)
 	c.add_argument("--strict", action="store_true", help="exit with 1 when there are errors")
 	c.add_argument("--server", action="store_true", help="also load the saved quests and text with the SPT server's own code (needs dotnet)")
@@ -1123,6 +1302,53 @@ def parser():
 	c.add_argument("--live", action="store_true", help="read the game's files instead of the index (slow)")
 	c.add_argument("--limit", type=int, default=50)
 	c.set_defaults(run=cmd_objects)
+
+	sp = sub.add_parser("spawns", help="list, check, make, change and remove the project's item spawns (WTT CustomLootspawns)").add_subparsers(dest="action", required=True)
+	c = sp.add_parser("list", help="the spawns of the project's item spawn file")
+	c.add_argument("--map")
+	c.add_argument("--references", action="store_true", help="also the reference files' spawns")
+	c.add_argument("--limit", type=int, default=500)
+	c.set_defaults(run=cmd_spawns_list)
+	c = sp.add_parser("check", help="check every spawn of the project's item spawn file (as the Zones tab does)")
+	c.add_argument("--all", action="store_true", help="list spawns without problems too (with their notes: how often a loose one comes)")
+	c.add_argument("--strict", action="store_true", help="exit with 1 when there are errors")
+	c.set_defaults(run=cmd_spawns_check)
+	c = sp.add_parser("make", help="a new item spawn on the floor at a spot, checked")
+	c.add_argument("--map", required=True)
+	c.add_argument("--item", required=True, help="the item's name or id (a custom item's id works)")
+	c.add_argument("--at", required=True, help="x,z or x,z,y (y picks the floor nearest that height)")
+	c.add_argument("--exact", action="store_true", help="put it at the height given (x,z,y), not on the floor")
+	c.add_argument("--count", type=int, default=1, help="the stack's count (money and ammo get a random one)")
+	c.add_argument("--yaw", type=float, help="turn in degrees about the up axis")
+	c.add_argument("--chance", type=float, help="the probability: for loose loot, its weight in the draw; for alternatives, their weight")
+	c.add_argument("--always", action="store_true", help="in a loose loot file: spawn every raid (IsAlwaysSpawn; a forced file's always do)")
+	c.add_argument("--alternative-of", help="share the template Id of this spawn (Id or <map>:<index>): one of them spawns a raid")
+	c.add_argument("--name", help="the start of its template Id (default: the item's name)")
+	c.add_argument("--no-gravity", action="store_true", help="stay where placed instead of falling (it is then put on the floor, not above it)")
+	c.add_argument("--random-rotation", action="store_true")
+	c.add_argument("--write", action="store_true")
+	c.add_argument("--force", action="store_true", help="write it even with errors")
+	c.set_defaults(run=cmd_spawns_make)
+	c = sp.add_parser("change", help="change a spawn of the project's item spawn file; the rest of it is kept")
+	c.add_argument("spawn", help="its template Id (or a unique part of it), or <map>:<index> from `spawns list`")
+	c.add_argument("--at", help="move it: x,z or x,z,y (y picks the floor nearest it; default: nearest its height now)")
+	c.add_argument("--exact", action="store_true", help="with --at x,z,y: at that height, not on the floor")
+	c.add_argument("--item", help="another item (its parts are dropped)")
+	c.add_argument("--count", type=int)
+	c.add_argument("--yaw", type=float)
+	c.add_argument("--chance", type=float)
+	c.add_argument("--always", action=argparse.BooleanOptionalAction, default=None)
+	c.add_argument("--gravity", action=argparse.BooleanOptionalAction, default=None)
+	c.add_argument("--random-rotation", action=argparse.BooleanOptionalAction, default=None)
+	c.add_argument("--write", action="store_true")
+	c.add_argument("--force", action="store_true", help="write it even with errors")
+	c.set_defaults(run=cmd_spawns_change)
+	c = sp.add_parser("remove", help="remove a spawn from the project's item spawn file")
+	c.add_argument("spawn", help="its template Id (or a unique part of it), or <map>:<index>")
+	c.add_argument("--keep-map", action="store_true", help="keep the map's name in the file when its last spawn goes")
+	c.add_argument("--write", action="store_true")
+	c.set_defaults(run=cmd_spawns_remove)
+
 	return p
 
 

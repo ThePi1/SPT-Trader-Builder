@@ -34,9 +34,8 @@ relative to it:
 
 Only `quests` and `locale` are needed; a missing file is made when written. `assort` and `questassort` are needed for
 assort unlocks. `zones` is the file `zones make --write` adds to; `zone_files` (files or folders) are read for checks.
-`spawns` is the item spawn file (WTT-CommonLib's CustomLootspawns) `zones edit` changes; there are no commands for
-spawns yet, so they are placed with the mouse. `check` doesn't look at it (the Zones tab checks spawns as they
-change), `project init` doesn't fill it in and `package` doesn't write it.
+`spawns` is the item spawn file (WTT-CommonLib's CustomLootspawns) the `spawns` commands and `zones edit` change; its
+folder says how its spawns come (`CustomSpawnpointsForced`: every raid; `CustomSpawnpoints`: as loose loot).
 `references` are files and folders whose ids are looked up too, so their names work in specs and `find`: other
 traders' quests and text, item templates, WTT `CustomItems` files, trader `base.json` files, assorts, zone files.
 `game` is the game's folder: `maps import` reads it, names are looked up in its SPT database
@@ -80,14 +79,15 @@ For the other project's agent, add to its `CLAUDE.md` or `AGENTS.md`:
 | `find` | Items, categories, traders, quests, maps, achievements, customization and composite items by name or id (`--kind`). |
 | `kinds`, `usage` | The condition and reward kinds and their fields; how the base game's quests fill a field. |
 | `quest list`, `show`, `add`, `update`, `remove` | The project's quests. `show` also reads base-game and reference quests; `remove --text` drops the quest's text too. |
-| `check` | Every problem in the project's quests, text, assort, quest locks and zone files (`--server`: with SPT's own code). |
+| `check` | Every problem in the project's quests, text, assort, quest locks, zone files and item spawn file (`--server`: with SPT's own code). |
 | `project init`, `show` | Project files for a WTT-CommonLib mod; what a project uses. |
-| `package` | The quests, text, quest locks and zones in WTT-CommonLib's folders. |
+| `package` | The quests, text, quest locks, zones and item spawns in WTT-CommonLib's folders. |
 | `maps import`, `list`, `verify` | Read the game's maps; what is imported; check them against the game's own quests and achievements. |
 | `zones list`, `at`, `find`, `building`, `areas`, `objects`, `render` | Look at the maps: zones (`list --map --kind --source --near`), what is at a spot, places by name, buildings, pictures. |
 | `zones make`, `check`, `edit` | Make a custom zone, check zone files, or open the 3D window. |
+| `spawns list`, `check`, `make`, `change`, `remove` | The project's item spawns: put an item on a map, checked as the Zones tab checks it. |
 
-What has no command yet: item spawns (only `zones edit`, by mouse), the base game's loot (the app's Zones tab, Loot
+What has no command yet: the base game's loot (the app's Zones tab, Loot
 page), trader offers on their own (an offer is made or unlocked only through a quest's `AssortmentUnlock` reward),
 composite items (saved ones can be used, not made), and WTT-CommonLib's `QuestSideData.json` and `QuestTimeData.json`.
 
@@ -109,9 +109,10 @@ composite items (saved ones can be used, not made), and WTT-CommonLib's `QuestSi
 6. **Change a quest**: `quest show <name or id> --out q.json`, edit it, `quest update q.json --write`. A shown spec builds
    back into exactly the same quest (all 558 base-game quests do), so only the edit changes. Use `--out` rather than a
    shell redirect, which can write the file in an encoding `quest update` can't read.
-7. **Hand it over**: `package --out <mod folder> --write` writes the quests, their text, quest locks and the custom
-   zones they use in the folders WTT-CommonLib reads (`db/CustomQuests/<trader id>/...`, `db/CustomQuestZones`). It
-   refuses while `check` has errors.
+7. **Hand it over**: `package --out <mod folder> --write` writes the quests, their text, quest locks, the custom
+   zones they use and the item spawn file in the folders WTT-CommonLib reads (`db/CustomQuests/<trader id>/...`,
+   `db/CustomQuestZones`, `db/CustomLootspawns/<CustomSpawnpointsForced or CustomSpawnpoints>`). It refuses while
+   `check` has errors.
 
 ## Quest specs
 
@@ -240,3 +241,21 @@ Placing a zone:
 The floor map misses some places a player can reach (rooms bots never enter, upper floors, crate tops); the walls'
 tops fill most of that in once the maps are imported with walls. Still, "no floor mapped" is a warning to check in
 game, never an error: a few of the game's own zones are in such places.
+
+## Item spawns
+
+An item spawn puts an item on a map (a quest item to find, say). They are WTT-CommonLib `CustomLootspawns` entries in the
+project's `spawns` file. A file in `CustomSpawnpointsForced` spawns its items every raid (spawns sharing a template Id
+are alternatives: one of them a raid, by `--chance`); one in `CustomSpawnpoints` adds them to the map's loose loot,
+drawn by `--chance` against the map's own spots (`--always` makes one come every raid).
+
+1. **Find the spot** as for a zone (`zones find`, `zones at`, `zones render`).
+2. **Make it**: `spawns make --map Customs --item "Bolts" --at 87,-18,-0.7`. The item goes 0.1 m above the floor nearest
+   the height given (the lowest without one) and falls onto it; `--no-gravity` keeps it on the floor where put, and
+   `--exact` takes the height as given (needed where the map isn't imported). `--yaw`, `--count`, `--alternative-of
+   <spawn>`. Read the `errors`, `warnings` and `notes` (a loose one's chance in a raid, from the base game's loot when
+   an SPT install is known: the project's `game` or `database`, or the app's settings), then add `--write`.
+3. **Check them**: `spawns check` (or `check`). Done when it reports no errors. A forced spawn on a `locationId` the
+   game or another file has is dropped by WTT (an error); an unknown map name loses the spawns without a word.
+4. `spawns list` (`--references` adds the reference files' spawns), `spawns change <Id or map:index> --at ... --write`
+   (anything not given is kept), `spawns remove <Id or map:index> --write`.
