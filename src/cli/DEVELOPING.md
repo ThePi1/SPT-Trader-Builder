@@ -1,7 +1,9 @@
 # Developer notes: the command line, the map import and quest zones
 
+***This was created quickly with AI and has not been rewritten for clarity yet, so pardon the dense language.***
+
 How the code behind `python -m cli` works, what it relies on in the game, and how to keep it right. For using it, see
-[README.md](README.md). Everything here is Qt-free except `cli/render.py` and the 3D zone editor (`ui/view3d/`,
+[README.md](README.md); for the rest of the program, [../DEVELOPING.md](../DEVELOPING.md). Everything here is Qt-free except `cli/render.py` and the 3D zone editor (`ui/view3d/`,
 `ui/zones_tab.py`), which the app shows as its Zones tab and `zones edit` opens as a window of its own.
 
 ## Layout
@@ -119,7 +121,7 @@ The maps are the game's built-in scenes. Scene N of the build is the file `Escap
 
 **Places.** The game's files rarely use players' names: the White Knight on Reserve is the objects `Reserv_Base_PTOR2_*`, its sound rooms `rem_block_01_*` and a marker `white_horse` (in `Reserve_Base_Scripts`, beside `white_bishop`, `black_pawn`, ...); Reserve's chess signs are `reserve_sign_chess_horse` (knight), `_elephant` (bishop), `_ferz` (queen), `_rook`, `_pawn`. `find` tries each search word as itself and as its `synonyms`, then ranks: named places (`maps/places.json`), areas, then groups of matching objects within 20 m (whole-word matches and short names first; objects at the origin are scene folders and are skipped). A named place's `at` is checked by hand; its `objects` anchor shows it is still in the game (`anchors`, or a warning). Add a place only once it is checked, and say how in its note.
 
-**Buildings.** Walls aren't in the import: a probe of the White Knight's scene found its BoxColliders are doors and props, the walls being mesh colliders. So `building_at` works from the floor map and the objects:
+**Buildings.** `building_at` was written before the import read walls (a probe of the White Knight's scene had found its BoxColliders are doors and props, the walls being mesh colliders), and it still doesn't use them: it works from the navmesh and the objects:
 
 1. The ground is the middle of the lowest floors on rings 24 to 40 m around the spot.
 2. The building is the connected patch of floor more than `UP` (2 m) above the ground nearest the spot, sampled every `STEP` (0.75 m): upper storeys and roofs. A building with no upper floor bots walk has no outline (its rooms are still listed).
@@ -177,7 +179,14 @@ Read from an SPT install (`ZonesTab.loot_databases`: the settings' database, the
 1. `python -m cli maps import "<game folder>"` (or **Reimport maps** in the Zones tab, which offers it when the game's version changed). A `FormatError` means the Unity version or a layout changed: dump the failing object's bytes (`SerializedFile.reader`) and re-check the layout, as was done for BoxCollider and Mesh. Each map's `wall_triangles` should be in the hundreds of thousands to millions; a map with far fewer has meshes the reader couldn't read (`Meshes.problems` says why).
 2. `python -m cli maps verify "<that SPT's SPT_Data/database>"`. Expect only the ids the game itself lacks (in 4.1.6: `bunker2`, `Check_cinema`, `Labs_transits`, `1`). Many missing ids on one map point at `LOCATIONS` (a renamed or new scene folder).
 3. Re-run the tests: `test_importing_a_real_map_finds_its_zones_and_floor` reads the real game when the environment variable `SPT_GAME` names an SPT 4.1 game folder (it is skipped without one).
-4. Refresh the app's game data, base-game profile and server models, and check `data/locations.json` and `data/traders.json` (`src/README.md`, "Game data and building"). Check `cli/server_check` still builds against the new `SPT_Runtime` (its TargetFramework follows the server's .NET version).
+4. Refresh the app's bundled game data (`data/database`), the base game's profile (`schema/vanilla_profile.json`) and the server's models (`schema/server_models.json`), from `src` (with SPT 4.1 the database is `<game folder>/SPT_Runtime/SPT_Data/database`):
+
+       python tools/bundle_database.py "<SPT_Data/database folder>" --languages en
+       python tools/profile_samples.py "<SPT_Data/database folder>"
+       ilspycmd -p -o <a new folder> "<game folder>/SPT_Runtime/SPTarkov.Server.Core.dll" -r "<game folder>/SPT_Runtime"
+       python tools/extract_server_models.py <that folder> "SPTarkov.Server.Core.dll of SPT <version> (decompiled)"
+
+   (`ilspycmd`: `dotnet tool install -g ilspycmd`; a checkout of the server's source works too.) Then check `data/locations.json` (map keys and ids) and `data/traders.json` against the new database, and run the tests: the ones that check the base game read the bundled data. Check `cli/server_check` still builds against the new `SPT_Runtime` (its TargetFramework follows the server's .NET version).
 
 ## Checking files with the server's code
 
@@ -276,9 +285,11 @@ What the server does with a loaded quest (4.1 source): `QuestHelper.GetClientQue
 ## Known limits
 
 - Building outlines still come from the navmesh's upper floors (not yet from the walls), so a building bots never walk upstairs can't be outlined, and one on a slope may be confused with the hill.
-- The walls leave out Unity terrain (the ground of the outdoor maps): the navmesh covers the ground players walk on, but not slopes too steep for bots.
 - Areas are a heuristic named after scenes, often in transliterated Russian. Room names are a heuristic too: each map names its rooms its own way.
 - `maps/places.json` names only places that were checked (some of Reserve's so far).
 - The game client reading a quest isn't checked beyond matching the base game's shapes, and WTT-CommonLib's quest loader isn't checked.
-- Item spawns: the command line has no spawn commands (`zones edit` opens the project's `spawns` file), and `package` doesn't write spawn files.
+- Item spawns: the command line has no spawn commands (`zones edit` opens the project's `spawns` file); `check` doesn't run the spawn checks (`spawns.check_spawn` runs only in the Zones tab), `project init` doesn't find a mod's `db/CustomLootspawns` files, and `package` doesn't write spawn files.
+- Trader offers: a new offer is made only through a quest's `AssortmentUnlock` reward (`cli/spec.py`); there is no command to add, change or remove an offer by itself, and `package` doesn't write the assort.
+- WTT-CommonLib's `db/CustomQuests/QuestSideData.json` (faction-only quests) and `QuestTimeData.json` (date windows) are neither read, checked nor written, and quest images aren't packaged.
+- Composite items: specs can use the app's saved ones and the vanilla presets, but there is no command to make one.
 - Loot: the odds are for an unmodded server outside the seasonal events; items too big for what is left of a container are a little rarer than said; stationary weapons aren't shown, and the command line doesn't give the loot.

@@ -1,5 +1,7 @@
 # Command line
 
+***This was created quickly with AI and has not been rewritten for clarity yet, so pardon the dense language.***
+
 Make, change and check quests and quest zones without the window, using the same schema and checks as the app.
 Run from this repository's `src` folder (Python 3.11 with the packages in `src/requirements.txt`; PySide6 draws the
 map pictures, and `check --server` needs the .NET SDK):
@@ -35,7 +37,8 @@ relative to it:
 Only `quests` and `locale` are needed; a missing file is made when written. `assort` and `questassort` are needed for
 assort unlocks. `zones` is the file `zones make --write` adds to; `zone_files` (files or folders) are read for checks.
 `spawns` is the item spawn file (WTT-CommonLib's CustomLootspawns) `zones edit` changes; there are no commands for
-spawns yet, so they are placed with the mouse.
+spawns yet, so they are placed with the mouse. `check` doesn't look at it (the Zones tab checks spawns as they
+change), `project init` doesn't fill it in and `package` doesn't write it.
 `references` are files and folders whose ids are looked up too, so their names work in specs and `find`: other
 traders' quests and text, item templates, WTT `CustomItems` files, trader `base.json` files, assorts, zone files.
 `game` is the game's folder: `maps import` reads it, names are looked up in its SPT database
@@ -69,6 +72,26 @@ For the other project's agent, add to its `CLAUDE.md` or `AGENTS.md`:
   `python -m cli --project <path to this mod>/questtools/project.<trader>.json <command>`.
   Read `<path to SPT-Trader-Builder>/src/cli/README.md` first.
 ```
+
+## The commands
+
+`<command> --help` gives each one's options.
+
+| Command | What it does |
+| --- | --- |
+| `find` | Items, categories, traders, quests, maps, achievements, customization and composite items by name or id (`--kind`). |
+| `kinds`, `usage` | The condition and reward kinds and their fields; how the base game's quests fill a field. |
+| `quest list`, `show`, `add`, `update`, `remove` | The project's quests. `show` also reads base-game and reference quests; `remove --text` drops the quest's text too. |
+| `check` | Every problem in the project's quests, text, assort, quest locks and zone files (`--server`: with SPT's own code). |
+| `project init`, `show` | Project files for a WTT-CommonLib mod; what a project uses. |
+| `package` | The quests, text, quest locks and zones in WTT-CommonLib's folders. |
+| `maps import`, `list`, `verify` | Read the game's maps; what is imported; check them against the game's own quests and achievements. |
+| `zones list`, `at`, `find`, `building`, `areas`, `objects`, `render` | Look at the maps: zones (`list --map --kind --source --near`), what is at a spot, places by name, buildings, pictures. |
+| `zones make`, `check`, `edit` | Make a custom zone, check zone files, or open the 3D window. |
+
+What has no command yet: item spawns (only `zones edit`, by mouse), the base game's loot (the app's Zones tab, Loot
+page), trader offers on their own (an offer is made or unlocked only through a quest's `AssortmentUnlock` reward),
+composite items (saved ones can be used, not made), and WTT-CommonLib's `QuestSideData.json` and `QuestTimeData.json`.
 
 ## Workflow for a new quest
 
@@ -130,7 +153,9 @@ holds one spec, a list of them, or `{"quests": [...]}`; quests in one file can n
 - **Quest keys**: `name` (the QuestName, for you; also the player-visible name until `text.name` is given), `trader`,
   `text` (the locale: `name`, `description`, `successMessageText`, `failMessageText`, `startedMessageText`, ...), the
   condition lists `start` / `finish` / `fail`, `rewards` with `success` / `started` / `fail`, and any of the quest's own
-  JSON keys (`location`, `type`, `side`, `image`, `restartable`, ...: `kinds quest` lists them).
+  JSON keys (`location`, `type`, `side`, `image`, `restartable`, ...: `kinds quest` lists them). `side` alone doesn't
+  keep a quest from the other faction: the server takes that from its quest config's lists (WTT-CommonLib's
+  `QuestSideData.json`), which the command line doesn't write.
 - **Conditions and rewards** have a `kind` and their JSON keys (`kinds task <Kind>`, `kinds subtask <Kind>`,
   `kinds reward <Kind>`). A `CounterCreator` holds its steps in `conditions` (subtask kinds). A condition's `text` is its
   locale line; `"auto"` writes it for FindItem, HandoverItem and Skill.
@@ -168,7 +193,7 @@ Conditions point at zones by id: `PlaceBeacon` and `LeaveItemAtLocation` (`zoneI
 quest zones, its walkable floor (the bots' navigation mesh), the walls and floors players bump into (for the 3D view
 and the floor checks), its areas, where its loot containers are (for the Zones tab's Loot page) and every named object. It stays on this
 computer. Re-run it after a game update, then `maps verify <SPT_Data/database folder>`: every zone that version's own
-quests use should be found (a few ids the game itself lacks are listed). Without an import, `check` can't tell a
+quests and achievements use should be found (a few ids the game itself lacks are listed). Without an import, `check` can't tell a
 misspelt zone id from a game one; `maps list` says what is imported and from which game version (`game_version`;
 `game_now` when the project's game, else the one the map came from, has another version now).
 
@@ -177,8 +202,10 @@ What the client does with each zone kind (from its code), which `check` enforces
 - `visit` (ExperienceTrigger): VisitPlace; it also counts for InZone.
 - `placeitem` (PlaceItemTrigger): PlaceBeacon, LeaveItemAtLocation. Never counts for InZone. Two overlapping
   placeitem zones confuse the game (it forgets the zone when the player leaves either).
-- `botkillzone` (`trigger` in the game's own zones): InZone, including kill counters.
+- `botkillzone` (`trigger` in the game's own zones, and in `zones make --kind` and `zones list --kind`; a made zone is
+  written as `botkillzone`): InZone, including kill counters.
 - `flarezone`: LaunchFlare. The game's own flare zones don't count for InZone; WTT's custom ones do.
+- `salvage` (WTT-CommonLib only): counts for InZone.
 - A `Location` condition names maps by key (`bigmap`): a map's `_id` there never matches (an error in `check`).
 
 Placing a zone with the mouse: `zones edit` opens a window (the app's Zones tab) with the maps in 3D. It changes the

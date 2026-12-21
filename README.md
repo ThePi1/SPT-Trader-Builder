@@ -64,7 +64,7 @@ SPT and WTT-CommonLib use a variety of file types and data formats. This program
 | SPT database (misc JSON files) | Read only |
 | SPT map files | Read only |
 
-Game data is included from SPT 4.1.6 (EFT 0.16.9.5), but you can use any copy you like, configurable in the Settings menu.nder **File**, or click its section in the bottom bar:
+Game data is included from SPT 4.1.6 (EFT 0.16.9.5), but you can use any copy you like, configurable in the Settings menu.
 
 ## Command line
 
@@ -85,7 +85,7 @@ cd src
 python tools/build.py
 ```
 
-The finished program is in `src/dist/SPTTraderBuilder/`.To make a release, zip the whole `SPTTraderBuilder` folder.
+The finished program is in `src/dist/SPTTraderBuilder/`. To make a release, zip the whole `SPTTraderBuilder` folder.
 
 To check everything first, run `python -m pytest -q tests` from the `src` folder.
 
