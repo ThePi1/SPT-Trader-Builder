@@ -60,7 +60,7 @@ def test_adding_files_and_folders_keeps_the_useful_ones_and_says_why_not_for_the
 	assert "no ids of its own" in reasons["questassort.json"] and "Not a quest" in reasons["notes.json"]
 	again, skipped_again = refs.add([files["quests"]])
 	assert not again and skipped_again == [("quests.json", "Already added.")]
-	assert refs.add([tmp_path / "gone.json"])[1][0][1].startswith("Couldn't be read")
+	assert refs.add([tmp_path / "gone.json"])[1][0][1].startswith("Unable to read: ")
 
 
 def test_the_list_is_remembered_and_a_missing_file_does_not_break_anything(tmp_path):
@@ -71,7 +71,7 @@ def test_the_list_is_remembered_and_a_missing_file_does_not_break_anything(tmp_p
 	assert [ref.name for ref in again.files] == ["quests.json", "items.json"] and not again.files[0].read  # (read when needed)
 	files["items"].unlink()
 	assert again.quest_name(QUEST_ID) == "Mod quest" and again.item_name(ITEM_ID) == ""
-	assert again.files[1].error.startswith("Couldn't be read") and again.files[1].kind is None
+	assert again.files[1].error.startswith("Unable to read: ") and again.files[1].kind is None
 	refs.remove(refs.files[:1])
 	assert [ref.name for ref in R.References(tmp_path / "list.json").files] == ["items.json"]
 
@@ -286,7 +286,7 @@ def test_the_manage_window_adds_removes_reloads_and_hands_files_to_import(window
 	assert imports == [[str(files["quests"])]]
 	files["quests"].unlink()
 	dialog.reload()
-	assert dialog.table.item(0, 1).text() == "Can't use" and changes[-1] == 1
+	assert dialog.table.item(0, 1).text() == "Unable to use" and changes[-1] == 1
 	dialog.table.selectRow(0)
 	dialog.remove_selected()
 	assert dialog.table.rowCount() == 1
