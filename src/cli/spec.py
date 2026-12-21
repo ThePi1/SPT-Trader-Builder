@@ -630,17 +630,10 @@ def _build_unlock(spec, list_key, resolver, ws, quest_id, where, problems, locks
 		return None
 	level = spec.get("loyaltyLevel")
 	if new_offer:
-		item_spec = {"items": [{"item": spec["item"], "count": 1}]} if "item" in spec else {k: spec[k] for k in ("composite", "parts") if k in spec}
-		parts = _parts_from(item_spec, resolver, where, problems, None)  # (an offer's items aren't found in raid)
-		if not parts:
+		built = build_offer(spec, resolver, where, problems)
+		if built is None:
 			return None
-		barter = _barter(spec, resolver, where, problems)
-		stack = spec.get("stack", 9999999)
-		items, scheme, offer_level = A.new_offer_from_parts(parts, level=level or 1, stack=stack)
-		items[0]["upd"]["StackObjectsCount"] = stack
-		if spec.get("buyLimit"):
-			items[0]["upd"].update(BuyRestrictionMax=spec["buyLimit"], BuyRestrictionCurrent=0)
-		offer = A.add_offer(assort, items, barter or scheme, offer_level)
+		offer = A.add_offer(assort, *built)
 	if offer:
 		if offer not in A.offer_ids(assort):
 			problems.add(f"{where}.offer", f"the trader assort has no offer {offer}")
@@ -670,6 +663,26 @@ def _build_unlock(spec, list_key, resolver, ws, quest_id, where, problems, locks
 		reward.update(copy.deepcopy(spec["extra"]))
 	_omit(reward, spec, where, problems)
 	return reward
+
+
+OFFER_KEYS = ("item", "composite", "parts", "price", "currency", "barter", "loyaltyLevel", "stack", "buyLimit")
+
+
+def build_offer(spec, resolver, where, problems):
+	"""(items, barter scheme, loyalty level) of a new trader offer from a spec: "item" (a name or id), "composite" or
+	"parts", with "price" and "currency" or "barter", and optional "loyaltyLevel", "stack" and "buyLimit" (an
+	AssortmentUnlock's keys). None when its item can't be made; other problems are added to problems."""
+	item_spec = {"items": [{"item": spec["item"], "count": 1}]} if "item" in spec else {k: spec[k] for k in ("composite", "parts") if k in spec}
+	parts = _parts_from(item_spec, resolver, where, problems, None)  # (an offer's items aren't found in raid)
+	if not parts:
+		return None
+	barter = _barter(spec, resolver, where, problems)
+	stack = spec.get("stack", 9999999)
+	items, scheme, offer_level = A.new_offer_from_parts(parts, level=spec.get("loyaltyLevel") or 1, stack=stack)
+	items[0]["upd"]["StackObjectsCount"] = stack
+	if spec.get("buyLimit"):
+		items[0]["upd"].update(BuyRestrictionMax=spec["buyLimit"], BuyRestrictionCurrent=0)
+	return items, barter or scheme, offer_level
 
 
 def _barter(spec, resolver, where, problems):

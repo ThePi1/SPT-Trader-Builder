@@ -509,11 +509,11 @@ def cmd_package(args):
 	from cli import package as P
 
 	ws = _workspace(args)
-	if not ws.quests.data:
-		raise CommandError("The project's quests file has no quests to package.")
 	found, _zone_files, _report = _all_problems(ws)
 	errors = [f for f in found if f["level"] == ERROR]
 	files, zones, notes = P.plan(ws, args.out)
+	if not files:
+		raise CommandError("The project has nothing to package: no quests, item spawns or new offers for a base-game trader.")
 	result = {
 		"folder": str(Path(args.out).resolve()), "files": [str(p) for p in files], "zones": zones, "notes": notes,
 		"errors": len(errors), "warnings": len(found) - len(errors),
@@ -1218,6 +1218,145 @@ def cmd_loot_spot(args):
 	out({"spots": spots, "more": max(len(near) - args.spots, 0), "multipliers": LT.multipliers(loot)})
 
 
+# --- trader offers --------------------------------------------------------------------------------------
+
+def _offers(args):
+	from cli import offers as OF
+
+	ws = _workspace(args)
+	try:
+		OF.assort_of(ws)
+	except OF.OfferError as e:
+		raise CommandError(str(e)) from e
+	return ws, OF, SP.facts(ws).name
+
+
+def _offer_spec(args, new):
+	"""The keys of an offer (as an AssortmentUnlock's spec has them) from the options given."""
+	spec = {}
+	if new:
+		if bool(args.item) == bool(args.composite):
+			raise CommandError("Give the item to sell: --item <name or id>, or --composite <a composite item's name>.")
+		spec["item" if args.item else "composite"] = args.item or args.composite
+	if args.barter:
+		entries = []
+		for text in args.barter:
+			name, _eq, count = text.rpartition("=")
+			try:
+				entries.append({"item": name if name else text, "count": int(count) if name else 1})
+			except ValueError as e:
+				raise CommandError(f"--barter takes <item>=<count>, not '{text}'") from e
+		spec["barter"] = entries
+	elif args.price is not None:
+		spec["price"] = args.price
+		spec["currency"] = args.currency or "roubles"
+	elif new:
+		raise CommandError("Give the price: --price <n> (--currency roubles, dollars or euros), or --barter <item>=<count> (repeatable).")
+	for key, value in (("loyaltyLevel", args.level), ("stack", args.stack), ("buyLimit", args.buy_limit)):
+		if value is not None:
+			spec[key] = value
+	return spec
+
+
+def _offer_problems(ws, offer_ids=()):
+	found = [p for p in _issues(ws) if p["file"] in ("assort", "questassort")]
+	return [p for p in found if not offer_ids or any(o in p["path"] for o in offer_ids)] if offer_ids else found
+
+
+def _offer_result(ws, result, args):
+	result["written"] = ws.save() if args.write else []
+	if not args.write:
+		result["note"] = "Nothing was written: run it again with --write to save."
+	out(result)
+	return 0
+
+
+def cmd_offers_list(args):
+	ws, OF, names = _offers(args)
+	assort = ws.assort.data
+	offers = [OF.describe(ws, o, names) for o in A.offer_ids(assort)]
+	if args.item:
+		text = args.item.lower()
+		offers = [o for o in offers if text in o["item"].lower() or text == o["tpl"]]
+	out({"file": str(ws.path("assort")), "trader": ws.trader_id or None, "offers": offers[: args.limit], "count": len(offers)})
+
+
+def cmd_offers_add(args):
+	from cli.spec import Resolver, SpecError, _Problems, build_offer
+
+	ws, OF, names = _offers(args)
+	spec = _offer_spec(args, new=True)
+	if args.level is not None and args.level not in A.LEVELS:
+		raise CommandError("--level is a trader loyalty level: 1 to 4.")
+	problems = _Problems()
+	built = build_offer(spec, Resolver(ws), "offer", problems)
+	try:
+		problems.raise_any()
+	except SpecError as e:
+		out({"error": "The offer has problems; nothing was changed.", "problems": e.problems})
+		return 1
+	if built is None:
+		raise CommandError("The offer's item couldn't be made.")
+	items, barter, level = built
+	if args.id:
+		if args.id in A.offer_ids(ws.assort.data):
+			raise CommandError(f"The assort has an offer {args.id} already.")
+		old = items[0]["_id"]
+		for part in items:
+			part["_id"] = args.id if part["_id"] == old else part["_id"]
+			if part.get("parentId") == old:
+				part["parentId"] = args.id
+	added = []
+	ws.assort.change("Add offer", lambda data: added.append(A.add_offer(data, items, barter, level)))
+	offer = added[0]
+	return _offer_result(ws, {"offer": OF.describe(ws, offer, names), "problems": _offer_problems(ws, [offer])}, args)
+
+
+def cmd_offers_change(args):
+	from cli.spec import Resolver, SpecError, _Problems, _barter
+
+	ws, OF, names = _offers(args)
+	try:
+		offer = OF.find(ws, args.offer, names)
+	except OF.OfferError as e:
+		raise CommandError(str(e)) from e
+	spec = _offer_spec(args, new=False)
+	if args.level is not None and args.level not in A.LEVELS:
+		raise CommandError("--level is a trader loyalty level: 1 to 4.")
+	barter = None
+	if "barter" in spec or "price" in spec:
+		problems = _Problems()
+		barter = _barter(spec, Resolver(ws), "offer", problems)
+		try:
+			problems.raise_any()
+		except SpecError as e:
+			out({"error": "The price has problems; nothing was changed.", "problems": e.problems})
+			return 1
+	before = OF.describe(ws, offer, names)
+	ws.assort.change("Change offer", lambda data: OF.change(data, offer, barter, args.level, args.stack, args.buy_limit, args.unlimited))
+	result = {"before": before, "offer": OF.describe(ws, offer, names), "problems": _offer_problems(ws, [offer])}
+	return _offer_result(ws, result, args)
+
+
+def cmd_offers_remove(args):
+	ws, OF, names = _offers(args)
+	try:
+		offer = OF.find(ws, args.offer, names)
+	except OF.OfferError as e:
+		raise CommandError(str(e)) from e
+	removed = OF.describe(ws, offer, names)
+	rewards = OF.unlocked_by(ws, offer)
+	ws.assort.change("Remove offer", lambda data: A.remove_offer(data, offer))
+	locks = removed.get("locks", [])
+	if locks and ws.questassort is not None:
+		ws.questassort.change("Remove locks", lambda data: [data[l["section"]].pop(offer, None) for l in locks])
+	result = {"removed": removed, "locks_removed": locks}
+	if rewards:
+		result["note_rewards"] = [f"{OF.quest_name(ws, q)} still has an AssortmentUnlock reward ({r}) for this item: change or remove it (`quest show`, `quest update`)." for q, r in rewards]
+	result["problems"] = _offer_problems(ws)
+	return _offer_result(ws, result, args)
+
+
 # --- the parser -----------------------------------------------------------------------------------------
 
 class _Parser(argparse.ArgumentParser):
@@ -1293,7 +1432,7 @@ def parser():
 	c = pr.add_parser("show", help="the project's files, and where game data, names, references and maps come from")
 	c.set_defaults(run=cmd_project_show)
 
-	c = sub.add_parser("package", help="write the project's quests, text, locks and zones as a mod's db folder for WTT-CommonLib")
+	c = sub.add_parser("package", help="write the project's quests, text, locks, zones, item spawns and new offers as a mod's db folder for WTT-CommonLib")
 	c.add_argument("--out", required=True, help="the mod's folder (db/CustomQuests and db/CustomQuestZones go in it)")
 	c.add_argument("--write", action="store_true")
 	c.add_argument("--force", action="store_true", help="write it even when the project has errors")
@@ -1461,6 +1600,37 @@ def parser():
 	c.add_argument("--spots", type=int, default=3, help="for --at: the most spots")
 	c.add_argument("--limit", type=int, default=30, help="the most items per spot")
 	c.set_defaults(run=cmd_loot_spot)
+
+	of = sub.add_parser("offers", help="list, add, change and remove the offers in the project's trader assort").add_subparsers(dest="action", required=True)
+	c = of.add_parser("list", help="the assort's offers: item, price, level, stack, buy limit, quest locks")
+	c.add_argument("--item", help="only offers whose item's name has this in it (or this item id)")
+	c.add_argument("--limit", type=int, default=500)
+	c.set_defaults(run=cmd_offers_list)
+
+	def price_options(c):
+		c.add_argument("--price", type=int, help="the price in money")
+		c.add_argument("--currency", choices=("roubles", "dollars", "euros"), help="for --price (default roubles)")
+		c.add_argument("--barter", action="append", help="instead of --price: an item and count asked for, <item>=<count> (repeatable)")
+		c.add_argument("--level", type=int, help="the trader loyalty level that sells it (1 to 4)")
+		c.add_argument("--stack", type=int, help="how many the trader has (StackObjectsCount)")
+		c.add_argument("--buy-limit", type=int, help="the most a player may buy per restock (0 for none)")
+		c.add_argument("--write", action="store_true")
+
+	c = of.add_parser("add", help="a new offer: an item or composite item, its price, level, stack, buy limit")
+	c.add_argument("--item", help="the item's name or id")
+	c.add_argument("--composite", help="instead of --item: a saved or vanilla composite item's name")
+	c.add_argument("--id", help="the offer's id (default: a new one)")
+	price_options(c)
+	c.set_defaults(run=cmd_offers_add)
+	c = of.add_parser("change", help="change an offer's price, level, stack or buy limit; the rest is kept")
+	c.add_argument("offer", help="the offer's id, or the item only one offer sells")
+	c.add_argument("--unlimited", action=argparse.BooleanOptionalAction, default=None, help="UnlimitedCount")
+	price_options(c)
+	c.set_defaults(run=cmd_offers_change)
+	c = of.add_parser("remove", help="remove an offer, and its quest locks")
+	c.add_argument("offer", help="the offer's id, or the item only one offer sells")
+	c.add_argument("--write", action="store_true")
+	c.set_defaults(run=cmd_offers_remove)
 	return p
 
 

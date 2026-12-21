@@ -33,7 +33,8 @@ relative to it:
 ```
 
 Only `quests` and `locale` are needed; a missing file is made when written. `assort` and `questassort` are needed for
-assort unlocks. `zones` is the file `zones make --write` adds to; `zone_files` (files or folders) are read for checks.
+assort unlocks and the `offers` commands (`assort` is the trader's own assort.json for a mod's trader, or a file of new
+offers for a base-game trader). `zones` is the file `zones make --write` adds to; `zone_files` (files or folders) are read for checks.
 `spawns` is the item spawn file (WTT-CommonLib's CustomLootspawns) the `spawns` commands and `zones edit` change; its
 folder says how its spawns come (`CustomSpawnpointsForced`: every raid; `CustomSpawnpoints`: as loose loot).
 `references` are files and folders whose ids are looked up too, so their names work in specs and `find`: other
@@ -81,15 +82,16 @@ For the other project's agent, add to its `CLAUDE.md` or `AGENTS.md`:
 | `quest list`, `show`, `add`, `update`, `remove` | The project's quests. `show` also reads base-game and reference quests; `remove --text` drops the quest's text too. |
 | `check` | Every problem in the project's quests, text, assort, quest locks, zone files and item spawn file (`--server`: with SPT's own code). |
 | `project init`, `show` | Project files for a WTT-CommonLib mod; what a project uses. |
-| `package` | The quests, text, quest locks, zones and item spawns in WTT-CommonLib's folders. |
+| `package` | The quests, text, quest locks, zones, item spawns and a base-game trader's new offers in WTT-CommonLib's folders. |
+| `offers list`, `add`, `change`, `remove` | The offers of the project's trader assort on their own: item, price or barter, level, stack, buy limit. |
 | `maps import`, `list`, `verify` | Read the game's maps; what is imported; check them against the game's own quests and achievements. |
 | `zones list`, `at`, `find`, `building`, `areas`, `objects`, `render` | Look at the maps: zones (`list --map --kind --source --near`), what is at a spot, places by name, buildings, pictures. |
 | `zones make`, `check`, `edit` | Make a custom zone, check zone files, or open the 3D window. |
 | `spawns list`, `check`, `make`, `change`, `remove` | The project's item spawns: put an item on a map, checked as the Zones tab checks it. |
 | `loot map`, `item`, `spot` | The base game's loot (read only): a map's, where an item spawns with its real chance, what a spot or container holds. |
 
-What has no command yet: trader offers on their own (an offer is made or unlocked only through a quest's `AssortmentUnlock` reward),
-composite items (saved ones can be used, not made), and WTT-CommonLib's `QuestSideData.json` and `QuestTimeData.json`.
+What has no command yet: composite items (saved ones can be used, not made), and WTT-CommonLib's `QuestSideData.json`
+and `QuestTimeData.json`.
 
 ## Workflow for a new quest
 
@@ -110,9 +112,9 @@ composite items (saved ones can be used, not made), and WTT-CommonLib's `QuestSi
    back into exactly the same quest (all 558 base-game quests do), so only the edit changes. Use `--out` rather than a
    shell redirect, which can write the file in an encoding `quest update` can't read.
 7. **Hand it over**: `package --out <mod folder> --write` writes the quests, their text, quest locks, the custom
-   zones they use and the item spawn file in the folders WTT-CommonLib reads (`db/CustomQuests/<trader id>/...`,
-   `db/CustomQuestZones`, `db/CustomLootspawns/<CustomSpawnpointsForced or CustomSpawnpoints>`). It refuses while
-   `check` has errors.
+   zones they use, the item spawn file and a base-game trader's new offers in the folders WTT-CommonLib reads
+   (`db/CustomQuests/<trader id>/...`, `db/CustomQuestZones`, `db/CustomLootspawns/<CustomSpawnpointsForced or
+   CustomSpawnpoints>`, `db/CustomAssortSchemes`). It refuses while `check` has errors.
 
 ## Quest specs
 
@@ -275,3 +277,21 @@ multipliers: SPT's own, or those in the app's Settings > Loot (`multipliers.from
 
 Seasonal-event items are left out, as outside the events. Use it to place an item spawn beside the game's own
 (`spawns make`), or to tell how rare an item a quest asks for is.
+
+## Trader offers
+
+`offers` works on the project's `assort` file, the same offers a quest's `AssortmentUnlock` reward makes or unlocks:
+
+- `offers list` (`--item <part of a name>`): each offer's item, price (`price`: the barter options, money or items),
+  `loyaltyLevel`, `stack`, `buyLimit` and the quest locks on it.
+- `offers add --item "Bolts" --price 12000` (`--currency dollars`, or `--barter "Screw nuts=2"` repeated; `--composite
+  <name>` for a composite item; `--level`, `--stack`, `--buy-limit`, `--id`), then `--write`.
+- `offers change <offer id, or the item only one offer sells> --price ... --level ... --write`: what isn't given is
+  kept. `offers remove <offer> --write` also removes its quest locks and names the quests whose unlock rewards are
+  left pointing at its item.
+
+How they reach the game: a mod's own trader loads its assort with the trader (the file beside its `base.json`, which
+the project edits in place), so `package` leaves it alone. For a base-game trader (Prapor, ...), `package` writes the
+offers the trader doesn't sell already to `db/CustomAssortSchemes/<assort file name>.json` as `{trader id: assort}`,
+which WTT-CommonLib merges into the trader when the mod calls `CustomAssortSchemeService.CreateCustomAssortSchemes`.
+Offers whose id the base game's assort has (when the game data read is an SPT install's) are left out.

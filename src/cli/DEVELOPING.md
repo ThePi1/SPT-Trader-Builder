@@ -33,6 +33,7 @@ so both report the same problems: those modules are shared, not part of either s
 | `cli/usage.py` | `usage`: the values the base game's quests give a field, with worked-out fields (`PSEUDO`: a counter's `steps`, a reward's `money`). |
 | `cli/servercheck.py` | `check --server`: finds `SPT_Runtime`, runs `cli/server_check --json`, turns its report into problems. |
 | `cli/package.py` | `package`: the project's files in WTT-CommonLib's folder layout. |
+| `cli/offers.py` | `offers`: the assort's offers described, found by id or item, changed; which of them `package` writes (`package`). New offers are built by `cli/spec.build_offer`, as an AssortmentUnlock's are. |
 | `cli/loot.py` | `loot`: a map's loot (`Workspace.loot`) as the Loot page gives it: a summary, an item's spots by chance, what a spot holds, the area a spot is in. |
 | `cli/spawns.py` | The project's item spawn file for `spawns` and `check`: reading it and the references' spawn files, the checks as the Zones tab runs them (`check`, `problems`), finding a spawn by Id or `map:index`, putting a new one on the floor (`place`). |
 | `maps/unity.py` | A read-only reader of the game's Unity files: serialized files, the objects the import needs, navmesh tiles. |
@@ -75,7 +76,7 @@ The app uses the same pieces: `schema/validate.validate_quests(..., zones=)` add
 - A quest's `location` is a map's `_id` (`data/locations.json`); a `Location` condition's `target` is a map key (`bigmap`). The game compares the raid's map key with `Location` targets exactly (`EFT.Quests.ConditionLocationProgressChecker`), so a map `_id` there never matches. The app's Location field and `schema/validate._check_map_keys` follow this too.
 - `Quest` targets can name another quest of the same spec file (`Resolver(batch=...)`).
 - Item rewards: parts are built from `items` / `composite` / `parts`; `value` is always `schema.rewards.item_count(parts)`.
-- Assort unlocks: `offer` (an existing offer) or `item` / `composite` with a price (a new offer via `schema.assort.new_offer_from_parts`). Either way the quest lock goes in `locks` and `apply_quest` writes it to the questassort.
+- Assort unlocks: `offer` (an existing offer) or `item` / `composite` with a price (a new offer via `build_offer`, which `schema.assort.new_offer_from_parts` builds and `offers add` uses too). Either way the quest lock goes in `locks` and `apply_quest` writes it to the questassort.
 
 **Shorthands, ref and after.** `expand()` runs on the condition lists before anything is built: it gives every `ref` an id (the condition's own `id` if it has one), writes out the shorthands (`SHORTHANDS`: `Visit`, `Kill`, `SurviveAndExtract`, each a CounterCreator spec) and turns `after` into `visibilityConditions` (CompleteCondition entries with new ids). The rest of the build sees only ordinary specs, so a shorthand's problems are reported at the written-out keys. `describe_quest` never writes shorthands. Their defaults follow `usage`: survive-and-extract counters are Completion with ExitStatus Survived and Transit (37 of 109 base-game ExitStatus steps; 65 of the 82 ExitStatus + Location counters are Completion).
 
@@ -196,7 +197,9 @@ With `--json` it prints one JSON object (`ok`, `quests`, `dropped`, `changed`, `
 
 ## Packaging (`cli/package.py`)
 
-WTT-ServerCommonLib's CustomQuestService reads `db/CustomQuests/<trader key>/{Quests,Locales,QuestAssort}` next to the mod's DLL (its log lines say "Loading quests for trader"; a trader key may be the id), and CustomQuestZoneService reads `db/CustomQuestZones`. rtt2-traders uses that layout with trader ids and an empty QuestAssort file per trader, and `package` writes the same: per trader the quests, the text of their keys, and the project's quest locks for those quests; and one zone file with every custom zone the quests use (from the project's zone files and reference files). It also writes the project's item spawn file in `db/CustomLootspawns/CustomSpawnpointsForced` or `CustomSpawnpoints` (WTTCustomLootspawnService.CreateCustomLootSpawns reads both). It doesn't package the assort (new offers for a base-game trader need the mod's code) or quest images.
+WTT-ServerCommonLib's CustomQuestService reads `db/CustomQuests/<trader key>/{Quests,Locales,QuestAssort}` next to the mod's DLL (its log lines say "Loading quests for trader"; a trader key may be the id), and CustomQuestZoneService reads `db/CustomQuestZones`. rtt2-traders uses that layout with trader ids and an empty QuestAssort file per trader, and `package` writes the same: per trader the quests, the text of their keys, and the project's quest locks for those quests; and one zone file with every custom zone the quests use (from the project's zone files and reference files). It also writes the project's item spawn file in `db/CustomLootspawns/CustomSpawnpointsForced` or `CustomSpawnpoints` (WTTCustomLootspawnService.CreateCustomLootSpawns reads both). It doesn't package quest images.
+
+**Offers.** WTT-ServerCommonLib has no loader for a trader's whole assort: a mod's own trader brings its assort itself (rtt2's `*base.json` with the `*assort.json` beside it, loaded by the mod's trader code), and `WTTCustomAssortSchemeService.CreateCustomAssortSchemes` reads `db/CustomAssortSchemes/*.json` (`{trader key or id: TraderAssort}`; keys `prapor`, `mechanic`, ... from `TraderIds.TraderMap`, or an id) and merges each into a trader already loaded: `Items.AddRange` (so an offer it has already would be there twice), prices and levels set by offer id. So `package` (`cli/offers.package`) writes the project's assort there only for a base-game trader (`GameData.traders`), keyed by its id, less the offers the game's own `traders/<id>/assort.json` has (when the game data is an SPT install's; the bundled copy has no assorts, and `package` says every offer went in). A mod's own trader's assort isn't written again.
 
 What the server does with a loaded quest (4.1 source): `QuestHelper.GetClientQuests` shows a quest with no start conditions to everyone (side comes from the quest config's lists, not the quest's `side`); accepting sends the description as the start message when there's no `startedMessageText`; `CompleteQuest` doesn't re-check conditions (the client does); `RewardHelper.ApplyRewards` handles each reward type.
 
@@ -273,6 +276,7 @@ What the server does with a loaded quest (4.1 source): `QuestHelper.GetClientQue
 - `tests/test_view3d_math.py`: triangles and picking, the camera (east right, north up from above; the ray under a pixel), the handles.
 - `tests/test_view3d_view.py`: clicks and drags in the view (no OpenGL needed; a spawn's dot from far away), and real drawings in a separate process with Qt's software OpenGL (skipped where there is none): the floor and zones, and walls cut through drawn solid.
 - `tests/test_cut_slider.py`: the height slider's stops above each storey, dragging (snapping, Shift), the keys and wheel, the heights its track spans.
+- `tests/test_cli_offers.py`: the `offers` commands, removing an offer's quest locks, and which offers `package` writes.
 - `tests/test_cli_loot.py`: the `loot` commands on a made-up SPT install, with Settings > Loot's multipliers.
 - `tests/test_cli_spawns.py`: the `spawns` commands, the spawn checks in `check` (with a made-up SPT install's loot), `project init` finding spawn files, `package` writing them.
 - `tests/test_spawns.py`: item spawn files: reading (rtt2's shape too), new and changed entries, the map names WTT finds, the checks (clashes, alternatives, quest items, money, the floor).
@@ -285,7 +289,7 @@ What the server does with a loaded quest (4.1 source): `QuestHelper.GetClientQue
 - Areas are a heuristic named after scenes, often in transliterated Russian. Room names are a heuristic too: each map names its rooms its own way.
 - `maps/places.json` names only places that were checked (some of Reserve's so far).
 - The game client reading a quest isn't checked beyond matching the base game's shapes, and WTT-CommonLib's quest loader isn't checked.
-- Trader offers: a new offer is made only through a quest's `AssortmentUnlock` reward (`cli/spec.py`); there is no command to add, change or remove an offer by itself, and `package` doesn't write the assort.
+- Offers: `offers` doesn't change an offer's item or parts (remove it and add another), and `package` can't tell a base-game trader's offers from new ones without an SPT install's game data.
 - WTT-CommonLib's `db/CustomQuests/QuestSideData.json` (faction-only quests) and `QuestTimeData.json` (date windows) are neither read, checked nor written, and quest images aren't packaged.
 - Composite items: specs can use the app's saved ones and the vanilla presets, but there is no command to make one.
 - Loot: the odds are for an unmodded server outside the seasonal events; items too big for what is left of a container are a little rarer than said; stationary weapons aren't shown.
