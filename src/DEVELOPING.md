@@ -116,5 +116,16 @@ references while it is open (`References.set_open`).
 - `python tools/build.py` (needs `pip install pyinstaller`) makes `dist/SPTTraderBuilder/`: the program, a `lib/`
   folder, `data/` with the default settings and the bundled game data, and `LICENSE`. Your own files in `data/` stay
   out. Zip the folder for a release.
+- The `.exe` gets a version resource (Properties > Details: name, version, maker) made from `data/version.txt` and
+  LICENSE's copyright line (`version_info_text` in `tools/build.py`).
+- Build with a PyInstaller bootloader you compiled yourself, not the one in PyInstaller's wheel. Much malware is packed
+  with PyInstaller too, so some antivirus engines' machine learning flags programs that carry the stock bootloader.
+  With Visual Studio Build Tools (C++) installed:
+  1. Download the source of the PyInstaller version you have (`pyinstaller-X.Y.Z.tar.gz` from PyPI) and unpack it.
+  2. In its `bootloader` folder, run `python ./waf all --target-arch=64bit`. It writes `run.exe`, `runw.exe`,
+     `run_d.exe` and `runw_d.exe` to the source's `PyInstaller/bootloader/Windows-64bit-intel/`.
+  3. Copy those four over the ones in your environment's `site-packages/PyInstaller/bootloader/Windows-64bit-intel/`.
+
+  Installing or upgrading PyInstaller puts the stock bootloader back, so do this again afterwards.
 - After an SPT update, refresh the bundled game data, the base game's profile and the server's models: see "After a
   game update" in `cli/DEVELOPING.md`.

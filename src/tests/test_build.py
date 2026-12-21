@@ -55,6 +55,39 @@ def test_every_path_the_license_names_exists():
 		assert (ROOT / path).exists(), path
 
 
+def test_the_version_numbers_come_from_version_txt():
+	assert build.version_numbers("2.0.2-tbt\r\n") == (2, 0, 2, 0)
+	assert build.version_numbers("1.2") == (1, 2, 0, 0)
+	with pytest.raises(ValueError):
+		build.version_numbers("unknown")
+
+
+def test_the_exe_gets_a_version_resource_pyinstaller_can_read(tmp_path):
+	versioninfo = pytest.importorskip("PyInstaller.utils.win32.versioninfo")
+	path = tmp_path / "version_info.txt"
+	path.write_text(build.version_info_text("2.0.2-tbt\r\n", license_text()), encoding="utf-8")
+	info = versioninfo.load_version_info_from_text_file(str(path))
+	strings = {s.name: s.val for s in info.kids[0].kids[0].kids}
+	assert strings == {
+		"CompanyName": "SPT Trader Builder Team",
+		"FileDescription": "SPT Trader Builder",
+		"FileVersion": "2.0.2",
+		"InternalName": "SPTTraderBuilder",
+		"LegalCopyright": "Copyright (c) 2025 SPT Trader Builder Team. MIT License.",
+		"OriginalFilename": "SPTTraderBuilder.exe",
+		"ProductName": "SPT Trader Builder",
+		"ProductVersion": "2.0.2",
+	}
+	assert (info.ffi.fileVersionMS, info.ffi.fileVersionLS) == ((2 << 16) | 0, (2 << 16) | 0)
+
+
+def test_the_build_writes_the_version_resource_of_this_version(tmp_path):
+	path = build.write_version_info(tmp_path / "build")
+	version = ".".join(str(n) for n in build.version_numbers(build.VERSION_FILE.read_text(encoding="utf-8"))[:3])
+	text = path.read_text(encoding="utf-8")
+	assert f"('ProductVersion', '{version}')" in text and f"('FileVersion', '{version}')" in text
+
+
 def test_the_maps_imported_from_your_game_and_your_own_files_stay_out_of_the_program():
 	data = build.ROOT / "data"
 	assert set(build._left_out(str(data), ["maps", "database", "settings.ini", "my_items.json", "references.json"])) == {
