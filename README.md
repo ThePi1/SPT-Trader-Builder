@@ -89,7 +89,7 @@ Open **Settings > Settings...** to change:
 - **Language for names**: only English is included. Other languages need the folder above.
 - **New quests**: the icon, side and trader new quests start with.
 - **Always ask for a file name when saving**: by default, Save writes to the file you opened.
-- **Draw the 3D map without the graphics card**: for a PC where the Zones tab's map stays black or the program closes when it opens. Drawing is slower.
+- **Use software OpenGL to render 3D map**: for a PC where the Zones tab's map stays black or the program closes when it opens. Drawing is slower.
 - **Enable debug options**: adds a **Debug** menu next to Help. Its two tools save a new, cleaned-up trader assort file or quest assort file made only from what the program knows (the open assort's offers; the links to known offers and quests). Nothing you have open is changed.
 - **Load last files on open**: when the program starts, open the quest, locale, trader assort and quest assort files that were open when you last closed it. It asks the same questions as File > Open, such as which trader an assort is for. Imported files are not reopened. On unless you turn it off.
 - **Copy locale into every language file**: when you save the locale, also add your quests' text to the other languages' files in the same folder.
@@ -99,7 +99,7 @@ Restart the program after changing the folder or the language.
 ## Updates and help
 
 - **Help > Check for updates** tells you if there is a newer release.
-- Found a problem or have an idea? [Open an issue](https://github.com/ThePi1/SPT-Trader-Builder/issues). If something goes wrong, turn on **Write a detailed log** in Settings and attach the `spt_trader_builder.log` file that appears next to the program.
+- Found a problem or have an idea? [Open an issue](https://github.com/ThePi1/SPT-Trader-Builder/issues). If something goes wrong, turn on **Enable detailed logging** in Settings and attach the `spt_trader_builder.log` file that appears next to the program.
 
 When you update, keep a copy of `data/settings.ini` (your settings), `data/my_items.json` (your saved item presets) and `data/references.json` (your list of reference files) before you replace the old folder, then put them back.
 

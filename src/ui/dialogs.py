@@ -43,7 +43,7 @@ class UpdatesDialog(QDialog, Ui_UpdatesForm):  # (ui/designer/updates_dialog.ui)
 
 
 _LABELS = {
-	"debug_logging": "Write a detailed log",
+	"debug_logging": "Enable detailed logging",
 	"copy_locale_to_all_languages": "Copy locale into every language file",
 	"save_asks_for_file": "Always ask for a file name when saving",
 	"load_last_files": "Load last files on open",
@@ -53,10 +53,10 @@ _LABELS = {
 	"quest_icon": "Icon",
 	"side": "Available to",
 	"trader": "Trader",
-	"show_all_fields": "Show every option",
-	"show_json_preview": "Show the JSON",
+	"show_all_fields": "Show all options",
+	"show_json_preview": "Show raw JSON",
 	"mark_uncommon_fields": "Mark uncommon fields in the Schema tab",
-	"software_3d": "Draw the 3D map without the graphics card",
+	"software_3d": "Use software OpenGL to render 3D map",
 	"locale_max_entries": "Locale tab",
 	"lookup_max_rows": "ID Lookup and pickers",
 	"problems_max_shown": "Problems under the quests",
@@ -66,21 +66,11 @@ _LABELS = {
 	"project_url": "Project address",
 }
 _TIPS = {
-	"debug_logging": "Writes spt_trader_builder.log next to the program, for troubleshooting.",
-	"copy_locale_to_all_languages": "When you save the locale file, also add the text of the open quests to the other languages' files in the same folder. Entries those files already have are kept.",
-	"save_asks_for_file": "Save normally writes to the file that was opened or last saved to. Turn this on to choose a file name every time (the dialog starts at that file).",
-	"load_last_files": "When the program starts, open the quest, locale, trader assort and quest assort files that were open when you last closed it. It asks the same questions as File > Open (the trader, for an assort). Imported files are not reopened.",
-	"enable_debug_options": "Adds a Debug menu next to Help, with tools for checking and rebuilding files. They only write the new files you choose.",
-	"database_folder": "Your SPT_Data/database folder. Empty uses the data that comes with the program. It is only read, never changed.",
+	"debug_logging": "Writes spt_trader_builder.log next to the program for troubleshooting.",
+	"copy_locale_to_all_languages": "Adds the text of open quests to other languages' locale files when you save (existing entries are not overwritten).",
 	"language": "Language used for item and trader names (en, ru, de, ...).",
-	"quest_icon": "The icon new quests start with.",
+	"quest_icon": "Default icon new quests start with.",
 	"show_all_fields": "Show rarely used options without clicking More options.",
-	"mark_uncommon_fields": "Grey out the uncommon fields (the ones under More options) in the Schema tab's field tables. Off shows every field in normal text.",
-	"software_3d": "The Zones tab's 3D map normally uses the graphics card. Turn this on if the map stays black or the program closes when the tab opens: drawing is then slower. Restart the program after changing it.",
-	"locale_max_entries": "The most entries the Locale tab lists. Search to find the rest.",
-	"lookup_max_rows": "The most rows ID Lookup and the id pickers list. Type more to narrow them down.",
-	"problems_max_shown": "The most problems listed under the quests. The count above the list is always the full total.",
-	"explorer_max_problems": "The most problems listed after checking a file in the Schema tab.",
 }
 _TABS = (
 	("General", ("debug_logging", "copy_locale_to_all_languages", "save_asks_for_file", "load_last_files", "enable_debug_options", "show_all_fields", "show_json_preview", "mark_uncommon_fields", "software_3d")),
@@ -176,15 +166,11 @@ class SettingsDialog(QDialog, Ui_SettingsForm):
 
 
 LOOT_NOTE = (
-	"The Loot page works out its chances with each map's loot multipliers from your SPT files (shown in grey). If your "
-	"server uses other values, enter them here; leave a box empty to use SPT's."
+	"Loot is calculated using SPT's default multipliers for loose loot and containers. You can change the values here to "
+	"change their calculated chances of appearing in raid."
 )
-LOOT_UNKNOWN = "No SPT files with loot were found, so SPT's values aren't known (?)."
+LOOT_UNKNOWN = "No SPT files with loot were found, so SPT's values aren't known (yet)."
 LOOT_COLUMNS = (("loose_loot_multipliers", "Loose loot"), ("container_loot_multipliers", "Containers"))
-LOOT_TIPS = {
-	"loose_loot_multipliers": "looseLootMultiplier (SPT_Data/configs/location.json): scales how many loose loot spots a raid uses.",
-	"container_loot_multipliers": "staticLootMultiplier (SPT_Data/configs/location.json): scales how many items each container gets.",
-}
 
 
 class LootMultipliers(QWidget):
@@ -219,7 +205,6 @@ class LootMultipliers(QWidget):
 				box.setPlaceholderText(f"{spt[column - 1]:g}" if spt else "?")
 				if key.lower() in self.kept[setting]:
 					box.setText(f"{self.kept[setting][key.lower()]:g}")
-				box.setToolTip(LOOT_TIPS[setting])
 				self.table.setCellWidget(row, column, box)
 				self.boxes[(key.lower(), setting)] = box
 		layout.addWidget(self.table, 1)

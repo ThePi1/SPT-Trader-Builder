@@ -416,7 +416,7 @@ class MapView(QOpenGLWidget):
 		if not (ok and program.link()):
 			self.gl_problem = (
 				"The 3D view needs OpenGL 2.1 or later" + (f"; this computer supports {self.renderer}" if self.renderer else "")
-				+ ". Settings > General > 'Draw the 3D map without the graphics card' may help."
+				+ ". Settings > General > 'Use software OpenGL to render 3D map' may help."
 			)
 			return
 		self._program = program
