@@ -82,7 +82,7 @@
        <item>
         <widget class="QPushButton" name="copyButton">
          <property name="text">
-          <string>Make my own copy</string>
+          <string>Make copy of selected</string>
          </property>
         </widget>
        </item>

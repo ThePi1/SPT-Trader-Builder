@@ -166,7 +166,7 @@ Conditions point at zones by id: `PlaceBeacon` and `LeaveItemAtLocation` (`zoneI
 
 `maps import [game folder]` reads the game client's scenes once (about two minutes) into `data/maps`: every map's
 quest zones, its walkable floor (the bots' navigation mesh), the walls and floors players bump into (for the 3D view
-and the floor checks), its areas and every named object. It stays on this
+and the floor checks), its areas, where its loot containers are (for the Zones tab's Loot page) and every named object. It stays on this
 computer. Re-run it after a game update, then `maps verify <SPT_Data/database folder>`: every zone that version's own
 quests use should be found (a few ids the game itself lacks are listed). Without an import, `check` can't tell a
 misspelt zone id from a game one; `maps list` says what is imported and from which game version (`game_version`;

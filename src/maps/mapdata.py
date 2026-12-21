@@ -1,9 +1,10 @@
 """The maps' quest zones and floors, imported from the game's own files.
 
-``import_maps`` reads the game client's scenes (see maps.unity) and writes four files per map into the maps folder:
+``import_maps`` reads the game client's scenes (see maps.unity) and writes five files per map into the maps folder:
 ``<location>.json`` with the quest zones the game has (their id, kind and box) and the map's areas (where its places,
-such as the dorms, are), ``<location>.navmesh.json.gz`` with the walkable floor (the navigation mesh), and
-``<location>.objects.json.gz`` with every named object and where it is (for finding places by name) and
+such as the dorms, are), ``<location>.navmesh.json.gz`` with the walkable floor (the navigation mesh),
+``<location>.objects.json.gz`` with every named object and where it is (for finding places by name),
+``<location>.containers.json`` with where each loot container is (for maps.loot) and
 ``<location>.walls.npz`` with the walls and floors players bump into (maps.walls, for the 3D view). That data comes
 from the game, so it stays on the user's computer (the folder is not part of the repository). Each file is swapped in
 when written, so the maps can be read while they are imported again. The game's version is kept in the json
@@ -240,6 +241,48 @@ def scene_zones(sf, scripts, scene):
 	return zones
 
 
+CONTAINER_CLASS = "LootableContainer"
+_ITEM_ID = re.compile("[0-9a-f]{24}")
+
+
+def _texts(raw):
+	"""The texts in an object's bytes, in order: a length (2 to 120), that many plain characters, then zeros up to 4
+	bytes. (Guessed from the bytes: a number can look like one, but hardly ever does.)"""
+	found, i = [], 0
+	while i + 8 <= len(raw):
+		size = int.from_bytes(raw[i:i + 4], "little")
+		end = i + 4 + size
+		full = i + 4 + (size + 3) // 4 * 4
+		if 2 <= size <= 120 and full <= len(raw) and all(32 <= c < 127 for c in raw[i + 4:end]) and not any(raw[end:full]):
+			found.append(raw[i + 4:end].decode("ascii"))
+			i = full
+		else:
+			i += 4
+	return found
+
+
+def scene_containers(sf, scripts):
+	"""The loot containers in one scene file: {container id: (x, y, z)}. SPT's loot files name containers by this id and
+	give no positions (see maps.loot). A LootableContainer's fields aren't all known, so the id is found by its place
+	among its texts: the first that isn't an item id (a locked one's key comes before it), with an item id, what the
+	container is, after it."""
+	found = {}
+	transforms = U.TransformCache(sf)
+	for path_id in sf.of_class(U.MONO_BEHAVIOUR):
+		if scripts.class_of(sf, sf.script_index(path_id)) != CONTAINER_CLASS:
+			continue
+		try:
+			behaviour = U.read_behaviour(sf, path_id)
+			start, size, _type = sf.objects[path_id]
+			texts = _texts(bytes(sf.data[behaviour.reader.pos:sf.data_offset + start + size]))
+			at = next((i for i, text in enumerate(texts) if not _ITEM_ID.fullmatch(text)), len(texts))
+			if any(_ITEM_ID.fullmatch(text) for text in texts[at + 1:]) and texts[at] not in found:
+				found[texts[at]] = transforms.world(_transform_of(sf, behaviour.game_object[1]))[1]
+		except (U.FormatError, KeyError, IndexError, struct.error):
+			continue
+	return found
+
+
 # Words in the names of the scenes that hold a map's lighting, sound, bots and so on rather than a place
 _NOT_AREAS = {
 	"ai", "high", "light", "sound", "culling", "scripts", "design", "designmain", "designstuff", "stuff", "terrain", "background",
@@ -342,7 +385,7 @@ def import_maps(game_dir, out_dir=None, locations=None, progress=None):
 	say = progress or (lambda text: None)
 	data_dir = Path(game_dir) / "EscapeFromTarkov_Data"
 	if not (data_dir / "globalgamemanagers").is_file():
-		raise FileNotFoundError(f"No EscapeFromTarkov_Data\\globalgamemanagers in {game_dir}: is this the game's folder?")
+		raise FileNotFoundError(f"Unable to find 'EscapeFromTarkov_Data\\globalgamemanagers' - is this the correct root game folder?")
 	from maps import walls as W  # (numpy)
 
 	version = game_version(game_dir)
@@ -368,17 +411,18 @@ def import_maps(game_dir, out_dir=None, locations=None, progress=None):
 		for location in wanted:
 			spec = LOCATIONS[location]
 			mine = [(i, s) for i, s in enumerate(scenes) if spec.has(s)]
-			zones, areas, tiles, objects, placed = [], [], [], {}, []
+			zones, areas, tiles, objects, placed, containers = [], [], [], {}, [], {}
 			for index, scene in mine:
 				if index not in scene_cache:
 					say(f"{location}: {scene.rsplit('/', 1)[-1]}")
 					scene_cache[index] = _read_scene(
 						data_dir / f"level{index}",
-						lambda sf: (scene_zones(sf, scripts, scene), scene_area(sf, scene), scene_objects(sf), W.scene_walls(sf, meshes, layers)),
-						([], None, [], []),
+						lambda sf: (scene_zones(sf, scripts, scene), scene_area(sf, scene), scene_objects(sf), W.scene_walls(sf, meshes, layers), scene_containers(sf, scripts)),
+						([], None, [], [], {}),
 					)
-				found_zones, area, found_objects, found_walls = scene_cache[index]
+				found_zones, area, found_objects, found_walls, found_containers = scene_cache[index]
 				placed += found_walls
+				containers.update(found_containers)
 				zones += found_zones
 				if area:
 					areas.append(area)
@@ -413,9 +457,11 @@ def import_maps(game_dir, out_dir=None, locations=None, progress=None):
 					"polygons": [list(verts) for verts, _area in navmesh.polygons],
 				}, f, separators=(",", ":"))
 			_write_objects(out_dir / f"{location}{OBJECTS_SUFFIX}", objects)
+			jsonio.write_json(out_dir / f"{location}{CONTAINERS_SUFFIX}", {"format": FORMAT, "containers": {n: _round(at, 2) for n, at in containers.items()}}, indent=None)
 			wall_triangles = W.write(out_dir / f"{location}{W.WALLS_SUFFIX}", placed, meshes)
 			summary[location] = {
-				"zones": len(zones), "areas": len(areas), "polygons": len(navmesh), "objects": len(objects), "wall_triangles": wall_triangles,
+				"zones": len(zones), "areas": len(areas), "polygons": len(navmesh), "objects": len(objects), "containers": len(containers),
+				"wall_triangles": wall_triangles,
 				"file": str(path),
 			}
 	finally:
@@ -449,6 +495,7 @@ def _read_scene(path, read, default):
 
 NAVMESH_SUFFIX = ".navmesh.json.gz"
 OBJECTS_SUFFIX = ".objects.json.gz"
+CONTAINERS_SUFFIX = ".containers.json"
 
 
 class ObjectIndex:
@@ -506,6 +553,7 @@ class MapData:
 		self.areas = record.get("areas", [])
 		self._navmesh = None
 		self._objects = None
+		self._containers = None
 		self._walls = None
 		self._floors = None
 
@@ -514,10 +562,10 @@ class MapData:
 		key = location_key(location) or location
 		path = maps_dir(folder) / f"{key}.json"
 		if not path.is_file():
-			raise FileNotFoundError(f"The map {location} hasn't been imported (no {path}).")
+			raise FileNotFoundError(f"Map {location} hasn't been imported yet (no {path}).")
 		record = jsonio.read_json(path)
 		if record.get("format") != FORMAT:
-			raise ValueError(f"{path} was imported by another version of this program: import the maps again.")
+			raise ValueError(f"{path} was imported by another version of this program. Import the maps again.")
 		return cls(record, path)
 
 	@property
@@ -550,6 +598,19 @@ class MapData:
 				self._objects = ObjectIndex(json.load(f))
 		return self._objects
 
+	@property
+	def containers(self):
+		"""Where the map's loot containers are, {container id: [x, y, z]} (see scene_containers), or None when it was
+		imported before they were read."""
+		if self._containers is None:
+			path = self.path.with_name(f"{self.location}{CONTAINERS_SUFFIX}") if self.path else None
+			if path is None or not path.is_file():
+				return None
+			try:
+				self._containers = jsonio.read_json(path).get("containers") or {}
+			except (OSError, ValueError, AttributeError):
+				return None
+		return self._containers
 
 	@property
 	def walls(self):
@@ -580,11 +641,11 @@ class MapData:
 		fraction) is told what is being done and how far along the whole is; it isn't called when nothing is left to do."""
 		steps = []  # [(what is done, its share of the time (as measured on Lighthouse and Interchange), doing it)]
 		if self._navmesh is None:
-			steps.append(("Reading the floor map", 0.2, lambda part: self.navmesh))
+			steps.append(("Reading floor map", 0.2, lambda part: self.navmesh))
 		if self._walls is None:
-			steps.append(("Reading the walls", 0.3, self.read_walls))
+			steps.append(("Reading walls", 0.3, self.read_walls))
 		if self._walls is None or (self._walls and not self._walls.is_prepared()):
-			steps.append(("Working out where players can stand", 0.5, lambda part: self.walls and self.walls.prepare(progress=part)))
+			steps.append(("Parsing navmesh", 0.5, lambda part: self.walls and self.walls.prepare(progress=part)))
 		say = progress or (lambda text, fraction: None)
 		total, done = sum(share for _t, share, _do in steps), 0.0
 		for text, share, do in steps:

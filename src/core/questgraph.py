@@ -9,13 +9,13 @@ before this one can start (or be finished), or whose completion makes this one f
 from dataclasses import dataclass, field
 
 OPEN, REFERENCE, GAME, UNKNOWN = "open", "reference", "game", "unknown"
-SOURCE_LABEL = {OPEN: "Your quests", REFERENCE: "Reference files", GAME: "Base game", UNKNOWN: "Not found"}
+SOURCE_LABEL = {OPEN: "Your quests", REFERENCE: "Reference files", GAME: "Base game"}
 
 # the kinds of link
 COMPLETED, STARTED, FAILED, ANY, FAILS = "completed", "started", "failed", "any", "fails"
-KIND_LABEL = {
+KIND_LABEL = {  # (the ones that put quests in order: the legend; "fails": what pointing at the link says)
 	COMPLETED: "after completing", STARTED: "after starting", FAILED: "after failing", ANY: "after it reaches a state",
-	FAILS: "fails this quest when it is done",
+	FAILS: "fail linked quest when done",
 }
 ORDERING = (COMPLETED, STARTED, FAILED, ANY)  # (the kinds of link that put one quest after another; "fails" does not)
 # where in the quest the condition is
@@ -42,7 +42,7 @@ class Edge:
 
 	def words(self):
 		states = " or ".join(STATUS_WORDS.get(s, str(s)) for s in self.statuses)
-		return f"{states}" + (f", then a wait of {wait_words(self.wait)}" if self.wait else "")
+		return f"{states}" + (f", then wait {wait_words(self.wait)}" if self.wait else "")
 
 
 @dataclass
@@ -111,7 +111,7 @@ def _targets(condition):
 
 
 def _compare(method):
-	return {">=": "at least", ">": "above", "<=": "at most", "<": "below", "==": "exactly", "!=": "not"}.get(method, "")
+	return method if method in (">=", ">", "<=", "<", "==", "!=") else ""
 
 
 def _quest_conditions(quest):
@@ -137,7 +137,7 @@ def node_from(quest_id, quest, source, source_name="", name="", trader_name=lamb
 			if node.level is None and condition.get("compareMethod") in (">=", ">", "==", None):
 				node.level = int(value)
 		elif kind in ("TraderLoyalty", "TraderStanding") and isinstance(value, (int, float)):
-			who = trader_name(condition.get("target")) or "A trader"
+			who = trader_name(condition.get("target")) or "Unknown trader"
 			what = "loyalty level" if kind == "TraderLoyalty" else "standing"
 			node.notes.append(f"{who} {what} {_compare(condition.get('compareMethod'))} {value:g}".replace("  ", " "))
 	return node

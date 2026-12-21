@@ -71,8 +71,8 @@ class LookupView(QWidget, Ui_LookupForm):
 		if shown:
 			self.table.selectRow(0)
 		self.note.setText(
-			f"Showing the first {most} of {len(found)}. Type more to narrow it down." if len(found) > most
-			else f"{len(found)} found." if self.search.text() else f"{len(found)} in total."
+			f"Showing the first {most} of {len(found)}." if len(found) > most
+			else f"{len(found)} found." if self.search.text() else f"Showing {len(found)}."
 		)
 
 	def selected_ids(self):
@@ -111,7 +111,7 @@ class PickerDialog(QDialog, Ui_PickerForm):
 
 
 class LookupTab(QWidget, Ui_LookupTabForm):
-	"""The 'Find IDs' tab: search everything, copy an id or a name. The buttons are ui/designer/lookup_tab.ui."""
+	"""The 'ID Lookup' tab: search everything, copy an id or a name. The buttons are ui/designer/lookup_tab.ui."""
 
 	def __init__(self, rows, settings=None, parent=None):
 		super().__init__(parent)

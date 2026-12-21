@@ -498,7 +498,7 @@ def test_the_item_reward_form_has_no_how_many_and_keeps_value_in_step_with_the_s
 	item = registry.new_item("reward", "Item")
 	form = forms.FormWidget(spec)
 	form.bind(item)
-	assert "How many" not in [label.text() for label in form.findChildren(QLabel)]
+	assert "Quantity" not in [label.text() for label in form.findChildren(QLabel)]
 	control = next(c for c in form.controls if c.field.key == "items")
 	control.editor.parts.append({"_id": "a" * 24, "_tpl": "b" * 24, "upd": {"StackObjectsCount": 4}})
 	control.editor.changed.emit()

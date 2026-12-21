@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QApplication
 from core.documents import Document
 from schema import validate
 from schema.issues import errors
-from ui.quest_outline import ROLE, QuestOutline
+from ui.quest_outline import ROLE, JsonDialog, QuestOutline
 
 
 def fix_trader(doc):
@@ -34,6 +34,40 @@ def make(data=None):
 	doc = Document(data if data is not None else {})
 	outline.set_document(doc)
 	return outline, doc
+
+
+def test_conditions_and_rewards_are_laid_out_the_same_way(app):
+	outline, doc = make()
+	outline.add_quest()
+
+	def shape(item):
+		return {item.child(i).text(0): shape(item.child(i)) for i in range(item.childCount())}
+
+	root = outline.tree.topLevelItem(0)
+	expected = {
+		"Conditions": {"Start (0)": {}, "Finish (0)": {}, "Fail (0)": {}},
+		"Rewards": {"Started (0)": {}, "Success (0)": {}, "Fail (0)": {}},
+	}
+	assert shape(root) == expected and [list(lists) for lists in shape(root).values()] == [list(lists) for lists in expected.values()]
+	for i, what in enumerate(("condition", "reward")):  # (each heading says to choose one of its lists)
+		outline.tree.setCurrentItem(root.child(i))
+		assert outline.pane_layout.itemAt(0).widget().text() == f"Select a timing to add a {what}."
+
+
+def test_the_json_window_says_what_is_wrong_and_stays_open(app):
+	for data, text, message in (({}, "[]", "An object { ... } is expected."), ([], "{}", "A list is expected."), ({}, "{", "Invalid JSON: ")):
+		dialog = JsonDialog(data)
+		dialog.text.setPlainText(text)
+		dialog._ok()
+		assert dialog.message.text().startswith(message) and dialog.result_value is None
+
+
+def test_a_quest_file_without_conditions_or_rewards_still_shows_both_headings(app):
+	outline, doc = make({"a" * 24: {"_id": "a" * 24, "QuestName": "Bare"}})
+	for name in ("conditions", "rewards"):
+		outline.tree.setCurrentItem(next(i for i in outline._walk() if i.data(0, ROLE).group == name))
+		outline.add_item("task" if name == "conditions" else "reward", "Level" if name == "conditions" else "Experience")
+	assert len(doc.data["a" * 24]["conditions"]["AvailableForFinish"]) == 1 and len(doc.data["a" * 24]["rewards"]["Success"]) == 1
 
 
 def test_new_quest_task_reward_are_valid(app):
@@ -215,4 +249,4 @@ def test_the_when_row_offers_every_list(app):
 	assert any([c.itemText(i) for i in range(c.count())] == ["Start", "Finish", "Fail"] for c in combos)
 	outline.add_item("reward", "Experience")
 	combos = outline.findChildren(QComboBox)
-	assert any([c.itemText(i) for i in range(c.count())] == ["Success", "Started", "Fail"] for c in combos)
+	assert any([c.itemText(i) for i in range(c.count())] == ["Started", "Success", "Fail"] for c in combos)

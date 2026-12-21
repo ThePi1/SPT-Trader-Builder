@@ -38,7 +38,6 @@ class ImportDialog(QDialog, Ui_ImportForm):
 		self.use_as_references = False  # (set by the "Use as references only" button)
 		self.buttons.button(QDialogButtonBox.StandardButton.Ok).setText("Import")
 		self.referenceButton = self.buttons.addButton("Use as references only", QDialogButtonBox.ButtonRole.ActionRole)
-		self.referenceButton.setToolTip("Keep these files for looking up ids only: nothing is merged into the files you have open")
 		self.referenceButton.clicked.connect(self._use_as_references)
 		self.table.setRowCount(len(items))
 		self.combos = []
@@ -135,9 +134,9 @@ class ImportDialog(QDialog, Ui_ImportForm):
 		self.table.blockSignals(False)
 		parts = [_count_words(kind, plan.adds(kind)) for kind in M.ORDER if plan.adds(kind)]
 		conflicts = sum(c.conflicts for c in plan.total.values())
-		replaced = {M.KEEP: "kept as they are", M.REPLACE: "replaced by the imported ones", M.BOTH: "kept next to the imported ones"}[self.policy]
-		text = ("Will add " + ", ".join(parts) + ".") if parts else "Nothing new to add."
+		replaced = {M.KEEP: "kept as they are", M.REPLACE: "replaced by imported ones", M.BOTH: "kept next to imported ones"}[self.policy]
+		text = ("To add: " + ", ".join(parts) + ".") if parts else "Nothing new to add."
 		if conflicts:
-			text += f" {conflicts} that differ from what you have will be {replaced}."
+			text += f" {conflicts} that differ will be {replaced}."
 		self.summaryLabel.setText(text)
 		self.buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(bool(plan.changed))

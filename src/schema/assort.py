@@ -123,10 +123,10 @@ def validate_assort(assort):
 			issues.append(Issue(WARNING, ("loyal_level_items", rid), "This item has no trader level."))
 	for rid in barter:
 		if rid not in roots:
-			issues.append(Issue(WARNING, ("barter_scheme", rid), "A price for an item the trader doesn't sell."))
+			issues.append(Issue(WARNING, ("barter_scheme", rid), "This price belongs to no offer."))
 	for rid, level in levels.items():
 		if level not in LEVELS:
-			issues.append(Issue(WARNING, ("loyal_level_items", rid), "Trader level should be 1 to 4."))
+			issues.append(Issue(WARNING, ("loyal_level_items", rid), "Trader level should be 1, 2, 3, or 4."))
 	return issues
 
 
@@ -301,22 +301,14 @@ def parts_word(count):
 	return f"{count} part{'' if count == 1 else 's'}"
 
 
-def preview_differences(assort, offer_id, reward, trader_id=None):
-	"""How the reward's preview differs from the offer, as short phrases ([] when it is the same)."""
+def preview_differs(assort, offer_id, reward, trader_id=None):
+	"""True if the reward's preview isn't the offer: no item, another main item or other parts, another level, or (when
+	trader_id is given) another trader."""
 	root = reward_root(reward)
-	if root is None:
-		return ["the preview has no item"]
-	found = []
-	if root.get("_tpl") != offer_tpl(assort, offer_id):
-		found.append("a different main item")
-	elif reward_structure(reward) != offer_structure(assort, offer_id):
-		found.append(f"{parts_word(len(reward.get('items') or []))} in the preview, {parts_word(len(offer_parts(assort, offer_id)))} in the offer")
+	if root is None or root.get("_tpl") != offer_tpl(assort, offer_id) or reward_structure(reward) != offer_structure(assort, offer_id):
+		return True
 	level = assort.get("loyal_level_items", {}).get(offer_id)
-	if level is not None and reward.get("loyaltyLevel") != level:
-		found.append(f"level {reward.get('loyaltyLevel')} in the quest, {level} in the offer")
-	if trader_id and reward.get("traderId") != trader_id:
-		found.append("another trader")
-	return found
+	return (level is not None and reward.get("loyaltyLevel") != level) or bool(trader_id and reward.get("traderId") != trader_id)
 
 
 def refresh_unlock(reward, assort, offer_id, trader_id=None, ids=new_id):
@@ -345,10 +337,9 @@ def unlock_state(assort, locks, quest_id, timing, reward, trader_id=None):
 	if owner is None and not exact and len(same_item) == 1:
 		owner = same_item[0]
 	if owner is not None and owner in locked:
-		found = preview_differences(assort, owner, reward, trader_id)
-		if not found:
+		if not preview_differs(assort, owner, reward, trader_id):
 			return "ok", "The preview is the same as the offer locked to this quest.", owner, False
-		return "note", "The offer locked to this quest differs from the preview: " + "; ".join(found) + ".", owner, True
+		return "note", "The quest preview differs from the offer locked to this quest.", owner, True
 	if exact:
 		where = "None of them is locked to this quest." if len(exact) > 1 else "It is not locked to this quest."
 		return "note", f"The trader assort has {len(exact)} offer{'' if len(exact) == 1 else 's'} for these parts. {where}", owner, False
@@ -428,11 +419,11 @@ def validate_composite(composite):
 	issues = []
 	parts = composite.get("items") if isinstance(composite, dict) else None
 	if not isinstance(parts, list) or not parts:
-		return [Issue(ERROR, ("items",), "A composite item needs at least one part.")]
+		return [Issue(ERROR, ("items",), "An item preset needs at least one part.")]
 	_parts_issues(parts, ("items",), issues, rooted=False)
 	roots = [p for p in parts if isinstance(p, dict) and (not p.get("parentId") or p.get("parentId") == ROOT)]
 	if len(roots) != 1:
-		issues.append(Issue(WARNING, ("items",), "A composite item should have exactly one main part."))
+		issues.append(Issue(WARNING, ("items",), "An item preset should have exactly one main part."))
 	for i, p in enumerate(parts):
 		for e in server.check_record(p, "Item", ("items", i)):
 			issues.append(e if isinstance(e, Issue) else Issue(ERROR, ("items", i), str(e)))

@@ -1,8 +1,10 @@
 """Small dialogs: About, Check for updates, Settings."""
 
+from PySide6.QtCore import QLocale, Qt
+from PySide6.QtGui import QDoubleValidator
 from PySide6.QtWidgets import (
-	QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout, QLineEdit, QMessageBox, QPushButton,
-	QSpinBox, QWidget,
+	QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox,
+	QPushButton, QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from core import settings as S
@@ -41,7 +43,7 @@ class UpdatesDialog(QDialog, Ui_UpdatesForm):  # (ui/designer/updates_dialog.ui)
 
 
 _LABELS = {
-	"debug_logging": "Write a detailed log",
+	"debug_logging": "Enable detailed logging",
 	"copy_locale_to_all_languages": "Copy locale into every language file",
 	"save_asks_for_file": "Always ask for a file name when saving",
 	"load_last_files": "Load last files on open",
@@ -51,34 +53,24 @@ _LABELS = {
 	"quest_icon": "Icon",
 	"side": "Available to",
 	"trader": "Trader",
-	"show_all_fields": "Show every option",
-	"show_json_preview": "Show the JSON",
-	"mark_uncommon_fields": "Mark uncommon fields in the Schema Explorer",
-	"software_3d": "Draw the 3D map without the graphics card",
+	"show_all_fields": "Show all options",
+	"show_json_preview": "Show raw JSON",
+	"mark_uncommon_fields": "Mark uncommon fields in the Schema tab",
+	"software_3d": "Use software OpenGL to render 3D map",
 	"locale_max_entries": "Locale tab",
-	"lookup_max_rows": "Find IDs and pickers",
+	"lookup_max_rows": "ID Lookup and pickers",
 	"problems_max_shown": "Problems under the quests",
-	"explorer_max_problems": "Schema Explorer file check",
+	"explorer_max_problems": "Schema file check",
 	"version_file": "Version file",
 	"version_url": "Latest version address",
 	"project_url": "Project address",
 }
 _TIPS = {
-	"debug_logging": "Writes spt_trader_builder.log next to the program, for troubleshooting.",
-	"copy_locale_to_all_languages": "When you save the locale file, also add the text of the open quests to the other languages' files in the same folder. Entries those files already have are kept.",
-	"save_asks_for_file": "Save normally writes to the file that was opened or last saved to. Turn this on to choose a file name every time (the dialog starts at that file).",
-	"load_last_files": "When the program starts, open the quest, locale, trader assort and quest assort files that were open when you last closed it. It asks the same questions as File > Open (the trader, for an assort). Imported files are not reopened.",
-	"enable_debug_options": "Adds a Debug menu next to Help, with tools for checking and rebuilding files. They only write the new files you choose.",
-	"database_folder": "Your SPT_Data/database folder. Empty uses the data that comes with the program. It is only read, never changed.",
+	"debug_logging": "Writes spt_trader_builder.log next to the program for troubleshooting.",
+	"copy_locale_to_all_languages": "Adds the text of open quests to other languages' locale files when you save (existing entries are not overwritten).",
 	"language": "Language used for item and trader names (en, ru, de, ...).",
-	"quest_icon": "The icon new quests start with.",
+	"quest_icon": "Default icon new quests start with.",
 	"show_all_fields": "Show rarely used options without clicking More options.",
-	"mark_uncommon_fields": "Grey out the uncommon fields (the ones under More options) in the Schema Explorer's field tables. Off shows every field in normal text.",
-	"software_3d": "The Zones tab's 3D map normally uses the graphics card. Turn this on if the map stays black or the program closes when the tab opens: drawing is then slower. Restart the program after changing it.",
-	"locale_max_entries": "The most entries the Locale tab lists. Search to find the rest.",
-	"lookup_max_rows": "The most rows Find IDs and the id pickers list. Type more to narrow them down.",
-	"problems_max_shown": "The most problems listed under the quests. The count above the list is always the full total.",
-	"explorer_max_problems": "The most problems listed after checking a file in the Schema Explorer.",
 }
 _TABS = (
 	("General", ("debug_logging", "copy_locale_to_all_languages", "save_asks_for_file", "load_last_files", "enable_debug_options", "show_all_fields", "show_json_preview", "mark_uncommon_fields", "software_3d")),
@@ -91,9 +83,10 @@ _TABS = (
 
 class SettingsDialog(QDialog, Ui_SettingsForm):
 	"""Edits the settings; OK saves them to settings.ini. The window is ui/designer/settings_dialog.ui;
-	its tabs and their controls are made from the list of settings."""
+	its tabs and their controls are made from the list of settings, but for the Loot tab's table (LootMultipliers).
+	loot: ({map key: its name}, {map key (lower case): (SPT's looseLootMultiplier, staticLootMultiplier)}) for that table."""
 
-	def __init__(self, settings, gamedata=None, parent=None):
+	def __init__(self, settings, gamedata=None, parent=None, loot=None):
 		super().__init__(parent)
 		self.setupUi(self)
 		self.settings, self.controls = settings, {}
@@ -106,6 +99,12 @@ class SettingsDialog(QDialog, Ui_SettingsForm):
 				self.controls[key] = control
 				form.addRow(_LABELS[key], control)
 			self.tabs.addTab(page, title)
+		maps, defaults = loot or ({}, {})
+		self.loot = LootMultipliers(settings, maps or {key: key for key in sorted(defaults)}, defaults)
+		self.tabs.insertTab(self.tabs.count() - 1, self.loot, "Loot")  # (before Updates)
+		self.resize(  # (every tab's name in view, and room for the Loot page's table)
+			max(self.sizeHint().width(), self.tabs.tabBar().sizeHint().width() + 2 * self.layout().contentsMargins().left() + 8), max(self.sizeHint().height(), 480),
+		)
 
 	def _make(self, setting, gamedata):
 		value = getattr(self.settings, setting.key)
@@ -151,6 +150,7 @@ class SettingsDialog(QDialog, Ui_SettingsForm):
 				out[key] = control.text()
 			else:
 				out[key] = control.text().strip()
+		out.update(self.loot.values())
 		return out
 
 	def accept(self):
@@ -163,6 +163,75 @@ class SettingsDialog(QDialog, Ui_SettingsForm):
 			QMessageBox.warning(self, "Settings", f"The settings could not be saved.\n\n{e}")
 			return
 		super().accept()
+
+
+LOOT_NOTE = (
+	"Loot is calculated using SPT's default multipliers for loose loot and containers. You can change the values here to "
+	"change their calculated chances of appearing in raid."
+)
+LOOT_UNKNOWN = "No SPT files with loot were found, so SPT's values aren't known (yet)."
+LOOT_COLUMNS = (("loose_loot_multipliers", "Loose loot"), ("container_loot_multipliers", "Containers"))
+
+
+class LootMultipliers(QWidget):
+	"""Settings > Loot: a map's loot multipliers where they differ from SPT's own, for the Loot page's chances. A row a map;
+	an empty box is SPT's value (its placeholder). Maps the table doesn't list keep what the file says."""
+
+	def __init__(self, settings, maps, defaults):
+		super().__init__()
+		self.kept = {key: S.map_multipliers(settings, key) for key, _title in LOOT_COLUMNS}
+		layout = QVBoxLayout(self)
+		note = QLabel(LOOT_NOTE if defaults else f"{LOOT_NOTE} {LOOT_UNKNOWN}")
+		note.setWordWrap(True)
+		layout.addWidget(note)
+		self.table = QTableWidget(len(maps), 1 + len(LOOT_COLUMNS))
+		self.table.setHorizontalHeaderLabels(["Map"] + [title for _key, title in LOOT_COLUMNS])
+		self.table.verticalHeader().hide()
+		self.table.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
+		self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+		self.boxes = {}  # {(map key, setting key): its QLineEdit}
+		for row, (key, name) in enumerate(maps.items()):
+			item = QTableWidgetItem(name)
+			item.setFlags(Qt.ItemFlag.ItemIsEnabled)
+			self.table.setItem(row, 0, item)
+			spt = defaults.get(key.lower())
+			for column, (setting, _title) in enumerate(LOOT_COLUMNS, 1):
+				box = QLineEdit()
+				numbers = QDoubleValidator(0.0, S.MOST_MULTIPLIER, 3, box)
+				numbers.setLocale(QLocale.c())  # (a point for the decimals, as the file has them, whatever the computer's language)
+				numbers.setNotation(QDoubleValidator.Notation.StandardNotation)
+				box.setValidator(numbers)
+				box.setFrame(False)
+				box.setPlaceholderText(f"{spt[column - 1]:g}" if spt else "?")
+				if key.lower() in self.kept[setting]:
+					box.setText(f"{self.kept[setting][key.lower()]:g}")
+				self.table.setCellWidget(row, column, box)
+				self.boxes[(key.lower(), setting)] = box
+		layout.addWidget(self.table, 1)
+		reset = QPushButton("Use SPT's values")
+		reset.clicked.connect(lambda: [box.clear() for box in self.boxes.values()])
+		buttons = QHBoxLayout()
+		buttons.addWidget(reset)
+		buttons.addStretch(1)
+		layout.addLayout(buttons)
+
+	def values(self):
+		"""{setting key: its text} (map=number, ...): the boxes filled in, and what the file has for maps not listed."""
+		out = {}
+		for setting, _title in LOOT_COLUMNS:
+			chosen = {name: f"{value:g}" for name, value in self.kept[setting].items()}
+			for (name, which), box in self.boxes.items():
+				if which == setting:
+					text = box.text().strip()
+					if text:
+						try:
+							chosen[name] = f"{float(text):g}"
+						except ValueError:
+							chosen[name] = text  # (the saving says what is wrong with it)
+					else:
+						chosen.pop(name, None)
+			out[setting] = ", ".join(f"{name}={text}" for name, text in sorted(chosen.items()))
+		return out
 
 
 class _FolderEdit(QWidget):

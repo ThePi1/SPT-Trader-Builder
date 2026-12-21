@@ -78,7 +78,7 @@ from PySide6.QtWidgets import QApplication, QSpinBox
 from core.documents import Document
 from core.gamedata import GameData
 from core.paths import BUNDLED_DATABASE_DIR
-from schema.issues import ERROR, Issue
+from schema.issues import ERROR, WARNING, Issue
 from ui import updates
 from ui.dialogs import SettingsDialog
 from ui.explorer_tab import CheckPage
@@ -104,7 +104,7 @@ def settings_with(tmp_path, **values):
 def test_the_locale_tab_shows_no_more_than_the_limit(app, tmp_path):
 	locale = Document({f"key{i}": f"text {i}" for i in range(30)})
 	tab = LocaleTab(locale, Document({}), settings_with(tmp_path, locale_max_entries=12))
-	assert len(tab.model.keys) == 12 and "first 12 of 30" in tab.note.text()
+	assert len(tab.model.keys) == 12 and "Showing 12 of 30." in tab.note.text()
 	tab.model.settings.locale_max_entries = 40
 	tab.refresh()
 	assert len(tab.model.keys) == 30 and tab.note.text() == "30 entries."
@@ -122,10 +122,12 @@ def test_find_ids_shows_no_more_than_the_limit(app, tmp_path):
 def test_the_problems_list_shows_no_more_than_the_limit_and_says_how_many_are_left(app, tmp_path):
 	panel = ProblemsPanel(settings_with(tmp_path, problems_max_shown=10))
 	panel.show_issues([Issue(ERROR, ("q",), f"bad {i}") for i in range(25)], lambda path: "")
-	assert panel.list.count() == 11 and "15 more" in panel.list.item(10).text()
-	assert "25 to fix" in panel.header.text()  # (the header always has the real total)
+	assert panel.list.count() == 11 and panel.list.item(10).text() == "...and 15 hidden."
+	assert "25 errors" in panel.header.text()  # (the header always has the real total)
 	panel.show_issues([Issue(ERROR, ("q",), "bad")] * 3, lambda path: "")
 	assert panel.list.count() == 3
+	panel.show_issues([Issue(ERROR, ("q",), "bad"), Issue(WARNING, ("q",), "odd"), Issue(WARNING, ("q",), "odd")], lambda path: "")
+	assert panel.header.text() == "Problems: 1 error, 2 warnings"
 
 
 def test_the_file_check_shows_no_more_than_the_limit(app, tmp_path, monkeypatch):
@@ -135,7 +137,7 @@ def test_the_file_check_shows_no_more_than_the_limit(app, tmp_path, monkeypatch)
 	path.write_text('{"a": "b"}', encoding="utf-8")
 	page.load(str(path))
 	assert page.list.count() == 11 and "20 more" in page.list.item(10).text()
-	assert "30 to fix" in page.summary.text()
+	assert "30 errors" in page.summary.text()
 
 
 def test_the_settings_dialog_edits_the_limits(app, tmp_path):

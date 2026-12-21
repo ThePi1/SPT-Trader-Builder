@@ -162,7 +162,7 @@ def test_generate_locale_on_a_hand_over_task_and_without_an_item(app, monkeypatc
 	told = []
 	monkeypatch.setattr("ui.quest_outline.QMessageBox.information", lambda *a: told.append(a[2]))
 	generate_button(outline).click()
-	assert locale.data == {} and told == ["Choose the item (or the skill) first: the text is made from its name."]
+	assert locale.data == {} and told == ["Cannot generate locale - please define item/skill first."]
 	task["target"] = ["5448bd6b4bdc2dfc2f8b4569"]
 	outline._select_key(outline._current_key())
 	generate_button(outline).click()
@@ -236,7 +236,7 @@ def test_reference_locale_entries_are_listed_greyed_out_and_cannot_be_edited(app
 	assert at("mine", 3) == "" and at("shared", 2) == "My version"
 	grey = at("ref1", 2, Qt.ItemDataRole.ForegroundRole)
 	assert isinstance(grey, QBrush) and at("mine", 2, Qt.ItemDataRole.ForegroundRole) is None
-	assert "can't be edited" in at("ref1", 2, Qt.ItemDataRole.ToolTipRole)
+	assert "(read-only)" in at("ref1", 2, Qt.ItemDataRole.ToolTipRole)
 	assert model.flags(model.index(rows["ref1"], 2)) & Qt.ItemFlag.ItemIsEditable == Qt.ItemFlag.NoItemFlags
 	assert model.flags(model.index(rows["mine"], 2)) & Qt.ItemFlag.ItemIsEditable
 	assert not model.setData(model.index(rows["ref1"], 2), "changed") and locale.data == {"mine": "My text", "shared": "My version"}

@@ -31,10 +31,47 @@ def parse_int(text):
 	try:
 		number = int(str(text).strip())
 	except ValueError:
-		raise ValueError(f"not a whole number: {text!r}") from None
+		raise ValueError(f"not an integer: {text!r}") from None
 	if not MIN_LIMIT <= number <= MAX_LIMIT:
 		raise ValueError(f"must be between {MIN_LIMIT} and {MAX_LIMIT}")
 	return number
+
+
+MOST_MULTIPLIER = 100.0  # the largest loot multiplier a map can be given
+
+
+def parse_multipliers(text):
+	"""'bigmap=3, woods=2.5' -> {"bigmap": 3.0, "woods": 2.5}: a map's loot multiplier where it differs from SPT's (the
+	map keys as SPT's configs/location.json has them, lower case). Empty text: none. ValueError if an entry is odd."""
+	found = {}
+	for part in str(text).split(","):
+		if not part.strip():
+			continue
+		name, equals, number = part.partition("=")
+		name = name.strip().lower()
+		if not equals or not re.fullmatch(r"[a-z0-9_]+", name):
+			raise ValueError(f"not a map=number list: {part.strip()!r}")
+		try:
+			value = float(number.strip())
+		except ValueError:
+			value = -1.0
+		if not 0.0 <= value <= MOST_MULTIPLIER:  # (a nan isn't either)
+			raise ValueError(f"{name}: must be a number from 0 to {MOST_MULTIPLIER:g}")
+		found[name] = value
+	return found
+
+
+def format_multipliers(values):
+	"""{map: multiplier} as settings.ini has it: 'bigmap=3, woods=2.5' (by map)."""
+	return ", ".join(f"{name}={float(value):g}" for name, value in sorted(values.items()))
+
+
+def map_multipliers(settings, key):
+	"""{map: multiplier} of a multipliers setting of these settings ({} when there are none, or they can't be read)."""
+	try:
+		return parse_multipliers(getattr(settings, key, "") or "")
+	except ValueError:
+		return {}
 
 
 def parse_value(setting, text):
@@ -42,6 +79,8 @@ def parse_value(setting, text):
 		return parse_bool(text)
 	if setting.kind == "int":
 		return parse_int(text)
+	if setting.kind == "multipliers":
+		return format_multipliers(parse_multipliers(text))
 	return text.strip()
 
 
@@ -49,7 +88,7 @@ def parse_value(setting, text):
 class Setting:
 	section: str
 	key: str
-	kind: str  # "bool", "int" (a whole number from MIN_LIMIT up), "text", "path" (a file or folder; relative means relative to the program folder), "url"
+	kind: str  # "bool", "int" (a whole number from MIN_LIMIT up), "text", "path" (a file or folder; relative means relative to the program folder), "url", "multipliers" (map=number, ...)
 	default: object
 
 
@@ -72,9 +111,11 @@ SETTINGS = (
 	Setting("display", "problems_collapsed", "bool", True),  # (set by the Problems header, not in the dialog)
 	Setting("display", "software_3d", "bool", False),  # the Zones tab's 3D view without the graphics card (read at start)
 	Setting("lists", "locale_max_entries", "int", 5000),  # the Locale tab
-	Setting("lists", "lookup_max_rows", "int", 2000),  # Find IDs, and the pickers that search for an id
+	Setting("lists", "lookup_max_rows", "int", 2000),  # ID Lookup, and the pickers that search for an id
 	Setting("lists", "problems_max_shown", "int", 1000),  # the Problems list under the quests
-	Setting("lists", "explorer_max_problems", "int", 500),  # the results of Schema Explorer > Check a file
+	Setting("lists", "explorer_max_problems", "int", 500),  # the results of Schema > Check file
+	Setting("loot", "loose_loot_multipliers", "multipliers", ""),  # maps whose looseLootMultiplier differs from SPT's (the Loot page's chances)
+	Setting("loot", "container_loot_multipliers", "multipliers", ""),  # ... and staticLootMultiplier
 	Setting("updates", "version_file", "path", "data/version.txt"),
 	Setting("updates", "version_url", "url", "https://raw.githubusercontent.com/ThePi1/SPT-Trader-Builder/main/src/data/version.txt"),
 	Setting("updates", "project_url", "url", "https://github.com/ThePi1/SPT-Trader-Builder"),
@@ -158,11 +199,16 @@ def validate(values):
 				errors[key] = "Must be true or false."
 		elif setting.kind == "int":
 			if isinstance(value, bool) or not isinstance(value, int) or not MIN_LIMIT <= value <= MAX_LIMIT:
-				errors[key] = f"Must be a whole number from {MIN_LIMIT} to {MAX_LIMIT}."
+				errors[key] = f"Must be an integer from {MIN_LIMIT} to {MAX_LIMIT}."
 		elif "\n" in str(value) or "\r" in str(value):
 			errors[key] = "Must be a single line."
 		elif setting.kind == "url" and not re.fullmatch(r"https?://\S+", str(value).strip()):
 			errors[key] = "Must be a web address starting with http:// or https://"
+		elif setting.kind == "multipliers":
+			try:
+				parse_multipliers(value)
+			except ValueError as e:
+				errors[key] = f"{e}."
 	return errors
 
 

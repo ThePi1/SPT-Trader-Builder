@@ -90,22 +90,22 @@
          </column>
          <column>
           <property name="text">
-           <string>Key in the file</string>
+           <string>Key</string>
           </property>
          </column>
          <column>
           <property name="text">
-           <string>Kind</string>
+           <string>Type</string>
           </property>
          </column>
          <column>
           <property name="text">
-           <string>Needed</string>
+           <string>Required?</string>
           </property>
          </column>
          <column>
           <property name="text">
-           <string>Starts as</string>
+           <string>Default</string>
           </property>
          </column>
         </widget>

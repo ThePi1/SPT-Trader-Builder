@@ -27,7 +27,7 @@ class UnlockOfferPanel(QGroupBox):
 		self.fillButton.setEnabled(bool(offers))
 		self.fillButton.clicked.connect(lambda _checked=False: on_fill(self.combo.currentData()))
 		self.updateButton = QPushButton("Update preview")
-		self.updateButton.setToolTip("Make the preview the same as the offer it belongs to")
+		self.updateButton.setToolTip("Copies the assort definition into the quest definition, which shows up in the client's quest reward preview.")
 		self.updateButton.clicked.connect(lambda _checked=False: on_update(self.offer_id))
 		row.addWidget(self.combo, 1)
 		row.addWidget(self.fillButton)

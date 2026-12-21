@@ -85,7 +85,7 @@ def _read(ref):
 	try:
 		data = jsonio.read_json(ref.path)
 	except (OSError, ValueError) as e:
-		ref.error = f"Couldn't be read: {e}"
+		ref.error = f"Unable to read: {e}"
 		return ref
 	kind = detect_kind(data)
 	if kind is None:

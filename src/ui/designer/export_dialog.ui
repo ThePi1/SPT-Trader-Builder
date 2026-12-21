@@ -111,7 +111,7 @@
       <string notr="true">color: #808080;</string>
      </property>
      <property name="text">
-      <string>Only these files are written. What is open is not changed.</string>
+      <string/>
      </property>
      <property name="wordWrap">
       <bool>true</bool>

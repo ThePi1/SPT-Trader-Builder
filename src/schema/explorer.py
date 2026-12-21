@@ -1,4 +1,4 @@
-"""What the Schema Explorer shows: the kinds the app knows and their fields, and checking a whole file."""
+"""What the Schema tab shows: the kinds the app knows and their fields, and checking a whole file."""
 
 from schema import assort as assort_schema
 from schema import fields as F
@@ -7,9 +7,9 @@ from schema.issues import ERROR, Issue
 from schema.quest import QUEST
 
 KIND_WORDS = {
-	F.TEXT: "Text", F.MULTILINE: "Text", F.INT: "Whole number", F.NUMBER: "Number", F.BOOL: "Yes / no",
-	F.CHOICE: "Pick one", F.REF: "An id", F.LIST: "List", F.IDLIST: "List of ids", F.GROUPS: "Groups of values",
-	F.OBJECT: "A few settings", F.REWARD_ITEMS: "Item parts", F.VISIBILITY: "Conditions", F.BODY_EFFECTS: "Body parts and effects", F.JSON: "Anything (JSON)",
+	F.TEXT: "Text", F.MULTILINE: "Text", F.INT: "Int", F.NUMBER: "Float", F.BOOL: "Boolean",
+	F.CHOICE: "Choice (text)", F.REF: "Id", F.LIST: "List", F.IDLIST: "List (ids)", F.GROUPS: "List (lists)",
+	F.OBJECT: "Object", F.REWARD_ITEMS: "Item parts", F.VISIBILITY: "Conditions", F.BODY_EFFECTS: "List (objects)", F.JSON: "JSON",
 }
 GROUP_TITLES = (
 	("quest", "Quest"), ("task", "Conditions"), ("subtask", "Subtasks (steps inside a counter)"), ("reward", "Rewards"),
@@ -29,12 +29,12 @@ def all_specs():
 
 
 def field_rows(spec):
-	"""[(label, key, kind words, 'Needed' / 'Optional', default text, shown under More)] for a spec's fields."""
+	"""[(label, key, kind words, 'Yes' / 'No' (required), default text, shown under More)] for a spec's fields."""
 	rows = []
 	for field in spec.fields:
 		default = field.default if field.default is not None else spec.base.get(field.key)
 		rows.append((
-			field.label, field.key, KIND_WORDS.get(field.kind, field.kind), "Needed" if field.required else "Optional",
+			field.label, field.key, KIND_WORDS.get(field.kind, field.kind), "Yes" if field.required else "No",
 			"" if default is None else str(default), field.advanced,
 		))
 	return rows

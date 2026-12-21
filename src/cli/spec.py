@@ -236,7 +236,7 @@ def convert(field, value, resolver, group=None, kind=None):
 		return value
 	if k == INT:
 		if isinstance(value, bool) or not isinstance(value, (int, float)) or int(value) != value:
-			raise ValueError("must be a whole number")
+			raise ValueError("must be an integer")
 		value = int(value)
 		_bounds(field, value)
 		return value
@@ -545,7 +545,7 @@ def _parts_from(spec, resolver, where, problems, find_in_raid=True):
 			continue
 		count = entry.get("count", 1)
 		if isinstance(count, bool) or not isinstance(count, int) or count < 1:
-			problems.add(f"{here}.count", "must be a whole number of at least 1")
+			problems.add(f"{here}.count", "must be an integer of at least 1")
 			continue
 		upd = {"StackObjectsCount": count}
 		fir = entry.get("foundInRaid", None if tpl in MONEY else find_in_raid)

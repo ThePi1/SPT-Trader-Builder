@@ -33,6 +33,10 @@ from ui.unlock_panel import UnlockOfferPanel
 ROLE = Qt.ItemDataRole.UserRole
 TASK_TIMINGS = tuple(t for t, _k in choices.TASK_TIMINGS)
 REWARD_TIMINGS = tuple(t for t, _k in choices.REWARD_TIMINGS)
+HEADINGS = {  # a quest's two headings (the parts of the quest file their lists are in): the name, and what is said when it is selected
+	"conditions": ("Conditions", "Select a timing to add a condition."),
+	"rewards": ("Rewards", "Select a timing to add a reward."),
+}
 
 
 def _get(data, path):
@@ -42,7 +46,8 @@ def _get(data, path):
 
 
 class Address:
-	"""Where a tree item's data is. kind: quest, group (a list of tasks or rewards), task, subtask, reward."""
+	"""Where a tree item's data is. kind: quest, group (a heading, or a list of tasks or rewards), task, subtask, reward.
+	group: "task", "subtask" or "reward" (with the timing of the list), or a heading's own name (HEADINGS)."""
 
 	def __init__(self, kind, path, group=None, timing=None):
 		self.kind, self.path, self.group, self.timing = kind, tuple(path), group, timing
@@ -106,7 +111,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 		self.rightSplitter.setStretchFactor(1, 1)
 		self.rightSplitter.setSizes([560, 200])
 		self.splitter.setSizes([360, 505])  # (puts the divider where it was before the layout moved to the .ui file)
-		self._show_hint("Add a quest to begin, or open a quest file.")
+		self._show_hint("Open an existing quest file or add a quest to begin.")
 
 	# --- the document -----------------------------------------------------------------------
 	def set_document(self, doc):
@@ -233,13 +238,15 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 		return item
 
 	def _label(self, address):
+		if address.group in HEADINGS:
+			return HEADINGS[address.group][0]
 		data = _get(self.doc.data, address.path)
 		names = self._names()
 		if address.kind == "quest":
 			source = self.sources.get(address.path[0])
 			return QUEST.summary(data, names) + (f"  [{source}]" if source else "")
 		if address.kind == "group":
-			return f"{address.timing} ({len(data)})" if address.group != "rewards" else "Rewards"
+			return f"{address.timing} ({len(data)})"
 		return registry.spec_of(data, address.kind).summary(data, names)
 
 	def expand_all(self):
@@ -274,18 +281,22 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 			if self.tree.topLevelItemCount():
 				self.tree.setCurrentItem(self.tree.topLevelItem(0))
 			else:
-				self._show_hint("Add a quest to begin, or open a quest file.")
+				self._show_hint("Open an existing quest file or add a quest to begin.")
 		self._update_move_buttons()
+
+	def _add_heading(self, root, qid, name):
+		return self._add_item(root, HEADINGS[name][0], Address("group", (qid, name), name), bold=True)
 
 	def _build_quest(self, qid, quest):
 		root = self._add_item(self.tree, "", Address("quest", (qid,)), bold=True)
 		root.setText(0, self._label(root.data(0, ROLE)))
+		conditions_item = self._add_heading(root, qid, "conditions")
 		tasks = (quest.get("conditions") or {})
 		for timing in TASK_TIMINGS:
 			path = task_path(qid, timing)
 			if choices.TASK_LIST_KEY[timing] not in tasks:
 				continue
-			group = self._add_item(root, "", Address("group", path, "task", timing), bold=True)
+			group = self._add_item(conditions_item, "", Address("group", path, "task", timing), bold=True)
 			group.setText(0, self._label(group.data(0, ROLE)))
 			for i, task in enumerate(tasks[choices.TASK_LIST_KEY[timing]] or []):
 				node = self._add_item(group, "", Address("task", path + (i,), "task", timing))
@@ -295,7 +306,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 					for j in range(len(counter["conditions"])):
 						sub = self._add_item(node, "", Address("subtask", path + (i, "counter", "conditions", j), "subtask", timing))
 						sub.setText(0, self._label(sub.data(0, ROLE)))
-		rewards_item = self._add_item(root, "Rewards", Address("group", (qid, "rewards"), "rewards"), bold=True)
+		rewards_item = self._add_heading(root, qid, "rewards")
 		rewards = quest.get("rewards") or {}
 		for timing in REWARD_TIMINGS:
 			if timing not in rewards:
@@ -338,7 +349,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 			actions.append((f"Export {count} selected quests..." if count > 1 else "Export this quest...", self.export_requested.emit))
 			source = self.sources.get(quest_id)
 			if source:
-				actions.append((f"Remove the quests imported from {source}", lambda source=source: self.remove_from_source(source)))
+				actions.append((f"Remove quests imported from {source}", lambda source=source: self.remove_from_source(source)))
 		return actions
 
 	def _context_menu(self, pos):
@@ -360,7 +371,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 			return 0
 		answer = QMessageBox.question(
 			self, "Remove quests",
-			f"Remove the {len(ids)} quest{'' if len(ids) == 1 else 's'} imported from {source}?\n\nTheir text stays in the locale file.",
+			f"Remove {len(ids)} quest{'' if len(ids) == 1 else 's'} (from {source})?\nLocales will not be affected.",
 		)
 		if answer != QMessageBox.StandardButton.Yes:
 			return 0
@@ -416,12 +427,10 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 
 	def _refresh_labels(self):
 		for item in self._walk():
-			address = item.data(0, ROLE)
-			if address.group != "rewards" or address.kind != "group":
-				try:
-					item.setText(0, self._label(address))
-				except (KeyError, IndexError, TypeError):
-					pass
+			try:
+				item.setText(0, self._label(item.data(0, ROLE)))
+			except (KeyError, IndexError, TypeError):
+				pass
 
 	def _current(self):
 		item = self.tree.currentItem()
@@ -458,10 +467,12 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 		self._clear_pane()
 		self._unlock = None
 		if item is None:
-			return self._show_hint("Add a quest to begin, or open a quest file.")
+			return self._show_hint("Open an existing quest file or add a quest to begin.")
 		address = item.data(0, ROLE)
+		if address.group in HEADINGS:
+			return self._show_hint(HEADINGS[address.group][1])
 		if address.kind == "group":
-			return self._show_hint("Press Add to put a " + ("condition" if address.group == "task" else "reward") + " here." if address.group != "rewards" else "The rewards of this quest, by when they are given.")
+			return self._show_hint("Press Add to put a " + ("condition" if address.group == "task" else "reward") + " here.")
 		data = _get(self.doc.data, address.path)
 		spec = QUEST if address.kind == "quest" else registry.spec_of(data, address.kind)
 		qpath = address.path[:1]
@@ -499,7 +510,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 		row.addWidget(json_button)
 		if text_panel is not None and spec.kind in ("FindItem", "HandoverItem", "Skill"):
 			generate = QPushButton("Generate locale")
-			generate.setToolTip("Write the text of this task from what it asks for: Find (or Hand over) the item's name, with 'in raid' when it has to be found in raid; or reach the skill's level")
+			generate.setToolTip("Attempt to fill locale text automatically using vanilla formatting style.")
 			generate.clicked.connect(lambda _c=False: self._generate_text(address, text_panel))
 			row.addWidget(generate)
 		row.addStretch(1)
@@ -510,7 +521,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 		"""Put the words for this Find or Hand over task in its locale box."""
 		text = L.generated_task_text(_get(self.doc.data, address.path), self._names())
 		if not text:
-			QMessageBox.information(self, "Generate locale", "Choose the item (or the skill) first: the text is made from its name.")
+			QMessageBox.information(self, "Generate locale", "Cannot generate locale - please define item/skill first.")
 			return
 		panel.text.set_text(text)
 
@@ -537,7 +548,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 				self.doc.change(label, lambda node: assort_schema.refresh_unlock(node, assort, offer_id, trader_id or None), path=address.path)
 			return run
 
-		return UnlockOfferPanel(state, offers, bring("Fill the preview from an offer"), bring("Update the preview"))
+		return UnlockOfferPanel(state, offers, bring("Fill preview from an offer"), bring("Update preview"))
 
 	def _timing_row(self, address, spec):
 		row = QHBoxLayout()
@@ -587,7 +598,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 		if address.kind == "quest":
 			return ["task", "reward"]
 		if address.kind == "group":
-			return ["task"] if address.group == "task" else ["reward"]
+			return ["task"] if address.group in ("task", "conditions") else ["reward"]
 		if address.kind == "reward":
 			return ["reward"]
 		if address.kind == "subtask" or self._counter_path(address) is not None:
@@ -825,7 +836,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 			quest[section][old_key].remove(item) if item in quest[section][old_key] else None
 			quest[section].setdefault(new_path[-1], []).append(item)
 
-		self.doc.change("Change when", edit, path=(qid,))
+		self.doc.change("Change timing", edit, path=(qid,))
 		self._select_key((address.kind, new_path + (len(_get(self.doc.data, new_path)) - 1,)))
 
 
@@ -877,10 +888,10 @@ class JsonDialog(QDialog):
 		try:
 			value = json.loads(self.text.toPlainText())
 		except ValueError as e:
-			self.message.setText(f"This isn't valid JSON: {e}")
+			self.message.setText(f"Invalid JSON: {e}")
 			return
 		if not isinstance(value, list if self._is_list else dict):
-			self.message.setText("This should be a list." if self._is_list else "This should be an object { ... }.")
+			self.message.setText("A list is expected." if self._is_list else "An object { ... } is expected.")
 			return
 		self.result_value = value
 		self.accept()

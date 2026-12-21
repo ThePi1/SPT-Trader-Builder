@@ -65,16 +65,18 @@ def test_a_preview_matches_an_offer_by_shape_not_by_id():
 	assert A.offers_matching(assort, other) == ([], [])
 
 
-def test_how_a_preview_differs_from_the_offer():
+def test_whether_a_preview_differs_from_the_offer():
 	assort = assort_with(gun(), gun((MAG,)))
 	full, _short = A.offer_ids(assort)
 	reward = A.unlock_reward(assort, full, TRADER)
-	assert A.preview_differences(assort, full, reward, TRADER) == []
+	assert not A.preview_differs(assort, full, reward, TRADER)
 	reward["loyaltyLevel"] = 3
-	assert A.preview_differences(assort, full, reward, TRADER) == ["level 3 in the quest, 2 in the offer"]
-	reward["items"] = reward["items"][:1]
-	assert A.preview_differences(assort, full, reward) == ["1 part in the preview, 3 parts in the offer", "level 3 in the quest, 2 in the offer"]
-	assert A.preview_differences(assort, full, A.unlock_reward(assort, full, TRADER), "9" * 24) == ["another trader"]
+	assert A.preview_differs(assort, full, reward, TRADER)  # (another level)
+	parts = A.unlock_reward(assort, full, TRADER)
+	parts["items"] = parts["items"][:1]
+	assert A.preview_differs(assort, full, parts)  # (other parts)
+	assert A.preview_differs(assort, full, A.unlock_reward(assort, full, TRADER), "9" * 24)  # (another trader)
+	assert A.preview_differs(assort, full, {"items": []}) and not A.preview_differs(assort, full, A.unlock_reward(assort, full, TRADER))
 
 
 def test_refreshing_a_preview_copies_the_offer_and_keeps_the_rest():
@@ -84,7 +86,7 @@ def test_refreshing_a_preview_copies_the_offer_and_keeps_the_rest():
 	A.refresh_unlock(reward, assort, offer, TRADER)
 	assert len(reward["items"]) == 3 and reward["loyaltyLevel"] == 2 and reward["traderId"] == TRADER
 	assert reward["target"] == reward["items"][0]["_id"] and reward["id"] == "r" * 24 and reward["gameMode"] == ["pve"]
-	assert A.preview_differences(assort, offer, reward, TRADER) == []
+	assert not A.preview_differs(assort, offer, reward, TRADER)
 
 
 def test_what_the_assort_says_about_a_preview():
@@ -100,10 +102,10 @@ def test_what_the_assort_says_about_a_preview():
 	assert state() == ("ok", "The preview is the same as the offer locked to this quest.", offer, False)
 	reward["loyaltyLevel"] = 4
 	tone, message, owner, differs = state()
-	assert (tone, owner, differs) == ("note", offer, True) and "level 4 in the quest, 2 in the offer" in message
+	assert (tone, message, owner, differs) == ("note", "The quest preview differs from the offer locked to this quest.", offer, True)
 	bare = {"items": [{"_id": "z" * 24, "_tpl": GUN}], "target": "z" * 24, "loyaltyLevel": 2, "traderId": TRADER}
 	tone, message, owner, differs = state(bare)
-	assert (tone, owner, differs) == ("note", offer, True) and "1 part in the preview, 3 parts in the offer" in message
+	assert (tone, message, owner, differs) == ("note", "The quest preview differs from the offer locked to this quest.", offer, True)
 	locks["success"].clear()
 	tone, message, owner, differs = state(bare)
 	assert tone == "note" and "different parts" in message and owner == offer
@@ -155,10 +157,10 @@ def test_the_quests_tab_shows_what_the_assort_says_and_can_fill_or_update_the_pr
 	reward["loyaltyLevel"] = 4
 	outline, quests = outline_for(assort, locks, reward)
 	box = panel(outline)
-	assert box is not None and "level 4 in the quest, 2 in the offer" in box.status.text()
+	assert box is not None and box.status.text() == "The quest preview differs from the offer locked to this quest."
 	assert not box.updateButton.isHidden()
 	box.updateButton.click()
-	assert quests.data[QID]["rewards"]["Success"][0]["loyaltyLevel"] == 2 and quests.undo_label == "Update the preview"
+	assert quests.data[QID]["rewards"]["Success"][0]["loyaltyLevel"] == 2 and quests.undo_label == "Update preview"
 	assert "same as the offer locked" in panel(outline).status.text() and panel(outline).updateButton.isHidden()
 	quests.undo()
 	assert quests.data[QID]["rewards"]["Success"][0]["loyaltyLevel"] == 4
@@ -176,7 +178,7 @@ def test_the_panel_follows_the_preview_as_its_fields_are_edited(app):
 	form = outline.pane.findChild(forms.FormWidget)
 	level = next(c for c in form.controls if c.field.key == "loyaltyLevel")
 	level.edited.emit(4)  # (the quest's level is changed in the form)
-	assert panel(outline) is box and "level 4 in the quest, 2 in the offer" in box.status.text() and not box.updateButton.isHidden()
+	assert panel(outline) is box and "differs" in box.status.text() and not box.updateButton.isHidden()
 	level.edited.emit(2)
 	assert "same as the offer locked" in box.status.text() and box.updateButton.isHidden()
 	items = next(c for c in form.controls if c.field.key == "items")
@@ -239,13 +241,12 @@ def test_the_trader_tab_describes_the_preview_and_updates_it(app):
 	reward["loyaltyLevel"] = 3
 	tab, quests_doc = tab_for(assort, locks, {QID: quest([reward])})
 	tab.refresh(offer)
-	text = next(t for t in labels(tab) if t.startswith('Linked quest "Test Quest"'))
-	assert "Preview in the quest:" in text and "level 3" in text and "(1 part)" in text
-	assert "It differs from the offer: 1 part in the preview, 3 parts in the offer; level 3 in the quest, 2 in the offer." in text
+	assert 'Unlocked by linked quest "Test Quest". The quest preview differs from this offer.' in labels(tab)
+	assert A.preview_differs(assort, offer, reward, TRADER)
 	buttons(tab)["Update preview"].click()
 	new = quests_doc.data[QID]["rewards"]["Success"][0]
 	assert len(new["items"]) == 3 and new["loyaltyLevel"] == 2 and new["id"] == reward["id"] and quests_doc.undo_label == "Update preview"
-	assert "Update preview" not in buttons(tab) and any(t.endswith("It is the same as the offer.") for t in labels(tab))
+	assert "Update preview" not in buttons(tab) and any(t.endswith("The quest preview is the same as this offer.") for t in labels(tab))
 
 
 def test_locking_an_offer_gives_the_quest_its_unlock_preview_when_it_has_none(app):

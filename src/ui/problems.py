@@ -37,7 +37,7 @@ class ProblemsPanel(QWidget):
 		self.header.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
 		self.header.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 		self.header.setStyleSheet("QToolButton { text-align: left; border: none; }")
-		self.header.setToolTip("Show or hide the list")
+		self.header.setToolTip("Show/hide list")
 		self.header.clicked.connect(lambda: self.set_collapsed(not self.collapsed))
 		layout.addWidget(self.header)
 		self.list = QListWidget()
@@ -67,7 +67,7 @@ class ProblemsPanel(QWidget):
 			self.header.setText("No problems found.")
 			return
 		warnings = len(issues) - errors
-		parts = ([f"{errors} to fix"] if errors else []) + ([f"{warnings} to check"] if warnings else [])
+		parts = [f"{n} {word}{'' if n == 1 else 's'}" for n, word in ((errors, "error"), (warnings, "warning")) if n]
 		self.header.setText("Problems: " + ", ".join(parts))
 		most = S.limit(self.settings, "problems_max_shown")
 		for issue in sorted(issues, key=lambda i: i.level != ERROR)[:most]:
@@ -78,7 +78,7 @@ class ProblemsPanel(QWidget):
 			item.setToolTip(str(issue))
 			self.list.addItem(item)
 		if len(issues) > most:
-			self.list.addItem(QListWidgetItem(f"...and {len(issues) - most} more not shown (Settings > Lists changes this)."))
+			self.list.addItem(QListWidgetItem(f"...and {len(issues) - most} hidden."))
 
 	def _activated(self, item):
 		path = item.data(ROLE)

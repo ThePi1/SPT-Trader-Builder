@@ -21,10 +21,10 @@ from ui.quest_outline import _clear
 
 ROLE = Qt.ItemDataRole.UserRole
 LOCK_LABELS = (
-	(None, "Always for sale"),
-	("started", "For sale once the quest is started"),
-	("success", "For sale once the quest is completed"),
-	("fail", "Removed if the quest is failed"),
+	(None, "Always"),
+	("started", "Once linked quest is started"),
+	("success", "Once linked quest is completed"),
+	("fail", "Once linked quest is failed"),  # (the server shows the offer only while the quest is failed: AssortHelper, SPT 4.1.6)
 )
 MONEY_NAMES = {v: k.capitalize() for k, v in A.MONEY.items()}
 WHEN = {"started": "when it is started", "success": "when it is completed", "fail": "when it is failed"}
@@ -121,7 +121,7 @@ class AssortTab(QWidget, Ui_AssortForm):
 		answer = QMessageBox.question(
 			self, "Change trader",
 			f"Change the trader of this assort from {self._trader_name(old)} to {self._trader_name(new)}?\n\n"
-			"The trader decides which quest unlocks the offers are matched with. The offers themselves do not change.",
+			"This will only change the quests the offers match with.",
 		)
 		return answer == QMessageBox.StandardButton.Yes
 
@@ -171,7 +171,7 @@ class AssortTab(QWidget, Ui_AssortForm):
 		for entry in options[0]:
 			tpl = entry.get("_tpl", "")
 			parts.append(f"{entry.get('count', 1):,}".replace(",", " ") + " " + MONEY_NAMES[tpl] if tpl in MONEY_NAMES else f"{entry.get('count', 1)}x {names.item(tpl)}")
-		return " + ".join(parts) + (" (or other ways)" if len(options) > 1 else "")
+		return " + ".join(parts) + (" (or other prices)" if len(options) > 1 else "")
 
 	def refresh(self, select=None):
 		keep = select or self.current_id()
@@ -211,11 +211,11 @@ class AssortTab(QWidget, Ui_AssortForm):
 		self._show_problems()
 
 	def _show_problems(self):
-		"""The "N quest unlock(s) to check" line under the note: an arrow that opens the list of what doesn't agree."""
+		"""The "N quest unlocks need attention" line under the note: an arrow that opens the list of what doesn't agree."""
 		problems = self._problems
 		opened = self.problemsToggle.isChecked()
 		self.problemsToggle.setVisible(bool(problems))
-		self.problemsToggle.setText(f"{'▼' if opened else '▶'} {len(problems)} quest unlock(s) to check")
+		self.problemsToggle.setText(f"{'▼' if opened else '▶'} {len(problems)} quest unlock{' needs' if len(problems) == 1 else 's need'} attention")
 		self.problemsList.setVisible(bool(problems) and opened)
 		self.problemsList.clear()
 		for issue in problems:
@@ -339,7 +339,7 @@ class AssortTab(QWidget, Ui_AssortForm):
 		main_removed = not any(p.get("_id") == offer_id for p in offer_parts)
 		was = A.offer_tpl(self.doc.data, offer_id)
 		if main_removed and QMessageBox.question(
-			self, "Delete offer", "The main item is the offer itself: removing it deletes the whole offer, with its price and quest lock. Delete it?",
+			self, "Delete offer", "Deleting this will delete the entire offer (including price and quest lock). Continue?",
 		) != QMessageBox.StandardButton.Yes:
 			self.refresh(offer_id)  # (put the item back: the form shows what the file has)
 			return
@@ -368,7 +368,7 @@ class AssortTab(QWidget, Ui_AssortForm):
 		options = self.doc.data.get("barter_scheme", {}).get(offer_id) or [[]]
 		option = options[0]
 		table = QTableWidget(len(option), 2)
-		table.setHorizontalHeaderLabels(["Item", "How many"])
+		table.setHorizontalHeaderLabels(["Item", "Quantity"])
 		table.verticalHeader().setVisible(False)
 		table.horizontalHeader().setStretchLastSection(True)
 		table.setMaximumHeight(130)
@@ -394,7 +394,7 @@ class AssortTab(QWidget, Ui_AssortForm):
 		row.addWidget(remove)
 		layout.addLayout(row)
 		if len(options) > 1:
-			layout.addWidget(QLabel(f"This offer has {len(options) - 1} other way(s) to pay, kept as they are."))
+			layout.addWidget(QLabel("This offer has multiple prices for the same offer (check JSON)."))
 		return box
 
 	def _option(self, data, offer_id):
@@ -509,30 +509,34 @@ class AssortTab(QWidget, Ui_AssortForm):
 			if quest is None:
 				source = self.gamedata.quest_source(quest_id) if self.gamedata is not None else ""
 				if source:  # (a quest from the base game or a reference file: nothing is wrong, its unlock is in that file)
-					label.setText(f"This quest is in {source}, not in the open quest file.")
+					label.setText(f"This quest is defined in {source}")
 				else:
 					label.setText(
-						"That quest isn't in the open quest file, the base game or the reference files." if self.gamedata is not None
-						else "That quest isn't in the open quest file."
+						"No quest found with this ID" if self.gamedata is not None
+						else "This quest not found in the open quest file"
 					)
 			elif (reward := A.find_unlock(quest, lock, tpl, self.trader_id or None)) is not None:
-				label.setText(f'Linked quest "{quest.get("QuestName") or quest_id}" gives this unlock. ' + self._preview_text(offer_id, reward))
-				if A.preview_differences(self.doc.data, offer_id, reward, self.trader_id or None):
+				differs = A.preview_differs(self.doc.data, offer_id, reward, self.trader_id or None)
+				label.setText(
+					f'Unlocked by linked quest "{quest.get("QuestName") or quest_id}". '
+					+ ("The quest preview differs from this offer." if differs else "The quest preview is the same as this offer.")
+				)
+				if differs:
 					button, action = "Update preview", lambda: self._update_preview(offer_id, quest_id, reward.get("id"))
 			elif (stale := self._stale_preview(quest, lock, quest_id)) is not None:
 				shows = self._names().item((A.reward_root(stale) or {}).get("_tpl", ""))
-				label.setText(f"The quest's unlock preview shows another item ({shows}), not this one.")
+				label.setText(f"This quest's unlock shows a different item ({shows}) instead.")
 				button, action = "Update preview", lambda: self._update_preview(offer_id, quest_id, stale.get("id"))
 			else:
 				label.setText("The quest doesn't unlock this item yet.")
-				button, action = "Add unlock to the quest", lambda: self._add_unlock(offer_id, lock, quest_id)
+				button, action = "Add unlock to quest definition", lambda: self._add_unlock(offer_id, lock, quest_id)
 		elif not lock and self.trader_id:
 			match = next(((q, s, r) for q, s, r, t in A.unlocks(quests, self.trader_id) if t == tpl and s in A.UNLOCKED_BY), None)
 			if match is None:
 				return None
 			found_quest, status, _reward = match
 			label.setText(f'The quest "{quests[found_quest].get("QuestName", found_quest)}" unlocks this item {WHEN[status]}.')
-			button, action = "Lock this offer to it", lambda: self._set_lock(offer_id, status, found_quest)
+			button, action = "Lock offer to quest", lambda: self._set_lock(offer_id, status, found_quest)
 		else:
 			return None
 		holder = QWidget()
@@ -550,17 +554,6 @@ class AssortTab(QWidget, Ui_AssortForm):
 		of an offer whose main item was changed. None if there isn't one."""
 		sold = {A.offer_tpl(self.doc.data, o) for o, q in (self.locks.data.get(lock) or {}).items() if q == quest_id}
 		return next((r for _q, status, r, tpl in A.unlocks({quest_id: quest}, self.trader_id or None) if status == lock and tpl not in sold), None)
-
-	def _preview_text(self, offer_id, reward):
-		"""The preview the quest shows for this offer, and how it differs from the offer."""
-		names = self._names()
-		root = A.reward_root(reward) or {}
-		text = (
-			f"Preview in the quest: {names.trader(reward.get('traderId', '')) or 'no trader'}, level {reward.get('loyaltyLevel')}, "
-			f"{names.item(root.get('_tpl', ''))} ({A.parts_word(len(reward.get('items') or []))})."
-		)
-		found = A.preview_differences(self.doc.data, offer_id, reward, self.trader_id or None)
-		return text + (" It differs from the offer: " + "; ".join(found) + "." if found else " It is the same as the offer.")
 
 	def _update_preview(self, offer_id, quest_id, reward_id):
 		"""Bring the quest's unlock preview in line with the offer (the offer is what the trader really sells)."""
@@ -580,7 +573,7 @@ class AssortTab(QWidget, Ui_AssortForm):
 	def _add_unlock(self, offer_id, status, quest_id):
 		"""Give the locking quest an unlock reward for this offer's item (same mods, trader and level)."""
 		if not self.trader_id:
-			QMessageBox.information(self, "Add unlock", "Choose the trader this assort is for first (at the top of this tab).")
+			QMessageBox.information(self, "Add unlock", "Set trader for this assort before adding unlock.")
 			return
 		doc = self.quests_document() if self.quests_document else None
 		if doc is None or quest_id not in doc.data:

@@ -69,7 +69,7 @@ def test_every_quest_known_is_drawn_and_the_summary_says_how_many(app, tmp_path)
 	tab = make(tmp_path)
 	assert drawn(tab) == {"a", "b", "c", "d", "lone", "r1", "x", "g1", "missing"}
 	assert tab.graph.nodes["b"].source_name == "bravo.json" and tab.graph.nodes["r1"].source == G.REFERENCE
-	assert "9 quests drawn of 9 quests, 7 links." in tab.info.text() and "1 quest that a link names but no file has" in tab.info.text()
+	assert tab.info.text() == "Showing 9 of 9 quests, 7 links. 1 quest named in links only."
 	assert [tab.traderBox.itemText(i) for i in range(tab.traderBox.count())][0] == "All traders" and "Prapor" in tab.traderBox.itemText(1)
 	assert tab.view.graph_scene.items_by_id["missing"].node.source == G.UNKNOWN  # (the quest nobody has is drawn, dotted)
 	tab.close()
@@ -103,15 +103,34 @@ def test_selecting_a_quest_describes_it_and_follows_its_chain(app, tmp_path):
 	scene = tab.view.graph_scene
 	tab.view.select("c")
 	text = tab.details.text()
-	assert "Charlie" in text and "Skier" in text and "level 5" in text and "Bravo (completed)" in text and "Opens 1: Delta" in text
+	assert text == "<b>Charlie</b> - Skier - level 5 - your quest<br>Requires Player level &gt;= 5<br>Unlocked by: Bravo (completed)<br>Unlocks: Delta"
 	assert not tab.openButton.isHidden()  # (it is one of yours)
 	assert {i for i, item in tab.view.graph_scene.items_by_id.items() if item.opacity() == 1.0} == {"a", "b", "c", "d"}  # (the chain: the rest is dimmed)
 	tab.view.select("r1")
 	assert tab.openButton.isHidden() and "reference file mod.json" in tab.details.text()
 	tab.view.select("missing")
-	assert "No file the program has holds this quest" in tab.details.text()
+	assert "This quest does not exist in any known file." in tab.details.text()
 	scene.clearSelection()
-	assert all(item.opacity() == 1.0 for item in tab.view.graph_scene.items_by_id.values()) and "Thick border: your quest" in tab.details.text()
+	assert all(item.opacity() == 1.0 for item in tab.view.graph_scene.items_by_id.values()) and all(words in tab.details.text() for words in ("Skier", "your quest", "not found", "after completing", "needed to finish", "fails the other quest"))
+	tab.close()
+
+
+def test_failing_and_finishing_are_told_apart_from_unlocking(app, tmp_path):
+	quests = {
+		"a": quest("Alpha"), "b": quest("Bravo", [("a", (4,), 0)], fails_with=[("a", (4,))]), "c": quest("Charlie", [("b", (4,), 36000)], finish_after=[("a", (4,))]),
+	}
+	tab = QuestGraphTab(lambda: Sources(open_quests=quests))
+	tab.refresh()
+	said = {}
+	for quest_id in quests:
+		tab.view.select(quest_id)
+		said[quest_id] = tab.details.text().split("<br>")[1:]
+	assert said == {
+		"a": ["Unlocks: Bravo, Charlie (needed to finish)", "Fails: Bravo"], "b": ["Unlocked by: Alpha (completed)", "Unlocks: Charlie", "Failed by: Alpha"],
+		"c": ["Unlocked by: Bravo (completed, then wait 10 h), Alpha (completed, needed to finish)"],
+	}
+	tips = {quest_id: item.toolTip().split("<br>")[-1] for quest_id, item in tab.view.graph_scene.items_by_id.items()}
+	assert tips == {"a": "Unlocks 1, fails 1", "b": "Needs 1, unlocks 1, failed by 1", "c": "Needs 2"}
 	tab.close()
 
 
@@ -168,7 +187,9 @@ def test_finding_a_quest_goes_to_it_even_when_it_is_filtered_out(app, tmp_path):
 	tab.search.setText("charlie")
 	assert tab.go_to_match() == "c" and "c" in drawn(tab) and tab._current_id() == "c" and tab.traderBox.currentData() == ""
 	tab.search.setText("zzz")
-	assert tab.go_to_match() is None and tab.info.text() == "No quest matches that."
+	assert tab.go_to_match() is None and tab.info.text() == "No quest found."
+	tab.search.setText("a")
+	assert tab.go_to_match() and tab.info.text().startswith("Found ") and tab.info.text().endswith(" quests, showing the first.")
 	tab.close()
 
 
@@ -323,7 +344,7 @@ def test_the_quest_graph_tab_is_in_the_window_and_knows_every_source(window, tmp
 	from core.documents import Document
 
 	titles = [window.tabs.tabText(i) for i in range(window.tabs.count())]
-	assert titles[titles.index("Quest Graph") - 1] == "Composite items" and titles[titles.index("Quest Graph") + 1] == "Zones"
+	assert titles[titles.index("Quest Graph") - 1] == "Item Presets" and titles[titles.index("Quest Graph") + 1] == "Zones"
 	reference = tmp_path / "mod.json"
 	reference.write_text(json.dumps({"r1": quest("Ref quest")}), encoding="utf-8")
 	window.add_references([str(reference)])
@@ -368,3 +389,35 @@ def test_the_whole_base_game_is_drawn_quickly(app, vanilla_quests):
 	assert time.perf_counter() - started < 5
 	assert len(drawn(tab)) == len(vanilla_quests)
 	tab.close()
+
+
+CLOSE_WITH_A_QUEST_SELECTED = r"""
+import os, sys
+os.environ["QT_QPA_PLATFORM"] = "offscreen"
+sys.path.insert(0, sys.argv[1])
+from PySide6.QtWidgets import QApplication
+from tests.test_quest_graph_tab import mine
+from ui.quest_graph_tab import QuestGraphTab, Sources
+def use():
+	tab = QuestGraphTab(lambda: Sources(open_quests=mine()))
+	tab.show()
+	tab.refresh()
+	assert tab.view.select("a")
+	app.processEvents()
+	tab.close()
+app = QApplication([])
+use()
+print("closed")
+"""
+
+
+def test_the_program_ends_cleanly_after_a_quest_was_selected(tmp_path):
+	"""The scene outlived its view, and was freed, with its selection, while Python was ending: an access violation."""
+	import subprocess
+	import sys
+	from pathlib import Path
+
+	script = tmp_path / "close.py"
+	script.write_text(CLOSE_WITH_A_QUEST_SELECTED, encoding="utf-8")
+	result = subprocess.run([sys.executable, str(script), str(Path(__file__).resolve().parents[1])], capture_output=True, text=True, timeout=60)
+	assert "closed" in result.stdout and result.returncode == 0, (result.returncode, result.stderr[-500:])

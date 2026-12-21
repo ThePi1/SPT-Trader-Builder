@@ -102,7 +102,7 @@ def test_the_item_box_of_an_offer_has_add_child_item_and_new_root_item(app, tmp_
 def test_swapping_the_root_keeps_everything_else_and_follows_the_quest(app, tmp_path):
 	tab, offer, quests = make(tmp_path, picked=[GUN_C])
 	before = [p["_id"] for p in A.offer_parts(tab.doc.data, offer)]
-	assert any(t.endswith("It is the same as the offer.") for t in labels(tab))
+	assert any(t.endswith("The quest preview is the same as this offer.") for t in labels(tab))
 	buttons(tab)["New root item..."].click()
 	assert tab.asked == ["part"]  # (the search lists items and composite items)
 	data = tab.doc.data
@@ -113,13 +113,13 @@ def test_swapping_the_root_keeps_everything_else_and_follows_the_quest(app, tmp_
 	assert tab.locks.data["success"] == {offer: QID}
 	assert tab.current_id() == offer and "Gun C" in tab.list.item(0).text() and "level 3" in tab.list.item(0).text()
 	assert "<b>Gun C</b>" in labels(tab)  # (the title of the offer)
-	assert tab.problemsToggle.text() == "▶ 2 quest unlock(s) to check"  # (the offer's quest has no unlock for Gun C, and its unlock is for Gun A)
-	assert "The quest's unlock preview shows another item (Gun A), not this one." in labels(tab)
+	assert tab.problemsToggle.text() == "▶ 2 quest unlocks need attention"  # (the offer's quest has no unlock for Gun C, and its unlock is for Gun A)
+	assert "This quest's unlock shows a different item (Gun A) instead." in labels(tab)
 	assert not A.validate_assort(data)
 	buttons(tab)["Update preview"].click()  # (the quest's preview follows the offer)
 	(reward,) = quests.data[QID]["rewards"]["Success"]
 	assert A.reward_root(reward)["_tpl"] == GUN_C and len(reward["items"]) == 2 and reward["loyaltyLevel"] == 3
-	assert any(t.endswith("It is the same as the offer.") for t in labels(tab)) and tab.note.text() == "1 of 1 offers."
+	assert any(t.endswith("The quest preview is the same as this offer.") for t in labels(tab)) and tab.note.text() == "1 of 1 offers."
 
 
 def test_mods_that_do_not_fit_the_new_root_are_removed_after_asking(app, tmp_path, monkeypatch):
@@ -127,12 +127,23 @@ def test_mods_that_do_not_fit_the_new_root_are_removed_after_asking(app, tmp_pat
 	asked = []
 	monkeypatch.setattr("ui.parts_editor.QMessageBox.question", lambda parent, title, text, *a: asked.append(text) or QMessageBox.StandardButton.No)
 	buttons(tab)["New root item..."].click()
-	assert len(asked) == 1 and "Magazine" in asked[0] and "Gun B" in asked[0]
+	assert asked == ["1 part and any attachments don't fit Gun B and will be removed: Magazine. Continue?"]
 	assert A.offer_parts(tab.doc.data, offer)[0]["_tpl"] == GUN_A and len(A.offer_parts(tab.doc.data, offer)) == 2  # (No: nothing changed)
 	monkeypatch.setattr("ui.parts_editor.QMessageBox.question", lambda *a, **k: QMessageBox.StandardButton.Yes)
 	buttons(tab)["New root item..."].click()
 	parts = A.offer_parts(tab.doc.data, offer)
 	assert [p["_tpl"] for p in parts] == [GUN_B] and parts[0]["_id"] == offer and tab.doc.data["loyal_level_items"][offer] == 3
+
+
+def test_a_part_in_a_slot_it_does_not_go_in_gets_a_warning_and_one_that_fits_gets_nothing(app, tmp_path):
+	tab, _offer, _quests = make(tmp_path)
+	editor = tab.right.findChild(PartsEditor)
+	editor.tree.setCurrentItem(editor.tree.topLevelItem(0).child(0))  # (the magazine, where it belongs)
+	assert editor.slot.currentText() == "mod_magazine" and editor.hint.text() == ""
+	editor._slot_edited("mod_stock")
+	assert editor.hint.text() == "Warning: this item isn't allowed in that slot."
+	editor._slot_edited("mod_magazine")
+	assert editor.hint.text() == ""
 
 
 def test_a_composite_item_becomes_the_new_root_with_its_own_mods(app, tmp_path, monkeypatch):
@@ -149,7 +160,7 @@ def test_a_composite_item_becomes_the_new_root_with_its_own_mods(app, tmp_path, 
 	monkeypatch.setattr("ui.parts_editor.QMessageBox.question", lambda parent, title, text, *a: asked.append(text) or QMessageBox.StandardButton.Yes)
 	old_mag = A.offer_parts(tab.doc.data, offer)[1]["_id"]
 	buttons(tab)["New root item..."].click()
-	assert len(asked) == 1 and "replaces the main item and its 1 part" in asked[0]  # (the magazine it had)
+	assert len(asked) == 1 and "replaces the root item, its 1 part, and any nested parts." in asked[0]  # (the magazine it had)
 	parts = A.offer_parts(tab.doc.data, offer)
 	assert [p["_tpl"] for p in parts] == [GUN_C, STOCK, MAG]
 	assert parts[0]["_id"] == offer and parts[0]["parentId"] == "hideout" and parts[0]["slotId"] == "hideout"
@@ -158,7 +169,7 @@ def test_a_composite_item_becomes_the_new_root_with_its_own_mods(app, tmp_path, 
 	assert all(p["_id"] not in ("c" * 24, "d" * 24, "e" * 24) for p in parts)  # (new ids: the saved item is untouched)
 	assert tab.doc.data["barter_scheme"][offer][0][0]["count"] == 777 and tab.doc.data["loyal_level_items"][offer] == 3
 	assert tab.locks.data["success"] == {offer: QID} and not A.validate_assort(tab.doc.data)
-	assert "Gun C" in tab.list.item(0).text() and "The quest's unlock preview shows another item (Gun A), not this one." in labels(tab)
+	assert "Gun C" in tab.list.item(0).text() and "This quest's unlock shows a different item (Gun A) instead." in labels(tab)
 	assert len(library.entries[built]["items"]) == 3
 
 
@@ -172,13 +183,13 @@ def test_an_offer_cannot_get_a_second_main_item_so_new_root_item_always_works(ap
 	])
 	tab, offer, _quests = make(tmp_path, picked=[built], library=library)
 	editor = tab.right.findChild(PartsEditor)
-	assert [a.text() for a in editor.more_button.menu().actions() if not a.isSeparator()] == ["Save these as my item..."]  # (no "Add a composite item...")
+	assert [a.text() for a in editor.more_button.menu().actions() if not a.isSeparator()] == ["Save these as my item..."]  # (no "Add an item preset...")
 	monkeypatch.setattr("ui.parts_editor.QMessageBox.question", lambda *a, **k: QMessageBox.StandardButton.Yes)
 	buttons(tab)["New root item..."].click()
 	assert [p["_tpl"] for p in A.offer_parts(tab.doc.data, offer)] == [GUN_C, STOCK]
 	assert len([p for p in tab.doc.data["items"] if A.is_root(p)]) == 1  # (and it is still the only offer)
 	other = PartsEditor([], editor.ctx)  # (the other places that edit items still add composite items)
-	assert "Add a composite item..." in [a.text() for a in other.more_button.menu().actions()]
+	assert "Add an item preset..." in [a.text() for a in other.more_button.menu().actions()]
 
 
 def test_choosing_the_same_item_says_so_and_choosing_nothing_changes_nothing(app, tmp_path, monkeypatch):
@@ -187,7 +198,7 @@ def test_choosing_the_same_item_says_so_and_choosing_nothing_changes_nothing(app
 	monkeypatch.setattr("ui.parts_editor.QMessageBox.information", lambda parent, title, text, *a: told.append(text))
 	before = json.dumps(tab.doc.data, sort_keys=True)
 	buttons(tab)["New root item..."].click()  # (the same item)
-	assert told == ["Gun A is already the main item, so nothing was changed."]
+	assert told == ["Gun A is already the root item, so nothing was changed."]
 	buttons(tab)["New root item..."].click()  # (cancelled)
 	assert json.dumps(tab.doc.data, sort_keys=True) == before and tab.doc.undo_label is None
 

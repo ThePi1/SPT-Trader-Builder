@@ -15,8 +15,8 @@ its id (paste it into the trader box).
 ## Tabs
 
 Quests (outline tree and forms, text boxes, problems list), Locale (the whole locale file), Trader (assort and quest assort),
-Composite items (your saved items, plus the base game's), Quest Graph, Zones (quest zones on a 3D view of the imported maps),
-Find IDs, Schema Explorer. Each file (quests, locale, assort,
+Item Presets (your saved items, plus the base game's), Quest Graph, Zones (quest zones on a 3D view of the imported maps),
+ID Lookup, Schema. Each file (quests, locale, assort,
 quest assort) is opened and saved on its own from the File menu; any of them can be started from nothing.
 
 ## Opening, importing and saving
@@ -76,13 +76,13 @@ an SPT 4.1 game folder (the one with `EscapeFromTarkov_Data`).
 ## Layout
 
 - `core/`: settings, file reading/writing, ids, game data lookup, the open-file model with undo. No Qt.
-- `schema/`: what a quest, task, reward, text, assort and composite item are. The forms, the checks and the
-  Schema Explorer are all made from this. No Qt.
+- `schema/`: what a quest, task, reward, text, assort and item preset are. The forms, the checks and the
+  Schema tab are all made from this. No Qt.
 - `ui/`: the window, the outline editor, the generated forms, dialogs.
   - `ui/view3d/`: the Zones tab's 3D view of a map (OpenGL), its camera and the handles of the zone being edited.
   - `ui/designer/`: Qt Designer files (`.ui`) for the fixed layouts: the main window (menus and tab bar), the Settings,
-    About and Check for updates windows, the Quests, Locale, Trader and Composite items tabs, Find IDs and its picker
-    window, and the Schema Explorer (both pages).
+    About and Check for updates windows, the Quests, Locale, Trader and Item Presets tabs, ID Lookup and its picker
+    window, and the Schema tab (both pages).
   - `ui/compiled/`: those files compiled to Python (`ui_*.py`). Generated: don't edit them by hand.
 - `cli/`: the command line (`python -m cli`), usable on other mods through project files: make and check quests from
   short JSON specs, import the game's maps, find places and buildings on them, make quest zones and package it all for
@@ -105,7 +105,7 @@ The compiled files are committed, so the program runs without compiling. A test 
 (`python tools/compile_ui.py --check` says which). Only the fixed parts of a window are in the `.ui` files: the quest,
 task and reward forms are generated from `schema/`, and the Settings pages, lists and the item editors are filled in
 by code.
-The tabs along the top are the empty `page_*` pages in `main_window.ui` (the Schema Explorer's two in `explorer_tab.ui`):
+The tabs along the top are the empty `page_*` pages in `main_window.ui` (the Schema tab's two in `explorer_tab.ui`):
 rename, reorder or add a tooltip or icon to a page there, and the program puts that tab's real widget in its place.
 A page needs a matching entry in the `fill_tabs(...)` call (`ui/main_window.py`, `ui/explorer_tab.py`), or the program
 says so on start.

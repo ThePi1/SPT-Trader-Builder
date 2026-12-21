@@ -105,7 +105,7 @@ _add(Spec(
 _add(Spec(
 	"subtask", "ExitStatus", "Exit status", (Field("status", "Result", LIST, [], choices="exit_status"),),
 	_base("ExitStatus", status=[]),
-	vanilla_timing_use=("Finish", "Fail"), managed=MANAGED, summary=lambda item, names: f"Raid ends: {', '.join(item.get('status', []))}",
+	vanilla_timing_use=("Finish", "Fail"), managed=MANAGED, summary=lambda item, names: f"Raid end: {', '.join(item.get('status', []))}",
 	note="The raid must end in one of these ways.",
 ))
 
@@ -124,7 +124,7 @@ _add(Spec(
 	),
 	_base("Equipment", IncludeNotEquippedItems=False, equipmentExclusive=[], equipmentInclusive=[]),
 	vanilla_timing_use=("Finish", "Fail"), managed=MANAGED, summary=lambda item, names: "Wear equipment",
-	note="Go in wearing certain items. A group needs all of its items, and any one group is enough.",
+	note="Use certain items. All items inside a group are required for it to complete. Any single group is required to complete.",
 ))
 
 _add(Spec(

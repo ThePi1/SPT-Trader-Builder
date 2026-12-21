@@ -69,7 +69,7 @@ def test_removing_the_main_item_deletes_the_offer_and_everything_shown_follows(a
 	assert A.offer_ids(data) == [plain_offer] and gun_offer not in data["barter_scheme"] and gun_offer not in data["loyal_level_items"]
 	assert locks["success"] == {} and not A.validate_assort(data)
 	assert tab.list.count() == 1 and tab.current_id() == plain_offer  # (the list, and the offer shown, are the ones that are left)
-	assert tab.note.text() == "1 of 1 offers." and tab.problemsToggle.text() == "▶ 1 quest unlock(s) to check"  # (the quest now unlocks an item that no offer has)
+	assert tab.note.text() == "1 of 1 offers." and tab.problemsToggle.text() == "▶ 1 quest unlock needs attention"  # (the quest now unlocks an item that no offer has)
 	tab.problemsToggle.setChecked(True)
 	assert [tab.problemsList.item(i).text() for i in range(tab.problemsList.count())] == [
 		'• The quest "Test Quest" unlocks an item here, but no offer for it is locked to the quest.',
@@ -90,17 +90,16 @@ def test_saying_no_keeps_the_offer_and_puts_the_item_back(app, monkeypatch):
 
 def test_removing_a_mod_updates_the_quest_box_and_the_list(app):
 	tab, gun_offer, _plain = make()
-	assert any(t.endswith("It is the same as the offer.") for t in labels(tab)) and "Update preview" not in buttons(tab)
+	assert any(t.endswith("The quest preview is the same as this offer.") for t in labels(tab)) and "Update preview" not in buttons(tab)
 	editor = tab.right.findChild(PartsEditor)
 	mod = editor.tree.topLevelItem(0).child(0)
 	editor.tree.setCurrentItem(mod)
 	editor.remove_selected()
 	assert len(A.offer_parts(tab.doc.data, gun_offer)) == 1
-	text = next(t for t in labels(tab) if t.startswith('Linked quest "Test Quest"'))
-	assert "It differs from the offer: 2 parts in the preview, 1 part in the offer." in text  # (without leaving the offer)
+	assert 'Unlocked by linked quest "Test Quest". The quest preview differs from this offer.' in labels(tab)  # (without leaving the offer)
 	assert "Update preview" in buttons(tab)
 	buttons(tab)["Update preview"].click()
-	assert any(t.endswith("It is the same as the offer.") for t in labels(tab))
+	assert any(t.endswith("The quest preview is the same as this offer.") for t in labels(tab))
 
 
 def test_changing_the_price_or_level_updates_the_row_in_the_list(app):
@@ -119,9 +118,9 @@ def test_the_quest_unlocks_to_check_are_on_a_line_of_their_own_that_opens_into_a
 	quests.data[QID]["rewards"]["Success"].clear()  # (the quest no longer unlocks the locked offer's item)
 	tab.refresh(gun_offer)
 	assert tab.note.text() == "2 of 2 offers."  # (the note itself does not carry the count any more)
-	assert not tab.problemsToggle.isHidden() and tab.problemsToggle.text() == "▶ 1 quest unlock(s) to check" and tab.problemsList.isHidden()
+	assert not tab.problemsToggle.isHidden() and tab.problemsToggle.text() == "▶ 1 quest unlock needs attention" and tab.problemsList.isHidden()
 	tab.problemsToggle.setChecked(True)  # (the arrow opens the list)
-	assert tab.problemsToggle.text() == "▼ 1 quest unlock(s) to check" and not tab.problemsList.isHidden()
+	assert tab.problemsToggle.text() == "▼ 1 quest unlock needs attention" and not tab.problemsList.isHidden()
 	assert [tab.problemsList.item(i).text() for i in range(tab.problemsList.count())] == ['• The quest "Test Quest" has no reward that unlocks this item.']
 	tab.list.setCurrentRow(1)
 	assert tab.current_id() == plain_offer

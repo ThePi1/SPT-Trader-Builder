@@ -25,8 +25,8 @@ TASK_TIMINGS = (
 	("Fail", "Fail"),
 )
 REWARD_TIMINGS = (
-	("Success", "Success"),
 	("Started", "Started"),
+	("Success", "Success"),
 	("Fail", "Fail"),
 )
 TASK_LIST_KEY = dict(TASK_TIMINGS)  # "Finish" -> "AvailableForFinish"

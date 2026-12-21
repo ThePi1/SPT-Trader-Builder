@@ -135,6 +135,17 @@ def test_rewards_offer_only_rewards_and_add_to_the_open_list_else_success(app):
 	assert len(quest["rewards"]["Started"]) == 2 and len(quest["rewards"]["Success"]) == 1
 
 
+def test_the_conditions_heading_offers_only_conditions_and_adds_to_finish(app):
+	outline, doc = make()
+	outline.add_quest()
+	quest = next(iter(doc.data.values()))
+	select(outline, "group", "conditions")
+	assert menu_texts(outline) == ["New quest", "Condition"]
+	add(outline, "task", "HandoverItem")
+	assert len(quest["conditions"]["AvailableForFinish"]) == 1
+	assert outline._current().kind == "task" and outline._current().timing == "Finish"
+
+
 def test_the_right_click_add_is_the_same_menu(app):
 	outline, doc = make()
 	outline.add_quest()

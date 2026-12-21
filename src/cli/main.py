@@ -793,7 +793,7 @@ def cmd_zones_make(args):
 		raise CommandError(str(e)) from e
 	index.add([zone])
 	errors, warnings = Z.check_zone(zone, index)
-	result = {"zone": record, "notes": notes, "errors": errors, "warnings": warnings}
+	result = {"zone": record, "notes": notes + Z.zone_notes(zone, index), "errors": errors, "warnings": warnings}
 	if building is not None:
 		result["building"] = {k: building[k] for k in ("outline", "storeys") if k in building}
 		result["notes"] = notes + [n for n in building.get("notes", []) if "below the ground" in n]
@@ -833,9 +833,11 @@ def cmd_zones_check(args):
 		for problem in index.problems.get(path.name, []):
 			results.append({"file": path.name, "level": problem.level, "where": list(problem.path), "message": problem.message})
 		for zone in [z for z in index.zones if z.source == path.name]:
-			errors, warnings = Z.check_zone(zone, index)
-			if errors or warnings or args.all or args.rooms:
+			errors, warnings, notes = *Z.check_zone(zone, index), Z.zone_notes(zone, index)
+			if errors or warnings or notes or args.all or args.rooms:
 				entry = {"file": path.name, "zone": zone.id, "map": zone.location, "errors": errors, "warnings": warnings}
+				if notes:
+					entry["notes"] = notes
 				if args.rooms:
 					entry["covers"] = _covers(index, zone)
 				results.append(entry)

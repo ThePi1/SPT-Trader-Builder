@@ -37,8 +37,8 @@ class Ui_ExplorerForm(object):
     # setupUi
 
     def retranslateUi(self, ExplorerForm):
-        ExplorerForm.setTabText(ExplorerForm.indexOf(self.page_browse), QCoreApplication.translate("ExplorerForm", u"What things are made of", None))
-        ExplorerForm.setTabText(ExplorerForm.indexOf(self.page_check), QCoreApplication.translate("ExplorerForm", u"Check a file", None))
+        ExplorerForm.setTabText(ExplorerForm.indexOf(self.page_browse), QCoreApplication.translate("ExplorerForm", u"Definitions", None))
+        ExplorerForm.setTabText(ExplorerForm.indexOf(self.page_check), QCoreApplication.translate("ExplorerForm", u"Check file", None))
         pass
     # retranslateUi
 

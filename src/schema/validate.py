@@ -63,7 +63,7 @@ def validate_quest(quest, quest_id=None, gamedata=None):
 	if quest.get("_id") != quest_id:
 		issues.append(Issue(ERROR, root + ("_id",), f"The quest's id ({quest.get('_id')}) doesn't match the id it is stored under ({quest_id})."))
 	for key, value in text_pointers_ok(quest):
-		issues.append(Issue(WARNING, root + (key,), f"Should be '{quest_id} {key}' so the game finds the quest's text (it is '{value}')."))
+		issues.append(Issue(WARNING, root + (key,), f"Should be formatted '{quest_id} {key}' (it is '{value}')."))
 	issues += _profile_check(quest, "quest", "quest", root)
 	issues += _check_choices(quest, QUEST, root, gamedata)
 
@@ -107,7 +107,7 @@ def _check_task(task, timing, path, ids, task_ids, gamedata):
 	kind = registry.kind_of(task, "task")
 	spec = registry.spec_of(task, "task")
 	if not registry.is_known(task, "task"):
-		issues.append(Issue(WARNING, path + ("conditionType",), f"'{kind}' is not a condition kind this app knows; it is kept as it is."))
+		issues.append(Issue(WARNING, path + ("conditionType",), f"'{kind}' is not a recognized condition type. It will be left as-is."))
 		return issues
 	if timing is not None and spec.vanilla_timing_use and timing not in spec.vanilla_timing_use:
 		where = {"Start": "start", "Finish": "finish", "Fail": "fail"}[timing]
@@ -141,7 +141,7 @@ def _check_subtask(sub, timing, path, ids, gamedata):
 	kind = registry.kind_of(sub, "subtask")
 	spec = registry.spec_of(sub, "subtask")
 	if not registry.is_known(sub, "subtask"):
-		issues.append(Issue(WARNING, path + ("conditionType",), f"'{kind}' is not a subtask kind this app knows; it is kept as it is."))
+		issues.append(Issue(WARNING, path + ("conditionType",), f"'{kind}' is not a recognized subtask type. It will be left as-is."))
 		return issues
 	issues += _profile_check(sub, "subtask", kind, path)
 	issues += _check_choices(sub, spec, path, gamedata)
@@ -173,13 +173,13 @@ def _check_reward(reward, list_key, path, ids, gamedata):
 	_remember_id(ids, reward.get("id"), path + ("id",), issues, "reward")
 	if reward.get("isHidden") is True:
 		issues.append(Issue(WARNING, path + ("isHidden",), (
-			"isHidden does nothing: neither the game nor the SPT server reads it, so players see this reward. "
+			"isHidden does nothing (neither the SPT client nor the server reads it), so players see this reward. "
 			"To hide it until the quest can be handed in, tick Hidden until earned (\"unknown\": true)."
 		)))
 	kind = registry.kind_of(reward, "reward")
 	spec = registry.spec_of(reward, "reward")
 	if not registry.is_known(reward, "reward"):
-		issues.append(Issue(WARNING, path + ("type",), f"'{kind}' is not a reward kind this app knows; it is kept as it is."))
+		issues.append(Issue(WARNING, path + ("type",), f"'{kind}' is not a recognized reward type. It will be left as-is."))
 		return issues
 	if spec.vanilla_timing_use and list_key not in spec.vanilla_timing_use:
 		issues.append(Issue(WARNING, path, f"The base game never gives a '{spec.label}' reward in the {list_key} list."))
@@ -201,7 +201,7 @@ def _check_reward_items(reward, path):
 		issues.append(Issue(ERROR, path + ("items",), "Two parts of this item share an id."))
 	roots = [p for p in items if isinstance(p, dict) and not p.get("parentId")]
 	if items and not roots:
-		issues.append(Issue(ERROR, path + ("items",), "Every part is attached to another part; one must be the main item."))
+		issues.append(Issue(ERROR, path + ("items",), "Every part is attached to another part. One must be the main item."))
 	for i, part in enumerate(items):
 		if not isinstance(part, dict):
 			continue
@@ -287,7 +287,7 @@ def _type_name(value):
 	return "object"
 
 
-_TYPE_WORDS = {"null": "empty", "bool": "true/false", "int": "a whole number", "float": "a number", "string": "text", "list": "a list", "object": "an object"}
+_TYPE_WORDS = {"null": "empty", "bool": "true/false", "int": "an integer", "float": "a float", "string": "text", "list": "a list", "object": "an object"}
 
 
 def _describe_types(types):
@@ -304,12 +304,12 @@ def validate_locale(locale):
 	issues = []
 	for key, text in locale.items():
 		if not isinstance(text, str):
-			issues.append(Issue(ERROR, (key,), "The text must be text (in quotes)."))
+			issues.append(Issue(ERROR, (key,), "This must be text (in quotes)."))
 			continue
 		parts = locale_schema.split_quest_key(key)
 		if parts and parts[1] in locale_schema.MISSPELLED:
 			right = locale_schema.quest_key(parts[0], locale_schema.MISSPELLED[parts[1]])
-			issues.append(Issue(WARNING, (key,), f"Misspelled key; the game looks for '{right}'."))
+			issues.append(Issue(WARNING, (key,), f"Misspelled key. The game looks for '{right}'."))
 	return issues
 
 
@@ -324,7 +324,7 @@ def validate_quest_locale(quests, locale):
 			if not locale_schema.is_needed(what) or locale.get(key):
 				continue  # (text that isn't needed is never a problem, blank or not there)
 			if what == "task":
-				issues.append(Issue(WARNING, _task_path(quest_id, quest, key), "This condition has no text yet; the game would show its raw id."))
+				issues.append(Issue(WARNING, _task_path(quest_id, quest, key), "This condition has no text yet. The game will show its raw id."))
 			else:
 				lacking.append(_label(what))
 		if lacking:

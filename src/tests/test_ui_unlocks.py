@@ -55,21 +55,21 @@ def test_a_locked_offer_whose_quest_has_no_unlock_offers_to_add_it(app):
 	tab, assort_doc, locks, quests_doc, offer = make(lock="success")
 	set_trader(tab)
 	assert "The quest doesn't unlock this item yet." in labels(tab)
-	assert "Add unlock to the quest" in buttons(tab)
-	assert tab.problemsToggle.text().endswith("1 quest unlock(s) to check")
+	assert "Add unlock to quest definition" in buttons(tab)
+	assert tab.problemsToggle.text().endswith("1 quest unlock needs attention")
 
 
 def test_adding_the_unlock_puts_a_matching_reward_in_the_quest(app):
 	tab, assort_doc, locks, quests_doc, offer = make(lock="success")
 	set_trader(tab)
-	buttons(tab)["Add unlock to the quest"].click()
+	buttons(tab)["Add unlock to quest definition"].click()
 	(reward,) = quests_doc.data[QID]["rewards"]["Success"]
 	assert reward["type"] == "AssortmentUnlock" and reward["traderId"] == TRADER and reward["loyaltyLevel"] == 2
 	assert A.reward_root(reward)["_tpl"] == TPL
 	assert A.lock_problems(quests_doc.data, locks.data, assort_doc.data, TRADER) == []
-	assert any(text.startswith('Linked quest "Test Quest" gives this unlock.') and text.endswith("It is the same as the offer.") for text in labels(tab))
-	assert "Add unlock to the quest" not in buttons(tab) and "Update preview" not in buttons(tab)
-	assert "to check" not in tab.note.text()
+	assert any(text.startswith('Unlocked by linked quest "Test Quest".') and text.endswith("The quest preview is the same as this offer.") for text in labels(tab))
+	assert "Add unlock to quest definition" not in buttons(tab) and "Update preview" not in buttons(tab)
+	assert tab.problemsToggle.isHidden()
 	quests_doc.undo()  # (one step in the quests' undo history)
 	assert quests_doc.data[QID]["rewards"]["Success"] == []
 
@@ -77,7 +77,7 @@ def test_adding_the_unlock_puts_a_matching_reward_in_the_quest(app):
 def test_a_started_lock_adds_the_reward_to_the_started_list(app):
 	tab, assort_doc, locks, quests_doc, offer = make(lock="started")
 	set_trader(tab)
-	buttons(tab)["Add unlock to the quest"].click()
+	buttons(tab)["Add unlock to quest definition"].click()
 	assert len(quests_doc.data[QID]["rewards"]["Started"]) == 1 and quests_doc.data[QID]["rewards"]["Success"] == []
 
 
@@ -85,28 +85,30 @@ def test_adding_an_unlock_needs_a_trader(app, monkeypatch):
 	shown = []
 	monkeypatch.setattr("ui.assort_tab.QMessageBox.information", lambda *args: shown.append(args[2]))
 	tab, assort_doc, locks, quests_doc, offer = make(lock="success")
-	buttons(tab)["Add unlock to the quest"].click()
+	buttons(tab)["Add unlock to quest definition"].click()
 	assert shown and "trader" in shown[0].lower()
 	assert quests_doc.data[QID]["rewards"]["Success"] == []
 
 
-def test_a_pasted_trader_id_is_used_and_nonsense_is_not(app):
+def test_a_pasted_trader_id_is_used_and_nonsense_is_not(app, monkeypatch):
+	asked = []
+	monkeypatch.setattr(QMessageBox, "question", lambda parent, title, text, *a: asked.append(text) or QMessageBox.StandardButton.Yes)
 	tab, *_ = make()
 	set_trader(tab, TRADER.upper())
-	assert tab.trader_id == TRADER.upper()
+	assert tab.trader_id == TRADER.upper() and not asked
 	set_trader(tab, "not an id")
-	assert tab.trader_id == ""
+	assert tab.trader_id == "" and len(asked) == 1  # (another trader is set: it asks first)
 
 
 def test_a_quest_that_unlocks_the_item_can_be_used_as_its_lock(app):
 	unlock = A.unlock_reward({"items": [{"_id": "9" * 24, "_tpl": TPL, "parentId": "hideout", "slotId": "hideout"}], "loyal_level_items": {"9" * 24: 2}}, "9" * 24, TRADER)
 	tab, assort_doc, locks, quests_doc, offer = make(quest_data=quest([unlock]))
-	assert "Lock this offer to it" not in buttons(tab)  # (without a trader it can't tell whose unlock it is)
+	assert "Lock offer to quest" not in buttons(tab)  # (without a trader it can't tell whose unlock it is)
 	set_trader(tab)
-	assert "Lock this offer to it" in buttons(tab)
+	assert "Lock offer to quest" in buttons(tab)
 	assert any("Test Quest" in text and "completed" in text for text in labels(tab))
-	assert tab.problemsToggle.text().endswith("1 quest unlock(s) to check")
-	buttons(tab)["Lock this offer to it"].click()
+	assert tab.problemsToggle.text().endswith("1 quest unlock needs attention")
+	buttons(tab)["Lock offer to quest"].click()
 	assert locks.data["success"] == {offer: QID}
 	assert A.lock_problems(quests_doc.data, locks.data, assort_doc.data, TRADER) == []
 
@@ -124,19 +126,19 @@ def test_a_lock_to_a_quest_that_is_not_open_says_so(app):
 	tab, assort_doc, locks, quests_doc, offer = make(lock="success")
 	locks.data["success"][offer] = "b" * 24
 	tab.refresh(offer)
-	assert "That quest isn't in the open quest file." in labels(tab)
+	assert "This quest not found in the open quest file" in labels(tab)
 
 
 def test_a_fail_lock_has_no_unlock_to_add(app):
 	tab, assort_doc, locks, quests_doc, offer = make(lock="fail")
 	set_trader(tab)
-	assert "Add unlock to the quest" not in buttons(tab)
+	assert "Add unlock to quest definition" not in buttons(tab)
 
 
 def test_a_quest_with_no_name_is_shown_by_its_id(app):
 	tab, assort_doc, locks, quests_doc, offer = make(lock="success")
 	set_trader(tab)
-	buttons(tab)["Add unlock to the quest"].click()
+	buttons(tab)["Add unlock to quest definition"].click()
 	quests_doc.data[QID].pop("QuestName")
 	tab.refresh(offer)
-	assert any(text.startswith(f'Linked quest "{QID}" gives this unlock.') for text in labels(tab))
+	assert any(text.startswith(f'Unlocked by linked quest "{QID}".') for text in labels(tab))

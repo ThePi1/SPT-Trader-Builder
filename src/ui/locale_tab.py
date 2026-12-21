@@ -12,9 +12,9 @@ from ui.compiled.ui_locale_tab import Ui_LocaleForm
 COLUMNS = ("Belongs to", "Key", "Text", "File")
 FILTERS = (
 	("all", "All text"),
-	("mine", "Text of the quests in the open quest file"),
-	("missing", "Text still missing for those quests"),
-	("unused", "Text those quests don't use"),
+	("mine", "Open quest file"),
+	("missing", "Missing text in open quest file"),
+	("unused", "Unused in open quest file"),
 )
 
 
@@ -85,7 +85,7 @@ class LocaleModel(QAbstractTableModel):
 			return f"Reference: {self.reference[key][1]}" if key in self.reference else ""
 		text = self.reference[key][0] if key in self.reference else self.locale.data.get(key, "")
 		if role == Qt.ItemDataRole.ToolTipRole and key in self.reference:
-			return f"From the reference file {self.reference[key][1]}. Reference files can't be edited.\n\n{text}"
+			return f"From reference file {self.reference[key][1]} (read-only).\n\n{text}"
 		return text if role == Qt.ItemDataRole.EditRole or role == Qt.ItemDataRole.ToolTipRole else text.replace("\n", " ↵ ")
 
 	def is_reference(self, row):
@@ -133,7 +133,7 @@ class LocaleTab(QWidget, Ui_LocaleForm):
 		self.model.refresh(self.mode.currentData(), self.search.text())
 		shown = len(self.model.keys)
 		self.note.setText(
-			f"Showing the first {shown} of {self.model.total}. Search to narrow it down." if self.model.truncated
+			f"Showing {shown} of {self.model.total}." if self.model.truncated
 			else f"{self.model.total} entries."
 		)
 

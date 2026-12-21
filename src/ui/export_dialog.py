@@ -21,9 +21,9 @@ class ExportDialog(QDialog, Ui_ExportForm):
 		shown = ", ".join(names[:4]) + (f" and {len(names) - 4} more" if len(names) > 4 else "")
 		self.summaryLabel.setText(f"Export {len(names)} quest{'' if len(names) == 1 else 's'}: {shown}")
 		self.rows = {
-			"locale": (self.localeBox, self.localeEdit, self.localeBrowse, len(export.locale), "Their text ({n} entries)"),
-			"assort": (self.assortBox, self.assortEdit, self.assortBrowse, export.offer_count(), "Their trader offers ({n})"),
-			"locks": (self.locksBox, self.locksEdit, self.locksBrowse, export.lock_count(), "Their quest assort ({n})"),
+			"locale": (self.localeBox, self.localeEdit, self.localeBrowse, len(export.locale), "Text"),
+			"assort": (self.assortBox, self.assortEdit, self.assortBrowse, export.offer_count(), "Trader offers"),
+			"locks": (self.locksBox, self.locksEdit, self.locksBrowse, export.lock_count(), "Quest assort"),
 		}
 		self._typed = set()  # the paths the user has typed or browsed to (they are not derived from the quests file any more)
 		self.questsEdit.setText(str(Path(folder or ".") / "exported_quests.json") if folder else "exported_quests.json")
@@ -79,8 +79,6 @@ class ExportDialog(QDialog, Ui_ExportForm):
 			browse.setEnabled(box.isChecked())
 		paths = list(self.paths().values())
 		ok = all(paths) and len(set(paths)) == len(paths)
-		self.noteLabel.setText(
-			"Only these files are written. What is open is not changed." if ok or not all(paths)
-			else "Each file needs its own name."
-		)
+		self.noteLabel.setText("" if ok or not all(paths) else "Each file needs a distinct name.")
+		self.noteLabel.setVisible(bool(self.noteLabel.text()))
 		self.buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(bool(ok))

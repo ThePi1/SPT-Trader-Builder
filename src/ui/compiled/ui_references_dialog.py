@@ -102,7 +102,7 @@ class Ui_ReferencesForm(object):
 
     def retranslateUi(self, ReferencesForm):
         ReferencesForm.setWindowTitle(QCoreApplication.translate("ReferencesForm", u"Reference files", None))
-        self.hint.setText(QCoreApplication.translate("ReferencesForm", u"Reference files are only looked at: the quests, items, traders and trader offers in them are named and can be found in Find IDs and the Find windows. They are never edited, merged, saved or exported.", None))
+        self.hint.setText(QCoreApplication.translate("ReferencesForm", u"Reference files are used to keep track of other traders, items, ids, etc. and are treated as read-only.", None))
         ___qtablewidgetitem = self.table.horizontalHeaderItem(0)
         ___qtablewidgetitem.setText(QCoreApplication.translate("ReferencesForm", u"File", None));
         ___qtablewidgetitem1 = self.table.horizontalHeaderItem(1)
@@ -116,8 +116,8 @@ class Ui_ReferencesForm(object):
         self.removeButton.setText(QCoreApplication.translate("ReferencesForm", u"Remove", None))
         self.reloadButton.setText(QCoreApplication.translate("ReferencesForm", u"Reload", None))
 #if QT_CONFIG(tooltip)
-        self.importButton.setToolTip(QCoreApplication.translate("ReferencesForm", u"Merge the selected quest, locale or trader assort files into the files you have open", None))
+        self.importButton.setToolTip(QCoreApplication.translate("ReferencesForm", u"Merge the selected files into currently open files", None))
 #endif // QT_CONFIG(tooltip)
-        self.importButton.setText(QCoreApplication.translate("ReferencesForm", u"Import into the open files...", None))
+        self.importButton.setText(QCoreApplication.translate("ReferencesForm", u"Import into open files...", None))
     # retranslateUi
 

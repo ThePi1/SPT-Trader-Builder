@@ -40,6 +40,25 @@ def no_imported_maps(tmp_path, monkeypatch):
 	monkeypatch.setattr("maps.mapdata.MAPS_DIR", tmp_path / "no_maps")
 
 
+@pytest.fixture(autouse=True)
+def no_waiting_for_an_answer(monkeypatch):
+	"""A message box a test didn't expect would wait forever for someone to click it: it fails the test instead, saying what
+	it asked. A test that expects one puts its own answer in place (with monkeypatch, so the next test starts without it)."""
+	try:
+		from PySide6.QtWidgets import QMessageBox
+	except ImportError:
+		return
+
+	def unexpected(kind):
+		def box(_parent=None, title="", text="", *_args, **_more):
+			raise AssertionError(f"An unexpected message box (QMessageBox.{kind}): {title}: {text}")
+
+		return box
+
+	for kind in ("question", "information", "warning", "critical"):
+		monkeypatch.setattr(QMessageBox, kind, unexpected(kind))
+
+
 @pytest.fixture(scope="session")
 def vanilla_quests():
 	return _load(DATABASE / "templates" / "quests.json")

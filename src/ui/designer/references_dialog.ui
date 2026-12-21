@@ -15,7 +15,7 @@
    <item>
     <widget class="QLabel" name="hint">
      <property name="text">
-      <string>Reference files are only looked at: the quests, items, traders and trader offers in them are named and can be found in Find IDs and the Find windows. They are never edited, merged, saved or exported.</string>
+      <string>Reference files are used to keep track of other traders, items, ids, etc. and are treated as read-only.</string>
      </property>
      <property name="wordWrap">
       <bool>true</bool>
@@ -94,10 +94,10 @@
      <item>
       <widget class="QPushButton" name="importButton">
        <property name="toolTip">
-        <string>Merge the selected quest, locale or trader assort files into the files you have open</string>
+        <string>Merge the selected files into currently open files</string>
        </property>
        <property name="text">
-        <string>Import into the open files...</string>
+        <string>Import into open files...</string>
        </property>
       </widget>
      </item>

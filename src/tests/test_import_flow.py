@@ -106,7 +106,7 @@ def test_save_after_an_import_writes_the_combined_file(window, tmp_path, monkeyp
 
 def test_a_note_is_shown_for_imported_quests_without_text(window, tmp_path):
 	window.import_files(files(tmp_path)[:1])
-	assert "1 imported quest has no text yet" in window.statusBar().currentMessage()
+	assert "1 imported quest is missing locales" in window.statusBar().currentMessage()
 
 
 def test_importing_into_one_section_only_ticks_files_of_that_kind(window, tmp_path, monkeypatch):
@@ -115,7 +115,7 @@ def test_importing_into_one_section_only_ticks_files_of_that_kind(window, tmp_pa
 	monkeypatch.setattr("ui.main_window.QFileDialog.getOpenFileNames", lambda *a: (["%s" % p for p in files(tmp_path)[:3]], ""))
 	window.import_into("locale")
 	assert [(name, include) for name, include, _e in shown[0]] == [("kappa.json", False), ("side_jobs.json", False), ("en.json", True)]
-	assert "looks like a quests file" in shown[0][0][2]
+	assert "Parsing indicates this is a quests file" in shown[0][0][2]
 	assert window.quests.data == {}  # (cancelled)
 
 
@@ -167,9 +167,9 @@ def test_the_strip_shows_count_file_and_state_for_each_section(window, tmp_path)
 	window.quests.set_value("Rename", (Q1, "QuestName"), "Changed")
 	assert "unsaved" in segment_text(window, "quests")[1]
 	window.import_files(files(tmp_path)[1:2])
-	assert segment_text(window, "quests")[2] == "quests.json · +1 file imported"
+	assert segment_text(window, "quests")[2] == "quests.json - +1 file imported"
 	window.locale.set_value("Edit text", ("k",), "v")
-	assert segment_text(window, "locale")[2] == "not saved yet" and "unsaved" in segment_text(window, "locale")[1]
+	assert segment_text(window, "locale")[2] == "unsaved" and "unsaved" in segment_text(window, "locale")[1]
 	window.import_files(files(tmp_path)[3:])
 	assert "1" in segment_text(window, "assort")[0] and segment_text(window, "locks")[0].count("1") == 1
 
@@ -297,7 +297,7 @@ def test_the_context_menu_offers_export_and_removing_a_files_quests(window, tmp_
 	# (Q3 is first in the file, so it can only move down; Q1 is in the middle)
 	assert [t for t, _s in outline._context_actions(quest_item(window, Q3))] == start + ["Move down", "Move to bottom"] + ["Export this quest..."]
 	moves = ["Move up", "Move down", "Move to top", "Move to bottom"]
-	assert [t for t, _s in outline._context_actions(quest_item(window, Q1))] == start + moves + ["Export this quest...", "Remove the quests imported from kappa.json"]
+	assert [t for t, _s in outline._context_actions(quest_item(window, Q1))] == start + moves + ["Export this quest...", "Remove quests imported from kappa.json"]
 	outline.tree.clearSelection()
 	quest_item(window, Q1).setSelected(True)
 	quest_item(window, Q2).setSelected(True)
@@ -311,8 +311,10 @@ def test_removing_the_quests_imported_from_a_file(window, tmp_path, monkeypatch)
 	window._set_quests(Document({Q3: quest(Q3, "Mine", T3)}))
 	window.import_files(files(tmp_path)[:2])
 	outline = window.quest_outline
-	monkeypatch.setattr("ui.quest_outline.QMessageBox.question", lambda *a, **k: dialogs.QMessageBox.StandardButton.No)
+	asked = []
+	monkeypatch.setattr("ui.quest_outline.QMessageBox.question", lambda _parent, _title, text: asked.append(text) or dialogs.QMessageBox.StandardButton.No)
 	assert outline.remove_from_source("kappa.json") == 0 and set(window.quests.data) == {Q1, Q2, Q3}
+	assert asked == ["Remove 1 quest (from kappa.json)?\nLocales will not be affected."]
 	monkeypatch.setattr("ui.quest_outline.QMessageBox.question", lambda *a, **k: dialogs.QMessageBox.StandardButton.Yes)
 	assert outline.remove_from_source("kappa.json") == 1
 	assert set(window.quests.data) == {Q2, Q3} and Q1 not in window.quest_sources
@@ -397,11 +399,11 @@ def test_the_export_window_disables_what_there_is_none_of_and_rejects_duplicate_
 
 	dialog = ExportDialog(["A", "B", "C", "D", "E", "F"], Export(quests={Q1: {}}), "")
 	assert "and 2 more" in dialog.summaryLabel.text() and dialog.paths() == {"quests": "exported_quests.json"}
-	assert not dialog.localeBox.isEnabled() and not dialog.assortBox.isEnabled() and "(0" in dialog.localeBox.text()
+	assert not dialog.localeBox.isEnabled() and not dialog.assortBox.isEnabled() and dialog.localeBox.text() == "Text"
 	full = ExportDialog(["A"], Export(quests={Q1: {}}, locale={"k": "v"}), "")
 	full.localeEdit.textEdited.emit("exported_quests.json")
 	full.localeEdit.setText("exported_quests.json")
-	assert "own name" in full.noteLabel.text() and not full.buttons.button(full.buttons.StandardButton.Ok).isEnabled()
+	assert full.noteLabel.text() == "Each file needs a distinct name." and full.noteLabel.isVisibleTo(full) and not full.buttons.button(full.buttons.StandardButton.Ok).isEnabled()
 
 
 # --- undoing and redoing an import ----------------------------------------------------------
@@ -409,17 +411,17 @@ def test_the_export_window_disables_what_there_is_none_of_and_rejects_duplicate_
 def test_undoing_an_import_takes_its_files_off_the_strip_and_redo_puts_them_back(window, tmp_path):
 	window._set_quests(Document.open(write(tmp_path, "mine.json", {Q3: quest(Q3, "Mine", T3)})))
 	window.import_files(files(tmp_path)[:3])
-	assert segment_text(window, "quests")[2] == "mine.json · +2 files imported"
-	assert segment_text(window, "locale")[2] == "not saved yet · 1 file imported"
+	assert segment_text(window, "quests")[2] == "mine.json - +2 files imported"
+	assert segment_text(window, "locale")[2] == "unsaved - 1 file imported"
 	window.locale.undo()
 	assert segment_text(window, "locale")[2] == "empty" and window.imported_files("locale") == []
 	assert segment_text(window, "quests")[2].endswith("+2 files imported")  # (the quests import is still applied)
 	window.quests.undo()
 	assert segment_text(window, "quests")[2] == "mine.json" and window.imported_files("quests") == []
 	window.quests.redo()
-	assert segment_text(window, "quests")[2] == "mine.json · +2 files imported"
+	assert segment_text(window, "quests")[2] == "mine.json - +2 files imported"
 	window.locale.redo()
-	assert segment_text(window, "locale")[2] == "not saved yet · 1 file imported"
+	assert segment_text(window, "locale")[2] == "unsaved - 1 file imported"
 
 
 def test_a_second_import_adds_its_files_and_undoing_it_removes_only_those(window, tmp_path):
@@ -429,7 +431,7 @@ def test_a_second_import_adds_its_files_and_undoing_it_removes_only_those(window
 	assert window.imported_files("quests") == ["kappa.json", "side_jobs.json"]
 	window.quests.undo()
 	assert window.imported_files("quests") == ["kappa.json"] and set(window.quests.data) == {Q1}
-	assert segment_text(window, "quests")[2] == "not saved yet · 1 file imported"
+	assert segment_text(window, "quests")[2] == "unsaved - 1 file imported"
 
 
 def test_importing_what_is_already_there_adds_no_imported_note(window, tmp_path):

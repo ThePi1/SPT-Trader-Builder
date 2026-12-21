@@ -1,10 +1,11 @@
 """The 3D view of a map, drawn with OpenGL: the floor (the navmesh, coloured by height and darker where it slopes), the
 walls when they have been imported, the quest zones as see-through boxes, item spawns as small boxes with a dot that
-shows however far away they are (pins), and the handles of the zone or spawn being edited.
+shows however far away they are (pins), the base game's loot spots as dots (LootDots), and the handles of the zone or
+spawn being edited.
 
 Mouse: left-drag turns the view (pans it in the top-down view), right- or middle-drag (or Shift+left) pans, the wheel
-zooms toward the mouse, a click selects a zone, on its box or its name, or a spawn, on its dot (or, while placing, puts
-the new one where it lands), a double-click looks at that spot. Dragging the selected zone moves it; its handles size,
+zooms toward the mouse, a click selects a zone, on its box or its name, or a spawn or a loot spot, on its dot (or, while
+placing, puts the new one where it lands), a double-click looks at that spot. Dragging the selected zone moves it; its handles size,
 lift and turn it (Shift snaps; a spawn has no size). F frames the selected zone, T switches to the top-down view and
 back, Delete asks to delete the selected zone.
 
@@ -17,6 +18,7 @@ What a click hits and how a drag changes a box are worked out by maps.triangles,
 ui.view3d.handles (no Qt, tested on their own); this module draws and passes the mouse on.
 """
 
+import logging
 import math
 from dataclasses import dataclass
 
@@ -32,6 +34,8 @@ from maps.spawns import SPAWN, SPAWN_COLOUR
 from maps.zones import KIND_COLOURS, NEW_COLOUR
 from ui.view3d import handles as H
 from ui.view3d.camera import Camera
+
+log = logging.getLogger(__name__)
 
 GL_FLOAT, GL_TRIANGLES, GL_LINES = 0x1406, 0x0004, 0x0001
 GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT = 0x4000, 0x0100
@@ -106,7 +110,7 @@ class ViewZone:
 @dataclass
 class Label:
 	"""A name drawn over the picture: its box on screen (pixels), text and colour, and the key of the zone it names
-	(None for an area or a building)."""
+	(None for an area)."""
 
 	rect: QRectF
 	text: str
@@ -122,6 +126,57 @@ def _label_rect(metrics, spot, text):
 
 GAME, REFERENCE, MINE = "game", "reference", "mine"
 _ALPHA = {GAME: (0.10, 0.55), REFERENCE: (0.14, 0.75), MINE: (0.22, 0.95)}  # (faces, edges)
+
+
+LOOT = "loot"  # the first part of the key of a loot spot: (LOOT, its number)
+LOOT_PIXELS = 8  # how near (in pixels) the mouse must be to a loot dot to take it
+LOOT_LOOKS = 3  # how many dots that seem hidden are looked for at their own pixels
+LOOT_FAINT = 0.35  # how strongly a dot behind a floor or wall is drawn
+LOOT_FULL = 0.1  # metres a pixel: zoomed out further than this, the dots are drawn smaller (down to half)
+LOOT_LIFT = 0.1  # metres a dot is drawn above its spot, so the floor it lies on doesn't hide it
+IN_SIGHT = 0.5  # metres past the floor or wall under the mouse a dot still counts as in sight
+
+
+@dataclass
+class LootDots:
+	"""The loot spots to draw (thousands, so they are numpy arrays, drawn as points by the graphics card): where each dot
+	is, its colour (0 to 1), its width in pixels, whether it is a square (else a circle), and the number of its spot."""
+
+	at: object  # (n, 3)
+	colour: object  # (n, 3)
+	size: object  # (n,)
+	square: object  # (n,), True or False
+	spot: object  # (n,)
+
+
+# Points a few pixels wide: their size comes with their colour, and what is outside the circle or square is left out
+POINT_VERTEX_SHADER = """#version 120
+attribute vec3 position;
+attribute vec4 look;
+uniform mat4 matrix;
+uniform float cut;
+uniform float scale;
+varying vec3 tint;
+varying float is_square;
+void main() {
+	tint = look.rgb;
+	is_square = look.a < 0.0 ? 1.0 : 0.0;
+	gl_Position = position.y > cut ? vec4(2.0, 2.0, 2.0, 1.0) : matrix * vec4(position, 1.0);
+	gl_PointSize = abs(look.a) * scale;
+}
+"""
+POINT_FRAGMENT_SHADER = """#version 120
+uniform float strength;
+varying vec3 tint;
+varying float is_square;
+void main() {
+	vec2 d = gl_PointCoord - vec2(0.5);
+	float r = is_square > 0.5 ? max(abs(d.x), abs(d.y)) : length(d);
+	if (r > 0.5) discard;
+	gl_FragColor = vec4(r > 0.36 ? tint * 0.15 : tint, strength);
+}
+"""
+GL_POINTS, GL_PROGRAM_POINT_SIZE, GL_POINT_SPRITE = 0x0000, 0x8642, 0x8861
 
 
 def _matrix(m):
@@ -192,7 +247,6 @@ class MapView(QOpenGLWidget):
 		self.cut = NO_CUT
 		self.zones = []  # [(ViewZone, style)]
 		self.areas = []  # [(name, maps.geometry.Box)]: the parts of the map, outlined when show_areas is on
-		self.outlines = []  # [(name, maps.geometry.Box)]: always outlined (the building found)
 		self.markers = []  # [((x, y, z), label)]
 		self.samples = []  # [((x, y, z), ok)]: where the checks looked for floor under the selected zone
 		self.selected_key = None
@@ -201,16 +255,22 @@ class MapView(QOpenGLWidget):
 		self.selected_editable = False
 		self.selected_handles = None  # the kinds of handle the selected one has (None: all of them)
 		self.placing = False
-		self.placing_text = "Click the floor where the new zone goes (Esc to stop)"
+		self.placing_text = "Click to place zone (Esc to stop)."
 		self.message = ""  # said in the middle when there is nothing to draw
 		self.gl_problem = ""  # why the view can't draw, if it can't
 		self.renderer = ""  # the OpenGL version and renderer in use
 		self._heights = (0.0, 10.0)
 		self._floor_buffer, self._wall_buffer = _Buffer(), _Buffer()
-		self._zone_faces, self._zone_edges, self._area_edges, self._outline_edges = _Buffer(), _Buffer(), _Buffer(), _Buffer()
+		self._zone_faces, self._zone_edges, self._area_edges = _Buffer(), _Buffer(), _Buffer()
 		self._selected_faces, self._selected_edges = _Buffer(), _Buffer()
 		self._section_lines = _Buffer()  # the walls' outline at the cut
-		self._program = None
+		self.loot = None  # the LootDots drawn, or None
+		self.loot_picked = []  # the places (x, y, z) of the loot spot being looked at, ringed
+		self.loot_label = ""  # ... and its name
+		self.loot_text = None  # a function giving a line about a spot (by its number), said while the mouse is over it
+		self.hover_loot = None
+		self._loot_points = _Buffer()
+		self._program = self._point_program = None
 		self._press = None
 		self._last = None
 		self._moved = False
@@ -262,10 +322,20 @@ class MapView(QOpenGLWidget):
 		self._area_edges.set(np.concatenate([box_edges(b) for _n, b in self.areas]) if self.areas else None)
 		self.update()
 
-	def set_outlines(self, outlines):
-		"""outlines: [(name, maps.geometry.Box)], always outlined (a building found)."""
-		self.outlines = list(outlines)
-		self._outline_edges.set(np.concatenate([box_edges(b) for _n, b in self.outlines]) if self.outlines else None)
+	def set_loot(self, dots):
+		"""The loot spots to draw (LootDots), or None for none."""
+		self.loot = dots if dots is not None and len(dots.at) else None
+		self.hover_loot = None
+		points = None
+		if self.loot is not None:
+			look = np.where(dots.square, -1.0, 1.0) * dots.size
+			points = np.column_stack([np.asarray(dots.at) + (0.0, LOOT_LIFT, 0.0), dots.colour, look])
+		self._loot_points.set(points)
+		self.update()
+
+	def set_loot_picked(self, places, label=""):
+		"""Ring these places (the ones the loot spot being looked at can be at; none: []) and name the first."""
+		self.loot_picked, self.loot_label = [tuple(p) for p in places], label
 		self.update()
 
 	def set_top_down(self, top_down):
@@ -345,11 +415,20 @@ class MapView(QOpenGLWidget):
 		program.bindAttributeLocation("position", 0)
 		if not (ok and program.link()):
 			self.gl_problem = (
-				"The 3D view needs OpenGL 2.1 or later" + (f"; this computer gives {self.renderer}" if self.renderer else "")
-				+ ". Settings > General > 'Draw the 3D map without the graphics card' may help."
+				"The 3D view needs OpenGL 2.1 or later" + (f"; this computer supports {self.renderer}" if self.renderer else "")
+				+ ". Settings > General > 'Use software OpenGL to render 3D map' may help."
 			)
 			return
 		self._program = program
+		points = QOpenGLShaderProgram(self)
+		ok = points.addShaderFromSourceCode(QOpenGLShader.ShaderTypeBit.Vertex, POINT_VERTEX_SHADER)
+		ok = ok and points.addShaderFromSourceCode(QOpenGLShader.ShaderTypeBit.Fragment, POINT_FRAGMENT_SHADER)
+		points.bindAttributeLocation("position", 0)
+		points.bindAttributeLocation("look", 1)
+		if ok and points.link():
+			self._point_program = points
+		else:
+			log.warning(f"Unable to draw loot: {points.log()}")
 		self.context().aboutToBeDestroyed.connect(self._release)
 
 	def _release(self):
@@ -361,8 +440,8 @@ class MapView(QOpenGLWidget):
 
 	def _buffers(self):
 		return (
-			self._floor_buffer, self._wall_buffer, self._zone_faces, self._zone_edges, self._area_edges, self._outline_edges,
-			self._selected_faces, self._selected_edges, self._section_lines,
+			self._floor_buffer, self._wall_buffer, self._zone_faces, self._zone_edges, self._area_edges,
+			self._selected_faces, self._selected_edges, self._section_lines, self._loot_points,
 		)
 
 	def paintGL(self):
@@ -416,9 +495,6 @@ class MapView(QOpenGLWidget):
 		if self.show_areas and self._area_edges.count:
 			self._uniforms(cut=NO_CUT, shading=0, by_height=0, colour=(0.8, 0.8, 0.8, 0.5))
 			self._lines(f, self._area_edges, 0, self._area_edges.count)
-		if self._outline_edges.count:
-			self._uniforms(cut=NO_CUT, shading=0, by_height=0, colour=(1.0, 1.0, 1.0, 0.9))
-			self._lines(f, self._outline_edges, 0, self._outline_edges.count, width=2.0)
 		if self.show_zones and self.zones:
 			f.glDepthMask(False)
 			for i, (zone, style) in enumerate(self.zones):
@@ -443,6 +519,36 @@ class MapView(QOpenGLWidget):
 			self._uniforms(colour=(*rgb, 1.0))
 			self._lines(f, self._selected_edges, 0, self._selected_edges.count, width=2.5)
 			f.glDepthMask(True)
+		p.release()
+		if self._loot_points.count and self._point_program is not None:
+			self._draw_loot(f, aspect)
+
+	def _draw_loot(self, f, aspect):
+		"""The loot spots: all of them faintly, so those behind floors and walls show, then those in sight."""
+		p, points = self._point_program, self._loot_points
+		p.bind()
+		p.setUniformValue("matrix", _matrix(self.camera.matrix(aspect)))
+		p.setUniformValue1f("cut", float(self.cut))
+		small = min(max(LOOT_FULL / self.camera.metres_per_pixel(self.height()), 0.5), 1.0)  # (dots shrink as the view zooms out)
+		p.setUniformValue1f("scale", float(self.devicePixelRatioF() * small))
+		points.buffer.bind()
+		for where, first, size in ((0, 0, 3), (1, 12, 4)):
+			p.enableAttributeArray(where)
+			p.setAttributeBuffer(where, GL_FLOAT, first, size, 28)
+		f.glEnable(GL_PROGRAM_POINT_SIZE)
+		f.glEnable(GL_POINT_SPRITE)
+		f.glEnable(GL_BLEND)
+		f.glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+		f.glDepthMask(False)
+		for strength in (LOOT_FAINT, 1.0):
+			(f.glEnable if strength == 1.0 else f.glDisable)(GL_DEPTH_TEST)
+			p.setUniformValue1f("strength", strength)
+			f.glDrawArrays(GL_POINTS, 0, points.count)
+		f.glDepthMask(True)
+		f.glDisable(GL_POINT_SPRITE)
+		f.glDisable(GL_PROGRAM_POINT_SIZE)
+		p.disableAttributeArray(1)
+		points.buffer.release()
 		p.release()
 
 	def _uniforms(self, cut=None, shading=None, by_height=None, colour=None, caps=None):
@@ -489,6 +595,7 @@ class MapView(QOpenGLWidget):
 			painter.drawText(QRectF(20, 20, w - 40, h - 40), Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, self.gl_problem or self.message)
 			painter.end()
 			return
+		self._draw_loot_picked(painter, w, h)
 		self._draw_pins(painter)
 		for label in self.labels():
 			self._draw_label(painter, label.rect, label.text, label.colour)
@@ -539,6 +646,47 @@ class MapView(QOpenGLWidget):
 			x, y = spot
 			painter.drawPolygon([QPointF(x, y - r), QPointF(x + r, y), QPointF(x, y + r), QPointF(x - r, y)])
 
+	def _draw_loot_picked(self, painter, w, h):
+		for i, place in enumerate(self.loot_picked):
+			spot = self.camera.project(G.add(place, (0.0, LOOT_LIFT, 0.0)), w, h)
+			if not spot or not (0 <= spot[0] <= w and 0 <= spot[1] <= h):
+				continue
+			painter.setBrush(Qt.BrushStyle.NoBrush)
+			painter.setPen(QPen(QColor(20, 20, 20), 4.5))
+			painter.drawEllipse(QPointF(*spot), 10, 10)
+			painter.setPen(QPen(QColor(255, 255, 255), 2.5))
+			painter.drawEllipse(QPointF(*spot), 10, 10)
+			if i == 0 and self.loot_label:
+				self._draw_label(painter, _label_rect(painter.fontMetrics(), (spot[0], spot[1] - 11), self.loot_label), self.loot_label, QColor(255, 255, 255))
+
+	def loot_at(self, x, y, ground, exact=True):
+		"""The number of the loot spot whose dot is within LOOT_PIXELS of the pixel, or None: the nearest of those in
+		sight, else the nearest of those behind a floor or wall. ground: the floor or wall at the pixel (ground_at), which
+		says which dots are behind it. At a wall's edge a dot beside the wall can be in sight though the pixel is on the
+		wall: with exact, when none seems to be, the nearest few are looked for at their own pixels (a lookup each)."""
+		if self.loot is None:
+			return None
+		at = self._loot_points_at
+		pixels, front = self.camera.project_many(at, self.width(), self.height())
+		d = np.hypot(pixels[:, 0] - x, pixels[:, 1] - y)
+		near = np.flatnonzero(front & (at[:, 1] <= self.cut) & (d <= LOOT_PIXELS))
+		if not len(near):
+			return None
+		origin, direction = self.ray_at(x, y)
+		along = (at[near] - np.asarray(origin)) @ np.asarray(direction) / np.linalg.norm(direction)
+		hidden = along > (ground.distance + IN_SIGHT if ground is not None else math.inf)
+		order = np.lexsort((d[near], hidden))
+		if exact and hidden.all():
+			for i in order[:LOOT_LOOKS]:
+				there = self.ground_at(*pixels[near[i]])
+				if there is None or along[i] <= there.distance + IN_SIGHT:
+					return int(self.loot.spot[near[i]])
+		return int(self.loot.spot[near[order[0]]])
+
+	@property
+	def _loot_points_at(self):
+		return np.asarray(self.loot.at, dtype=float) + (0.0, LOOT_LIFT, 0.0)
+
 	def pin_at(self, x, y):
 		"""The key of the pin within HANDLE_PIXELS of the pixel (the nearest), or None."""
 		best = None
@@ -554,10 +702,10 @@ class MapView(QOpenGLWidget):
 		return font
 
 	def labels(self):
-		"""The names drawn over the picture, as they are laid out now: [Label] of the areas (when shown), the buildings
-		outlined, then the zones nearest what the view looks at (up to MOST_LABELS; not the selected one, whose handles
-		are drawn). A label that would cover one before it is left out. Drawing and clicking both use this, so a click
-		on a zone's name selects that zone (see zone_at)."""
+		"""The names drawn over the picture, as they are laid out now: [Label] of the areas (when shown), then
+		the zones nearest what the view looks at (up to MOST_LABELS; not the selected one, whose handles are drawn). A
+		label that would cover one before it is left out. Drawing and clicking both use this, so a click on a zone's
+		name selects that zone (see zone_at)."""
 		w, h = self.width(), self.height()
 		metrics = QFontMetrics(self._label_font(), self)
 		found = []
@@ -573,8 +721,6 @@ class MapView(QOpenGLWidget):
 		if self.show_areas:
 			for name, box in self.areas:
 				add(box, name, AREA_COLOUR)
-		for name, box in self.outlines:
-			add(box, name, QColor(255, 255, 255))
 		if self.show_zones and self.show_labels:
 			target = np.asarray(self.camera.target)
 			shown = [
@@ -648,6 +794,8 @@ class MapView(QOpenGLWidget):
 		if self.hover_point is not None:
 			x, y, z = self.hover_point
 			parts.append(f"x {x:.2f}   y {y:.2f}   z {z:.2f}")
+		if self.hover_loot is not None and self.loot_text is not None:
+			parts.append(self.loot_text(self.hover_loot))
 		if self.placing:
 			parts.append(self.placing_text)
 		if parts:
@@ -675,18 +823,22 @@ class MapView(QOpenGLWidget):
 		hits = [hit for hit in hits if hit is not None]
 		return min(hits, key=lambda hit: hit.distance) if hits else None
 
-	def zone_at(self, x, y):
+	def zone_at(self, x, y, loot=False):
 		"""The key of the zone under the pixel, or None: the pin there (a spawn's dot), else the zone whose name is drawn
-		there (the names are drawn over everything, and sit above their boxes), else the zone box there (the smallest,
-		where several are; one behind a floor or wall doesn't count)."""
+		there (the names are drawn over everything, and sit above their boxes), else, with loot, the loot spot there as
+		(LOOT, its number), else the zone box there (the smallest, where several are; one behind a floor or wall doesn't
+		count)."""
 		pinned = self.pin_at(x, y)
 		if pinned is not None:
 			return pinned
 		named = self.label_at(x, y)
 		if named is not None:
 			return named
-		origin, direction = self.ray_at(x, y)
 		ground = self.ground_at(x, y)
+		spot = self.loot_at(x, y, ground) if loot else None
+		if spot is not None:
+			return (LOOT, spot)
+		origin, direction = self.ray_at(x, y)
 		reach = ground.distance + 0.5 if ground is not None else math.inf
 		found = []
 		candidates = [(z.key, z.box) for z, _s in self.zones] if self.show_zones else []
@@ -794,7 +946,7 @@ class MapView(QOpenGLWidget):
 			if hit is not None:
 				self.place_requested.emit(hit.point)
 			return
-		self.zone_clicked.emit(self.zone_at(x, y))
+		self.zone_clicked.emit(self.zone_at(x, y, loot=True))  # (a drag takes the zone behind a loot dot: see mousePressEvent)
 
 	def mouseDoubleClickEvent(self, event):
 		pos = event.position()
@@ -837,6 +989,7 @@ class MapView(QOpenGLWidget):
 
 	def leaveEvent(self, event):
 		self._hover_timer.stop()
+		self.hover_loot = None
 		if self.hover_point is not None:
 			self.hover_point = None
 			self.hovered.emit(None)
@@ -848,6 +1001,7 @@ class MapView(QOpenGLWidget):
 			return
 		hit = self.ground_at(self._hover_pos.x(), self._hover_pos.y())
 		self.hover_point = hit.point if hit is not None else None
+		self.hover_loot = self.loot_at(self._hover_pos.x(), self._hover_pos.y(), hit, exact=False)
 		self.hovered.emit(self.hover_point)
 		self.update()
 

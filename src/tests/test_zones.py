@@ -178,16 +178,18 @@ def test_zone_file_checks(tmp_path):
 	path = tmp_path / "mine.json"
 	path.write_text(json.dumps(records), encoding="utf-8")
 	index = Z.ZoneIndex(folder, [path])
-	found = {}
+	found, notes = {}, {}
 	for zone in index.zones:
 		if zone.source != Z.GAME:
 			found.setdefault(zone.id, Z.check_zone(zone, index))
+			notes.setdefault(zone.id, Z.zone_notes(zone, index))
 	assert found["fine"] == ([], [])
 	assert "game_mark" in found["overlap"][1][0]
-	assert found["twice"][0] and "twice" in found["twice"][0][0].lower()
-	assert "2 floors" in found["storeys"][1][0]
+	assert found["twice"][0] and "more than once" in found["twice"][0][0]
+	assert not found["storeys"][1] and "2 floors" in notes["storeys"][0]  # (a note, not a problem)
+	assert notes["fine"] == [] and notes["lost"] == []
 	assert not found["in the air"][0] and "reach" in found["in the air"][1][0]  # (only a warning: the floor map misses some floors)
-	assert "tilted" in found["tilted"][1][0]
+	assert "not upright" in found["tilted"][1][0]
 	assert found["lost"][0] and "Atlantis" in found["lost"][0][0]
 
 
@@ -206,7 +208,7 @@ def test_the_checks_look_at_fewer_spots_under_a_big_zone():
 def test_a_box_beside_the_mapped_floor_is_only_a_warning(tmp_path):
 	index = Z.ZoneIndex(_map(tmp_path))
 	errors, warnings = Z.floor_report(G.Box((22, 1, 5), (2, 2, 2)), index.map("bigmap").navmesh)
-	assert not errors and "nearby" in warnings[0]
+	assert not errors and warnings == [Z.NO_FLOOR_IN_IT]
 
 
 # --- making zones -------------------------------------------------------------------------------------------
@@ -294,7 +296,18 @@ def test_importing_a_real_map_finds_its_zones_and_floor(tmp_path):
 	objects = data.objects  # (every named object, without the copies models have for levels of detail)
 	assert summary["Labyrinth"]["objects"] == len(objects) > 1000
 	assert not any(name.endswith(("_LOD0", "_LOD1")) for name in objects.names)
+	assert summary["Labyrinth"]["containers"] == len(data.containers) >= 30  # (SPT lists 35 there: see maps.loot)
+	assert all(name.startswith("container_") and len(at) == 3 for name, at in data.containers.items())
 	zone_object = next(z for z in data.zones if z["object"])
 	assert objects.search(zone_object["object"])
 	version = data.record["game_version"].split(".")
 	assert data.record["game_version"] == M.game_version(GAME) and len(version) == 4 and int(version[0]) < 1000  # (not Unity's: 2022.3...)
+
+
+def test_placing_a_zone_on_stairs_tells_the_command_line_of_slope_but_not_the_zones_tab(tmp_path, monkeypatch):
+	index = Z.ZoneIndex(_map(tmp_path))
+	monkeypatch.setattr(Z, "walkable_span", lambda where, box, floor: (floor - 3.0, floor))  # (the floor under it goes down 3 m)
+	_r, _z, notes = Z.make_zone(index, "stairs", "bigmap", Z.VISIT, 22, 5, y=7)
+	assert any("--slope" in n for n in notes)
+	_r, _z, notes = Z.make_zone(index, "stairs", "bigmap", Z.VISIT, 22, 5, y=7, slope_hint=False)
+	assert not any("--slope" in n for n in notes)

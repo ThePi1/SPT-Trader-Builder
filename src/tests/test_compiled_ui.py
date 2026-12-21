@@ -155,7 +155,7 @@ def test_the_dialogs_close_with_their_buttons(app, tmp_path):
 	dialog = dialogs.SettingsDialog(settings, None)
 	dialog.show()
 	dialog.buttons.rejected.emit()
-	assert not dialog.isVisible() and dialog.tabs.count() == 5
+	assert not dialog.isVisible() and dialog.tabs.count() == 6
 
 
 # --- the Quests tab's buttons (ui/designer/quest_outline.ui) -------------------------------------
@@ -218,9 +218,9 @@ def test_the_tabs_come_from_the_ui_file_and_hold_the_real_widgets(window):
 
 	expected = [
 		("Quests", window.quest_outline), ("Locale", window.locale_tab), ("Trader", window.assort_tab),
-		("Composite items", window.composite_tab), ("Quest Graph", window.graph_tab), ("Zones", window.zones_tab),
-		("Find IDs", window.lookup_tab),
-		("Schema Explorer", window.explorer_tab),
+		("Item Presets", window.composite_tab), ("Quest Graph", window.graph_tab), ("Zones", window.zones_tab),
+		("ID Lookup", window.lookup_tab),
+		("Schema", window.explorer_tab),
 	]
 	assert [(window.tabs.tabText(i), window.tabs.widget(i)) for i in range(window.tabs.count())] == expected
 	assert isinstance(window.tabs, QTabWidget) and window.tabs.currentIndex() == 0
@@ -370,14 +370,14 @@ def test_the_schema_explorer_pages(app):
 	from ui.explorer_tab import ExplorerTab
 
 	tab = ExplorerTab(lambda: {}, lambda: {})
-	assert [tab.tabText(i) for i in range(tab.count())] == ["What things are made of", "Check a file"]
+	assert [tab.tabText(i) for i in range(tab.count())] == ["Definitions", "Check file"]
 	assert tab.widget(0) is tab.browse and tab.widget(1) is tab.check
 	assert not [n for n in vars(tab) if n.startswith("page_")]
 	assert tab.browse.tree.topLevelItemCount() > 0
 	first = tab.browse.tree.topLevelItem(0).child(0)
 	tab.browse.tree.setCurrentItem(first)
 	assert tab.browse.title.text() and tab.browse.table.rowCount() > 0
-	assert [tab.browse.table.horizontalHeaderItem(i).text() for i in range(5)] == ["Field", "Key in the file", "Kind", "Needed", "Starts as"]
+	assert [tab.browse.table.horizontalHeaderItem(i).text() for i in range(5)] == ["Field", "Key", "Type", "Required?", "Default"]
 
 
 def test_a_long_description_in_the_schema_explorer_does_not_squeeze_the_tree(app):

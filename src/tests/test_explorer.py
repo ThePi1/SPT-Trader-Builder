@@ -46,6 +46,6 @@ def test_pages_work(tmp_path):
 	path = tmp_path / "t.json"
 	path.write_text(json.dumps({"a" * 24 + " name": "x", "bad": 3}))
 	tab.check.load(str(path))
-	assert "doesn't look like" in tab.check.summary.text()
+	assert "Unable to automatically determine file type" in tab.check.summary.text()
 	tab.check.kind.setCurrentIndex(tab.check.kind.findData("locale"))
 	assert tab.check.list.count() == 1

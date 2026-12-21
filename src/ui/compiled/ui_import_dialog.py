@@ -132,7 +132,7 @@ class Ui_ImportForm(object):
 
     def retranslateUi(self, ImportForm):
         ImportForm.setWindowTitle(QCoreApplication.translate("ImportForm", u"Import files", None))
-        self.introLabel.setText(QCoreApplication.translate("ImportForm", u"These are added to what is open. Your files are not changed until you save.", None))
+        self.introLabel.setText(QCoreApplication.translate("ImportForm", u"These are added to currently open files. Your files are not changed until you save.", None))
         ___qtablewidgetitem = self.table.horizontalHeaderItem(0)
         ___qtablewidgetitem.setText(QCoreApplication.translate("ImportForm", u"Import", None));
         ___qtablewidgetitem1 = self.table.horizontalHeaderItem(1)
@@ -142,18 +142,15 @@ class Ui_ImportForm(object):
         ___qtablewidgetitem3 = self.table.horizontalHeaderItem(3)
         ___qtablewidgetitem3.setText(QCoreApplication.translate("ImportForm", u"New", None));
         ___qtablewidgetitem4 = self.table.horizontalHeaderItem(4)
-        ___qtablewidgetitem4.setText(QCoreApplication.translate("ImportForm", u"Already there", None));
+        ___qtablewidgetitem4.setText(QCoreApplication.translate("ImportForm", u"Existing content?", None));
         ___qtablewidgetitem5 = self.table.horizontalHeaderItem(5)
         ___qtablewidgetitem5.setText(QCoreApplication.translate("ImportForm", u"Notes", None));
-        self.policyBox.setTitle(QCoreApplication.translate("ImportForm", u"When something is already there", None))
-        self.keepRadio.setText(QCoreApplication.translate("ImportForm", u"Keep what I have", None))
-        self.replaceRadio.setText(QCoreApplication.translate("ImportForm", u"Use the imported one", None))
-        self.bothRadio.setText(QCoreApplication.translate("ImportForm", u"Keep both (the imported one gets a new id)", None))
-        self.everythingBox.setText(QCoreApplication.translate("ImportForm", u"Import all the text of locale files, not only the text of the quests", None))
-        self.traderLabel.setText(QCoreApplication.translate("ImportForm", u"Trader this assort is for", None))
-#if QT_CONFIG(tooltip)
-        self.traderBox.setToolTip(QCoreApplication.translate("ImportForm", u"The trader whose offers these are. It is put in the Trader box of the Trader tab. You can paste a trader id.", None))
-#endif // QT_CONFIG(tooltip)
+        self.policyBox.setTitle(QCoreApplication.translate("ImportForm", u"When there is overlap importing:", None))
+        self.keepRadio.setText(QCoreApplication.translate("ImportForm", u"Keep existing", None))
+        self.replaceRadio.setText(QCoreApplication.translate("ImportForm", u"Keep imported", None))
+        self.bothRadio.setText(QCoreApplication.translate("ImportForm", u"Use both (imported will receive new ids)", None))
+        self.everythingBox.setText(QCoreApplication.translate("ImportForm", u"Import all locale text, not just quest text", None))
+        self.traderLabel.setText(QCoreApplication.translate("ImportForm", u"Trader for assort", None))
         self.summaryLabel.setText("")
     # retranslateUi
 

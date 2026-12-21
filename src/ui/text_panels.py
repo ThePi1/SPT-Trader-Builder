@@ -84,7 +84,7 @@ class TaskTextPanel(QGroupBox):
 		self.text = TextBox(doc, task_id, True)
 		layout.addWidget(self.text)
 		if timing == "Fail":
-			hint = QLabel("Optional for conditions that fail the quest.")
+			hint = QLabel("(Locale is optional for fail conditions)")
 			hint.setStyleSheet("color: #808080;")
 			layout.addWidget(hint)
 
