@@ -177,7 +177,14 @@ Read from an SPT install (`ZonesTab.loot_databases`: the settings' database, the
 1. `python -m cli maps import "<game folder>"` (or **Reimport maps** in the Zones tab, which offers it when the game's version changed). A `FormatError` means the Unity version or a layout changed: dump the failing object's bytes (`SerializedFile.reader`) and re-check the layout, as was done for BoxCollider and Mesh. Each map's `wall_triangles` should be in the hundreds of thousands to millions; a map with far fewer has meshes the reader couldn't read (`Meshes.problems` says why).
 2. `python -m cli maps verify "<that SPT's SPT_Data/database>"`. Expect only the ids the game itself lacks (in 4.1.6: `bunker2`, `Check_cinema`, `Labs_transits`, `1`). Many missing ids on one map point at `LOCATIONS` (a renamed or new scene folder).
 3. Re-run the tests: `test_importing_a_real_map_finds_its_zones_and_floor` reads the real game when the environment variable `SPT_GAME` names an SPT 4.1 game folder (it is skipped without one).
-4. Refresh the app's game data, base-game profile and server models, and check `data/locations.json` and `data/traders.json` (`src/README.md`, "Game data and building"). Check `cli/server_check` still builds against the new `SPT_Runtime` (its TargetFramework follows the server's .NET version).
+4. Refresh the app's bundled game data (`data/database`), the base game's profile (`schema/vanilla_profile.json`) and the server's models (`schema/server_models.json`), from `src` (with SPT 4.1 the database is `<game folder>/SPT_Runtime/SPT_Data/database`):
+
+       python tools/bundle_database.py "<SPT_Data/database folder>" --languages en
+       python tools/profile_samples.py "<SPT_Data/database folder>"
+       ilspycmd -p -o <a new folder> "<game folder>/SPT_Runtime/SPTarkov.Server.Core.dll" -r "<game folder>/SPT_Runtime"
+       python tools/extract_server_models.py <that folder> "SPTarkov.Server.Core.dll of SPT <version> (decompiled)"
+
+   (`ilspycmd`: `dotnet tool install -g ilspycmd`; a checkout of the server's source works too.) Then check `data/locations.json` (map keys and ids) and `data/traders.json` against the new database, and run the tests: the ones that check the base game read the bundled data. Check `cli/server_check` still builds against the new `SPT_Runtime` (its TargetFramework follows the server's .NET version).
 
 ## Checking files with the server's code
 
