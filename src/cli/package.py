@@ -5,14 +5,23 @@ WTT-CommonLib's CustomQuestService reads, next to the mod's DLL:
     db/CustomQuests/<trader id>/Quests/*.json        the quests ({quest id: quest}), per trader
     db/CustomQuests/<trader id>/Locales/<lang>.json  their text
     db/CustomQuests/<trader id>/QuestAssort/*.json   the trader offers they unlock ({started, success, fail})
+    db/CustomQuests/<trader id>/Images/*             the quests' images (cli/questdata.py)
+    db/CustomQuests/QuestSideData.json, QuestTimeData.json   faction-only quests and date windows
     db/CustomQuestZones/*.json                       custom quest zones (CustomQuestZoneService)
+    db/CustomLootspawns/CustomSpawnpointsForced/*.json   item spawns every raid (WTTCustomLootspawnService)
+    db/CustomLootspawns/CustomSpawnpoints/*.json         item spawns as loose loot
+    db/CustomAssortSchemes/*.json                    new offers for base-game traders ({trader id: assort},
+                                                     WTTCustomAssortSchemeService)
 
 (the layout rtt2-traders uses, and the folder names in WTT-ServerCommonLib). The mod's own code calls
-CreateCustomQuests and CreateCustomQuestZones. No Qt.
+CreateCustomQuests, CreateCustomQuestZones, CreateCustomLootSpawns and CreateCustomAssortSchemes. No Qt.
 """
 
 from pathlib import Path
 
+from cli import offers as OF
+from cli import questdata as QD
+from maps import spawns as S
 from maps import zones as Z
 from schema import assort as A
 from schema import locale as L
@@ -80,13 +89,21 @@ def plan(ws, out_dir):
 				notes.append(f"{quest.get('QuestName', qid)} uses the zone '{zone_id}', which no zone file or imported map has: it isn't packaged.")
 	if records:
 		files[out_dir / "db" / "CustomQuestZones" / f"{stem}.json"] = records
-	if any(r.get("type") == "AssortmentUnlock" for q in quests.values() for rs in (q.get("rewards") or {}).values() for r in rs or []):
-		notes.append(
-			"Some quests unlock trader offers. The quest locks are in QuestAssort, but the offers themselves (the project's assort "
-			"file) aren't packaged: a base-game trader's new offers must be added by the mod (WTT's assort tools or its own code)."
-		)
-	notes.append(
-		"The mod's server code loads these with WTT-CommonLib: CustomQuestService.CreateCustomQuests(assembly) and "
-		"CustomQuestZoneService.CreateCustomQuestZones(assembly), which read the db folder next to the mod's DLL."
-	)
+	loaders = ["CustomQuestService.CreateCustomQuests(assembly)"] if quests else []
+	if records:
+		loaders.append("CustomQuestZoneService.CreateCustomQuestZones(assembly)")
+	if ws.spawns is not None and isinstance(ws.spawns.data, dict) and any(ws.spawns.data.values()):
+		folder = S.FORCED_FOLDER if S.file_forced(ws.path("spawns")) is not False else S.LOOSE_FOLDER
+		files[out_dir / "db" / "CustomLootspawns" / folder / ws.path("spawns").name] = ws.spawns.data
+		loaders.append("CustomLootspawnService.CreateCustomLootSpawns(assembly)")
+	side_and_images, image_notes = QD.package(ws, out_dir, by_trader)
+	files.update(side_and_images)
+	notes += image_notes
+	schemes, offer_notes = OF.package(ws)
+	notes += offer_notes
+	if schemes:
+		files[out_dir / "db" / "CustomAssortSchemes" / f"{ws.path('assort').stem}.json"] = schemes
+		loaders.append("CustomAssortSchemeService.CreateCustomAssortSchemes(assembly)")
+	if loaders:
+		notes.append(f"The mod's server code loads these with WTT-CommonLib: {', '.join(loaders)}, which read the db folder next to the mod's DLL.")
 	return files, list(dict.fromkeys(packaged)), notes

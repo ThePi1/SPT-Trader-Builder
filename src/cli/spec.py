@@ -30,7 +30,7 @@ REWARD_LISTS = {"success": "Success", "started": "Started", "fail": "Fail"}
 LOCK_OF = {"Success": "success", "Started": "started"}  # the quest assort section an unlock reward in this list goes with
 MONEY = set(A.MONEY.values())
 CURRENCIES = {"roubles": A.MONEY["roubles"], "rub": A.MONEY["roubles"], "dollars": A.MONEY["dollars"], "usd": A.MONEY["dollars"], "euros": A.MONEY["euros"], "eur": A.MONEY["euros"]}
-QUEST_KEYS = ("id", "name", "trader", "text", "start", "finish", "fail", "rewards", "extra", "omit", "names")  # (names: what describe tells; ignored)
+QUEST_KEYS = ("id", "name", "trader", "text", "start", "finish", "fail", "rewards", "extra", "omit", "names", "onlyFor", "dates")  # (names: what describe tells; ignored. onlyFor, dates: WTT's side and date files, cli/questdata)
 OTHER_MAPS = ("develop",)  # maps the base game's Location conditions name that aren't raid maps
 
 # Short ways to write the conditions the base game builds the same way every time. Each becomes a CounterCreator.
@@ -630,17 +630,10 @@ def _build_unlock(spec, list_key, resolver, ws, quest_id, where, problems, locks
 		return None
 	level = spec.get("loyaltyLevel")
 	if new_offer:
-		item_spec = {"items": [{"item": spec["item"], "count": 1}]} if "item" in spec else {k: spec[k] for k in ("composite", "parts") if k in spec}
-		parts = _parts_from(item_spec, resolver, where, problems, None)  # (an offer's items aren't found in raid)
-		if not parts:
+		built = build_offer(spec, resolver, where, problems)
+		if built is None:
 			return None
-		barter = _barter(spec, resolver, where, problems)
-		stack = spec.get("stack", 9999999)
-		items, scheme, offer_level = A.new_offer_from_parts(parts, level=level or 1, stack=stack)
-		items[0]["upd"]["StackObjectsCount"] = stack
-		if spec.get("buyLimit"):
-			items[0]["upd"].update(BuyRestrictionMax=spec["buyLimit"], BuyRestrictionCurrent=0)
-		offer = A.add_offer(assort, items, barter or scheme, offer_level)
+		offer = A.add_offer(assort, *built)
 	if offer:
 		if offer not in A.offer_ids(assort):
 			problems.add(f"{where}.offer", f"the trader assort has no offer {offer}")
@@ -670,6 +663,26 @@ def _build_unlock(spec, list_key, resolver, ws, quest_id, where, problems, locks
 		reward.update(copy.deepcopy(spec["extra"]))
 	_omit(reward, spec, where, problems)
 	return reward
+
+
+OFFER_KEYS = ("item", "composite", "parts", "price", "currency", "barter", "loyaltyLevel", "stack", "buyLimit")
+
+
+def build_offer(spec, resolver, where, problems):
+	"""(items, barter scheme, loyalty level) of a new trader offer from a spec: "item" (a name or id), "composite" or
+	"parts", with "price" and "currency" or "barter", and optional "loyaltyLevel", "stack" and "buyLimit" (an
+	AssortmentUnlock's keys). None when its item can't be made; other problems are added to problems."""
+	item_spec = {"items": [{"item": spec["item"], "count": 1}]} if "item" in spec else {k: spec[k] for k in ("composite", "parts") if k in spec}
+	parts = _parts_from(item_spec, resolver, where, problems, None)  # (an offer's items aren't found in raid)
+	if not parts:
+		return None
+	barter = _barter(spec, resolver, where, problems)
+	stack = spec.get("stack", 9999999)
+	items, scheme, offer_level = A.new_offer_from_parts(parts, level=spec.get("loyaltyLevel") or 1, stack=stack)
+	items[0]["upd"]["StackObjectsCount"] = stack
+	if spec.get("buyLimit"):
+		items[0]["upd"].update(BuyRestrictionMax=spec["buyLimit"], BuyRestrictionCurrent=0)
+	return items, barter or scheme, offer_level
 
 
 def _barter(spec, resolver, where, problems):
@@ -753,6 +766,9 @@ def build_quest(spec, ws, resolver, quest_id=None):
 	if isinstance(spec.get("extra"), dict):
 		quest.update(copy.deepcopy(spec["extra"]))
 	_omit(quest, spec, "quest", problems)
+	from cli import questdata
+
+	questdata.parse(spec, ws, problems)  # (kept in WTT's own files, not the quest: apply_quest's caller writes them)
 	problems.raise_any()
 	return quest, texts, locks
 
@@ -804,6 +820,9 @@ def describe_quest(quest, ws, locale=None):
 			spec[key] = copy.deepcopy(quest[key])
 	text = {k: locale.get(L.quest_key(quest_id, k)) for k in L.QUEST_TEXT_KEYS}
 	spec["text"] = {k: v for k, v in text.items() if v}
+	from cli import questdata
+
+	spec.update(questdata.describe(ws, quest_id))  # (onlyFor, dates: from WTT's files, when the project names them)
 	for list_name, list_key in TASK_LISTS.items():
 		items = (quest.get("conditions") or {}).get(list_key) or []
 		if items:

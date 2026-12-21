@@ -341,7 +341,9 @@ def test_package_writes_the_layout_wtt_reads(project, capsys, tmp_path, maps):
 	assert code == 0 and not out_dir.exists() and result["zones"] == ["my_mark"]
 	code, result = run(capsys, "--project", project, "--maps", maps, "package", "--out", out_dir, "--write")
 	trader = out_dir / "db" / "CustomQuests" / PRAPOR
-	assert code == 0 and result["written"] and any("offers" in n for n in result["notes"])
+	assert code == 0 and result["written"] and any("CreateCustomAssortSchemes" in n for n in result["notes"])
+	schemes = json.loads((out_dir / "db" / "CustomAssortSchemes" / "assort.json").read_text(encoding="utf-8"))  # (the offer the unlock made, for a base-game trader)
+	assert list(schemes) == [PRAPOR] and list(schemes[PRAPOR]["barter_scheme"]) == [added["locks"][0]["offer"]]
 	assert list(json.loads((trader / "Quests" / "quests.json").read_text(encoding="utf-8"))) == [quest_id]
 	assert json.loads((trader / "Locales" / "en.json").read_text(encoding="utf-8"))[f"{quest_id} name"] == "Supply run"
 	assert json.loads((trader / "QuestAssort" / "quests.json").read_text(encoding="utf-8"))["success"] == {added["locks"][0]["offer"]: quest_id}

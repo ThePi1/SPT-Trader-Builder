@@ -2,7 +2,8 @@
 (`project show`).
 
 A WTT-CommonLib mod keeps each trader's quests in db/CustomQuests/<trader id>/ (Quests/*.json, Locales/<lang>.json,
-QuestAssort/*.json), its quest zones in db/CustomQuestZones/ and its items in db/CustomItems/ (see cli/package.py).
+QuestAssort/*.json), its quest zones in db/CustomQuestZones/, its item spawns in db/CustomLootspawns/ and its items in
+db/CustomItems/ (see cli/package.py).
 A project file names one quests file and one text file, so `init` writes one project per trader folder: its own
 files to work on, the other traders' quests and text, the custom items and the mod's trader files as references (so
 their names are known), and the zone folder. A trader's base.json in the mod, found by its id, names the trader and
@@ -93,6 +94,11 @@ def init(mod, out_dir, language="en", game=None, trader_names=None, new_trader=N
 	zones_dir = mod / "db" / "CustomQuestZones"
 	items_dir = mod / "db" / "CustomItems"
 	mod_notes = []
+	spawn_dir = mod / "db" / "CustomLootspawns"
+	spawn_files = _jsons(spawn_dir / "CustomSpawnpointsForced") + _jsons(spawn_dir / "CustomSpawnpoints")
+	spawn_file = spawn_files[0] if spawn_files else None  # (the forced ones first: quest items are)
+	if len(spawn_files) > 1:
+		mod_notes.append(f"db/CustomLootspawns has {len(spawn_files)} spawn files; the projects work on {spawn_file.name}, and the others are references.")
 	if traders:
 		mod_notes.append(f"Trader files found: {', '.join(f'{name or tid} ({_relative(path, mod)})' for tid, (path, name) in traders.items())}.")
 	projects = {}
@@ -123,7 +129,14 @@ def init(mod, out_dir, language="en", game=None, trader_names=None, new_trader=N
 			config["zone_files"] = [zones_dir]
 		else:
 			config["zones"] = zones_dir / "new_zones.json"
+		if spawn_file is not None:
+			config["spawns"] = spawn_file
+		config["questside"] = quests_root / "QuestSideData.json"  # (WTT-CommonLib's, shared by the traders; made when written)
+		config["questtime"] = quests_root / "QuestTimeData.json"
+		if (folder / "Images").is_dir():
+			config["images"] = folder / "Images"
 		refs = [p for p in quests if p != quest_file]
+		refs += [p for p in spawn_files if p != spawn_file]
 		for other in folders:
 			if other != folder:
 				refs += _jsons(other / "Quests") + _jsons(other / "Locales")

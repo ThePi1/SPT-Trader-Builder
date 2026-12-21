@@ -1,4 +1,5 @@
-"""The command line: make and check quests, look things up, import the maps and make quest zones, without the window.
+"""The command line: make and check quests, quest zones, item spawns, trader offers and composite items, look things
+up, import the maps and read the base game's loot, without the window.
 
 Run from the src folder: ``python -m cli <command> ...`` (``python -m cli --help`` lists the commands). Every command
 prints JSON. A command that fails prints {"error": ...} and exits with 1. Commands that change files only write
@@ -15,6 +16,8 @@ from pathlib import Path
 from core import lookup
 from maps import mapdata as M
 from maps import zones as Z
+from cli import questdata as QD
+from cli import spawns as SP
 from core.jsonio import read_json, write_json
 from schema import assort as A
 from schema import choices, registry, validate
@@ -281,8 +284,9 @@ def cmd_quest_add(args, replace=False):
 		out({"error": "The spec has problems; nothing was changed.", "problems": problems})
 		return 1
 	try:
-		for quest, texts, locks in built:
+		for (quest, texts, locks), spec in zip(built, specs):
 			apply_quest(ws, quest, texts, locks, replace=replace)
+			QD.apply(ws, quest["_id"], *QD.parse(spec), replace=replace)
 	except SpecError as e:
 		raise CommandError("; ".join(e.problems)) from e
 	result = {"quests": [{"id": q["_id"], "name": q.get("QuestName", "")} for q, _t, _l in built]}
@@ -324,7 +328,11 @@ def cmd_quest_remove(args):
 				if qid == quest_id:
 					removed_locks.append({"section": section, "offer": offer})
 		ws.questassort.change("Remove locks", lambda data: [data[l["section"]].pop(l["offer"]) for l in removed_locks])
-	result = {"removed": quest_id, "text": removed_text, "locks": removed_locks, "written": ws.save() if args.write else []}
+	result = {"removed": quest_id, "text": removed_text, "locks": removed_locks}
+	side_and_dates = QD.forget(ws, quest_id)
+	if side_and_dates:
+		result["side_and_dates"] = side_and_dates
+	result["written"] = ws.save() if args.write else []
 	if not args.write:
 		result["note"] = "Nothing was written: run it again with --write to save."
 	return _finish(result)
@@ -357,6 +365,8 @@ def _issues(ws, only=None):
 			_issue(i, "questassort") for i in A.lock_problems(ws.quests.data, ws.questassort.data, ws.assort.data, ws.trader_id or None)
 			if len(i.path) > 1 and (i.path[1] in only or ws.questassort.data.get(i.path[0], {}).get(i.path[1]) in only)
 		]
+	found += [p for p in QD.image_problems(ws) if only is None or p["path"][0] in only]
+	found += [p for p in QD.problems(ws) if only is None or p.get("quest") in only]
 	return found
 
 
@@ -391,8 +401,9 @@ def _where(ws, path, names):
 	return " > ".join(words)
 
 
-def _all_problems(ws, server=False, spt=None):
-	"""(problems, zone files, the server check's report or None) for every file of the project."""
+def _all_problems(ws, server=False, spt=None, notes=None):
+	"""(problems, zone files, the server check's report or None) for every file of the project. notes, a list, is told
+	what couldn't be checked."""
 	found = _issues(ws)
 	zone_files = []
 	index = ws.zone_index()
@@ -405,6 +416,7 @@ def _all_problems(ws, server=False, spt=None):
 			for level, texts in ((ERROR, errors), ("warning", warnings)):
 				for text in texts:
 					found.append({"level": level, "file": path.name, "where": f"zone {zone.id} ({zone.location})", "message": text})
+	found += SP.problems(ws, notes if notes is not None else [])
 	report = None
 	if server:
 		from cli import servercheck
@@ -426,12 +438,17 @@ def _all_problems(ws, server=False, spt=None):
 
 def cmd_check(args):
 	ws = _workspace(args)
-	found, zone_files, report = _all_problems(ws, args.server, args.spt)
+	notes = []
+	found, zone_files, report = _all_problems(ws, args.server, args.spt, notes)
 	index = ws.zone_index()
 	summary = {
 		"errors": sum(1 for f in found if f["level"] == ERROR), "warnings": sum(1 for f in found if f["level"] != ERROR),
 		"maps_imported": index.game_maps, "zone_files": zone_files,
 	}
+	if ws.spawns is not None:
+		summary["spawn_file"] = str(ws.path("spawns"))
+	if notes:
+		summary["notes"] = notes
 	if report is not None:
 		summary["server"] = {k: report[k] for k in ("ok", "quests", "locale_entries", "runtime") if k in report}
 	sources = ws.sources()
@@ -474,7 +491,7 @@ def cmd_project_show(args):
 
 	ws = _workspace(args)
 	files = {}
-	for key in ("quests", "locale", "assort", "questassort", "zones", "spawns"):
+	for key in ("quests", "locale", "assort", "questassort", "zones", "spawns", "questside", "questtime"):
 		path = ws.path(key)
 		if path is not None:
 			files[key] = {"path": str(path), "exists": path.is_file()}
@@ -501,11 +518,11 @@ def cmd_package(args):
 	from cli import package as P
 
 	ws = _workspace(args)
-	if not ws.quests.data:
-		raise CommandError("The project's quests file has no quests to package.")
 	found, _zone_files, _report = _all_problems(ws)
 	errors = [f for f in found if f["level"] == ERROR]
 	files, zones, notes = P.plan(ws, args.out)
+	if not files:
+		raise CommandError("The project has nothing to package: no quests, item spawns or new offers for a base-game trader.")
 	result = {
 		"folder": str(Path(args.out).resolve()), "files": [str(p) for p in files], "zones": zones, "notes": notes,
 		"errors": len(errors), "warnings": len(found) - len(errors),
@@ -518,7 +535,10 @@ def cmd_package(args):
 	if args.write:
 		for path, data in files.items():
 			path.parent.mkdir(parents=True, exist_ok=True)
-			write_json(path, data)
+			if isinstance(data, Path):
+				QD.write({path: data})  # (an image: copied)
+			else:
+				write_json(path, data)
 		result["written"] = True
 	else:
 		result["note"] = "Nothing was written: run it again with --write to write these files."
@@ -946,6 +966,517 @@ def cmd_objects(args):
 	out(M.find_objects(game, key, args.text, args.limit))
 
 
+# --- item spawns ----------------------------------------------------------------------------------------
+
+def _spawn_file(ws):
+	if ws.spawns is None:
+		raise CommandError("The project names no item spawn file: set \"spawns\" in the project file (a .json in the mod's db/CustomLootspawns/CustomSpawnpointsForced, or CustomSpawnpoints for loose loot).")
+	if not isinstance(ws.spawns.data, dict):
+		raise CommandError(f"{ws.path('spawns')} isn't an item spawn file ({{map name: [spawns]}}).")
+	return ws.spawns
+
+
+def cmd_spawns_list(args):
+	ws = _workspace(args)
+	spawns, broken = SP.mine(ws)
+	if args.references:
+		spawns = spawns + SP.others(ws)
+	if args.map:
+		key = _map_of(args, ws)
+		spawns = [s for s in spawns if s.location == key]
+	result = {
+		"file": str(ws.path("spawns")) if ws.spawns is not None else None, "forced": SP.forced(ws) if ws.spawns is not None else None,
+		"spawns": [SP.describe(s, ws) for s in spawns[: args.limit]],
+	}
+	if broken:
+		result["unreadable"] = [{"map": m, "index": i, "message": why} for (m, i), why in broken.items()]
+	out(result)
+
+
+def cmd_spawns_check(args):
+	ws = _workspace(args)
+	_spawn_file(ws)
+	spawns, broken = SP.mine(ws)
+	everyone = SP.others(ws) + spawns
+	notes, results = [], []
+	for (m, i), why in broken.items():
+		results.append({"spawn": None, "map": m, "index": i, "errors": [why], "warnings": []})
+	for spawn in spawns:
+		errors, warnings, spawn_notes = SP.check(ws, spawn, everyone, notes)
+		if errors or warnings or spawn_notes or args.all:
+			entry = {"spawn": spawn.id, "map": spawn.map_name, "index": spawn.index, "item": SP.facts(ws).name(spawn.item), "errors": errors, "warnings": warnings}
+			if spawn_notes:
+				entry["notes"] = spawn_notes
+			results.append(entry)
+	index = ws.zone_index()
+	result = {"file": str(ws.path("spawns")), "forced": SP.forced(ws), "maps_imported": index.game_maps, "results": results}
+	if notes:
+		result["notes"] = notes
+	out(result)
+	return 1 if args.strict and any(r["errors"] for r in results) else 0
+
+
+def _spawn_result(ws, doc, spawn_where, label, notes, write):
+	"""Check the spawn now at (map name, index) of the file, and say what was (or would be) written."""
+	spawns, _broken = SP.mine(ws)
+	spawn = next(s for s in spawns if (s.map_name, s.index) == spawn_where)
+	everyone = SP.others(ws) + spawns
+	errors, warnings, spawn_notes = SP.check(ws, spawn, everyone, notes)
+	result = {label: SP.describe(spawn, ws), "record": spawn.record, "errors": errors, "warnings": warnings, "notes": notes + spawn_notes}
+	return result, errors
+
+
+def _save_spawns(ws, result, errors, args):
+	if args.write:
+		if errors and not args.force:
+			raise CommandError("The spawn has errors, so it wasn't written (add --force to write it anyway): " + "; ".join(errors))
+		result["written"] = ws.save()
+	else:
+		result["note"] = "Nothing was written: run it again with --write to save the spawn file."
+	out(result)
+	return 0
+
+
+def _spawn_item(ws, text):
+	from cli.spec import Resolver
+
+	try:
+		return Resolver(ws).item(text)
+	except ValueError as e:
+		raise CommandError(str(e)) from e
+
+
+def cmd_spawns_make(args):
+	from maps import spawns as S
+
+	ws = _workspace(args)
+	doc = _spawn_file(ws)
+	key = _map_of(args, ws)
+	item = _spawn_item(ws, args.item)
+	point = _point(args.at)
+	x, z = point[0], point[1]
+	y = point[2] if len(point) > 2 else None
+	gravity = not args.no_gravity
+	try:
+		y, notes = SP.place(ws, key, x, z, y, args.exact, gravity)
+	except SP.SpawnError as e:
+		raise CommandError(str(e)) from e
+	always = SP.forced(ws) or args.always
+	if args.chance is not None and not 0 < args.chance <= 1:
+		raise CommandError("--chance is a probability above 0, up to 1.")
+	name = args.name or SP.facts(ws).name(item)
+	record = S.spawn_record(item, (x, y, z), args.yaw or 0.0, args.count, always, args.chance if args.chance is not None else 1.0, name, gravity, args.random_rotation)
+	if args.alternative_of:
+		try:
+			record["template"]["Id"] = SP.find(ws, args.alternative_of).id
+		except SP.SpawnError as e:
+			raise CommandError(str(e)) from e
+	placed = []
+	doc.change("Add item spawn", lambda data: placed.append(S.add_spawn(data, key, record)))
+	result, errors = _spawn_result(ws, doc, placed[0], "spawn", notes, args.write)
+	return _save_spawns(ws, result, errors, args)
+
+
+def cmd_spawns_change(args):
+	from maps import spawns as S
+
+	ws = _workspace(args)
+	doc = _spawn_file(ws)
+	try:
+		spawn = SP.find(ws, args.spawn)
+	except SP.SpawnError as e:
+		raise CommandError(str(e)) from e
+	notes, position = [], None
+	if args.at:
+		point = _point(args.at)
+		x, z = point[0], point[1]
+		y = point[2] if len(point) > 2 else spawn.position[1]
+		gravity = spawn.gravity if args.gravity is None else args.gravity
+		try:
+			y, notes = SP.place(ws, spawn.location, x, z, y, args.exact, gravity)
+		except SP.SpawnError as e:
+			raise CommandError(str(e)) from e
+		position = (x, y, z)
+	if args.chance is not None and not 0 < args.chance <= 1:
+		raise CommandError("--chance is a probability above 0, up to 1.")
+	item = _spawn_item(ws, args.item) if args.item else None
+	record = S.changed_record(
+		spawn.record, position=position, yaw=args.yaw, item=item, count=args.count, always=args.always,
+		probability=args.chance, gravity=args.gravity, random_rotation=args.random_rotation,
+	)
+	where = (spawn.map_name, spawn.index)
+
+	def edit(data):
+		node = data[where[0]][where[1]]
+		node.clear()
+		node.update(record)
+
+	doc.change("Change item spawn", edit)
+	result, errors = _spawn_result(ws, doc, where, "spawn", notes, args.write)
+	return _save_spawns(ws, result, errors, args)
+
+
+def cmd_spawns_remove(args):
+	ws = _workspace(args)
+	doc = _spawn_file(ws)
+	try:
+		spawn = SP.find(ws, args.spawn)
+	except SP.SpawnError as e:
+		raise CommandError(str(e)) from e
+
+	def edit(data):
+		data[spawn.map_name].pop(spawn.index)
+		if not data[spawn.map_name] and not args.keep_map:
+			data.pop(spawn.map_name)
+
+	doc.change("Remove item spawn", edit)
+	result = {"removed": SP.describe(spawn, ws), "written": ws.save() if args.write else []}
+	if not args.write:
+		result["note"] = "Nothing was written: run it again with --write to save the spawn file."
+	out(result)
+	return 0
+
+
+# --- the base game's loot -------------------------------------------------------------------------------
+
+def _loot(ws, location):
+	from cli import loot as LT
+
+	try:
+		return LT.of(ws, location)
+	except LT.LootError as e:
+		raise CommandError(str(e)) from e
+
+
+def _kinds(args):
+	from cli import loot as LT
+
+	if not args.kind:
+		return None
+	kinds = {k.strip() for k in args.kind.split(",")}
+	bad = kinds - set(LT.KIND_WORD.values())
+	if bad:
+		raise CommandError(f"Unknown kind {', '.join(sorted(bad))}: give {', '.join(LT.KIND_WORD.values())}.")
+	return kinds
+
+
+def cmd_loot_map(args):
+	from cli import loot as LT
+
+	ws = _workspace(args)
+	loot = _loot(ws, _map_of(args, ws))
+	result = LT.summary(ws, loot)
+	if not loot.has_places:
+		result["note"] = "The map was imported before its containers' places were: run `maps import` again for them."
+	out(result)
+
+
+def cmd_loot_item(args):
+	from cli import loot as LT
+
+	ws = _workspace(args)
+	tpl = _spawn_item(ws, args.item)
+	names = SP.facts(ws).name
+	kinds = _kinds(args)
+	locations = [_map_of(args, ws)] if args.map else ws.zone_index().game_maps
+	if not locations:
+		raise CommandError("No maps are imported: run `maps import` first.")
+	maps, notes = [], []
+	for location in locations:
+		try:
+			loot = LT.of(ws, location)
+		except LT.LootError as e:
+			if args.map:
+				raise CommandError(str(e)) from e
+			notes.append(str(e))
+			continue
+		if loot.has(tpl):
+			found = LT.item_on(ws, names, loot, tpl, args.limit, kinds)
+			if found["spots"]:
+				found["multipliers"] = LT.multipliers(loot)
+				maps.append(found)
+	maps.sort(key=lambda m: -m["per_raid"])
+	result = {"item": names(tpl), "tpl": tpl, "maps": maps}
+	if not maps:
+		result["note"] = f"{names(tpl)} isn't loot on {'that map' if args.map else 'any map whose loot was read'} (outside the seasonal events)."
+	if notes:
+		result["notes"] = notes
+	out(result)
+
+
+def cmd_loot_spot(args):
+	from cli import loot as LT
+
+	ws = _workspace(args)
+	loot = _loot(ws, _map_of(args, ws))
+	names = SP.facts(ws).name
+	if args.id:
+		spot = LT.by_id(loot, args.id)
+		if spot is None:
+			raise CommandError(f"No loot spot or container on {loot.location} has the id '{args.id}'.")
+		out({"spots": [LT.what_it_holds(ws, names, loot, spot, args.limit)], "multipliers": LT.multipliers(loot)})
+		return
+	if not args.at:
+		raise CommandError("Give --at x,z (or x,z,y) or --id <locationId or container id>.")
+	point = _point(args.at)
+	near = LT.nearest(loot, point[0], point[1], point[2] if len(point) > 2 else None, args.radius, _kinds(args))
+	if not near:
+		raise CommandError(f"No loot spot within {args.radius:g} m of {args.at} on {loot.location}: try a bigger --radius.")
+	spots = []
+	for spot, gap in near[: args.spots]:
+		row = LT.what_it_holds(ws, names, loot, spot, args.limit)
+		row["distance"] = round(gap, 2)
+		spots.append(row)
+	out({"spots": spots, "more": max(len(near) - args.spots, 0), "multipliers": LT.multipliers(loot)})
+
+
+# --- trader offers --------------------------------------------------------------------------------------
+
+def _offers(args):
+	from cli import offers as OF
+
+	ws = _workspace(args)
+	try:
+		OF.assort_of(ws)
+	except OF.OfferError as e:
+		raise CommandError(str(e)) from e
+	return ws, OF, SP.facts(ws).name
+
+
+def _offer_spec(args, new):
+	"""The keys of an offer (as an AssortmentUnlock's spec has them) from the options given."""
+	spec = {}
+	if new:
+		if bool(args.item) == bool(args.composite):
+			raise CommandError("Give the item to sell: --item <name or id>, or --composite <a composite item's name>.")
+		spec["item" if args.item else "composite"] = args.item or args.composite
+	if args.barter:
+		entries = []
+		for text in args.barter:
+			name, _eq, count = text.rpartition("=")
+			try:
+				entries.append({"item": name if name else text, "count": int(count) if name else 1})
+			except ValueError as e:
+				raise CommandError(f"--barter takes <item>=<count>, not '{text}'") from e
+		spec["barter"] = entries
+	elif args.price is not None:
+		spec["price"] = args.price
+		spec["currency"] = args.currency or "roubles"
+	elif new:
+		raise CommandError("Give the price: --price <n> (--currency roubles, dollars or euros), or --barter <item>=<count> (repeatable).")
+	for key, value in (("loyaltyLevel", args.level), ("stack", args.stack), ("buyLimit", args.buy_limit)):
+		if value is not None:
+			spec[key] = value
+	return spec
+
+
+def _offer_problems(ws, offer_ids=()):
+	found = [p for p in _issues(ws) if p["file"] in ("assort", "questassort")]
+	return [p for p in found if not offer_ids or any(o in p["path"] for o in offer_ids)] if offer_ids else found
+
+
+def _offer_result(ws, result, args):
+	result["written"] = ws.save() if args.write else []
+	if not args.write:
+		result["note"] = "Nothing was written: run it again with --write to save."
+	out(result)
+	return 0
+
+
+def cmd_offers_list(args):
+	ws, OF, names = _offers(args)
+	assort = ws.assort.data
+	offers = [OF.describe(ws, o, names) for o in A.offer_ids(assort)]
+	if args.item:
+		text = args.item.lower()
+		offers = [o for o in offers if text in o["item"].lower() or text == o["tpl"]]
+	out({"file": str(ws.path("assort")), "trader": ws.trader_id or None, "offers": offers[: args.limit], "count": len(offers)})
+
+
+def cmd_offers_add(args):
+	from cli.spec import Resolver, SpecError, _Problems, build_offer
+
+	ws, OF, names = _offers(args)
+	spec = _offer_spec(args, new=True)
+	if args.level is not None and args.level not in A.LEVELS:
+		raise CommandError("--level is a trader loyalty level: 1 to 4.")
+	problems = _Problems()
+	built = build_offer(spec, Resolver(ws), "offer", problems)
+	try:
+		problems.raise_any()
+	except SpecError as e:
+		out({"error": "The offer has problems; nothing was changed.", "problems": e.problems})
+		return 1
+	if built is None:
+		raise CommandError("The offer's item couldn't be made.")
+	items, barter, level = built
+	if args.id:
+		if args.id in A.offer_ids(ws.assort.data):
+			raise CommandError(f"The assort has an offer {args.id} already.")
+		old = items[0]["_id"]
+		for part in items:
+			part["_id"] = args.id if part["_id"] == old else part["_id"]
+			if part.get("parentId") == old:
+				part["parentId"] = args.id
+	added = []
+	ws.assort.change("Add offer", lambda data: added.append(A.add_offer(data, items, barter, level)))
+	offer = added[0]
+	return _offer_result(ws, {"offer": OF.describe(ws, offer, names), "problems": _offer_problems(ws, [offer])}, args)
+
+
+def cmd_offers_change(args):
+	from cli.spec import Resolver, SpecError, _Problems, _barter
+
+	ws, OF, names = _offers(args)
+	try:
+		offer = OF.find(ws, args.offer, names)
+	except OF.OfferError as e:
+		raise CommandError(str(e)) from e
+	spec = _offer_spec(args, new=False)
+	if args.level is not None and args.level not in A.LEVELS:
+		raise CommandError("--level is a trader loyalty level: 1 to 4.")
+	barter = None
+	if "barter" in spec or "price" in spec:
+		problems = _Problems()
+		barter = _barter(spec, Resolver(ws), "offer", problems)
+		try:
+			problems.raise_any()
+		except SpecError as e:
+			out({"error": "The price has problems; nothing was changed.", "problems": e.problems})
+			return 1
+	before = OF.describe(ws, offer, names)
+	ws.assort.change("Change offer", lambda data: OF.change(data, offer, barter, args.level, args.stack, args.buy_limit, args.unlimited))
+	result = {"before": before, "offer": OF.describe(ws, offer, names), "problems": _offer_problems(ws, [offer])}
+	return _offer_result(ws, result, args)
+
+
+def cmd_offers_remove(args):
+	ws, OF, names = _offers(args)
+	try:
+		offer = OF.find(ws, args.offer, names)
+	except OF.OfferError as e:
+		raise CommandError(str(e)) from e
+	removed = OF.describe(ws, offer, names)
+	rewards = OF.unlocked_by(ws, offer)
+	ws.assort.change("Remove offer", lambda data: A.remove_offer(data, offer))
+	locks = removed.get("locks", [])
+	if locks and ws.questassort is not None:
+		ws.questassort.change("Remove locks", lambda data: [data[l["section"]].pop(offer, None) for l in locks])
+	result = {"removed": removed, "locks_removed": locks}
+	if rewards:
+		result["note_rewards"] = [f"{OF.quest_name(ws, q)} still has an AssortmentUnlock reward ({r}) for this item: change or remove it (`quest show`, `quest update`)." for q, r in rewards]
+	result["problems"] = _offer_problems(ws)
+	return _offer_result(ws, result, args)
+
+
+# --- composite items ------------------------------------------------------------------------------------
+
+def _composite_entry(ws, text):
+	"""The id of a saved composite item, by id or name (exactly, any case)."""
+	entries = ws.library.entries
+	if text in entries:
+		return text
+	named = [i for i, e in entries.items() if str(e.get("name", "")).lower() == text.lower()]
+	if len(named) == 1:
+		return named[0]
+	if named:
+		raise CommandError(f"{len(named)} saved composite items are called '{text}': {', '.join(named)}. Use the id.")
+	raise CommandError(f"No saved composite item '{text}' (`composites list` lists them; vanilla ones can't be changed, only copied with `composites make --from`).")
+
+
+def _composite_row(ws, entry_id, parts_too=False):
+	from core import parts as PT
+
+	entry = ws.library.entries[entry_id]
+	parts = entry.get("items") or []
+	names = SP.facts(ws).name
+	main = next(iter(PT.roots([p for p in parts if isinstance(p, dict)])), None) if parts else None
+	row = {"id": entry_id, "name": entry.get("name", ""), "parts": len(parts), "main": names(main.get("_tpl", "")) if main else ""}
+	issues = A.validate_composite(entry)
+	if issues:
+		row["problems"] = [{"level": i.level, "path": list(i.path), "message": i.message} for i in issues]
+	if parts_too:
+		row["items"] = [dict(p, name=names(p.get("_tpl", ""))) if isinstance(p, dict) else p for p in parts]
+	return row
+
+
+def cmd_composites_list(args):
+	ws = _workspace(args)
+	rows = [_composite_row(ws, i) for i, _name in ws.library.names()]
+	if args.text:
+		rows = [r for r in rows if args.text.lower() in r["name"].lower() or args.text.lower() in r["main"].lower()]
+	out({"file": str(ws.library.path), "composites": rows})
+
+
+def cmd_composites_show(args):
+	ws = _workspace(args)
+	out(_composite_row(ws, _composite_entry(ws, args.composite), parts_too=True))
+
+
+def cmd_composites_make(args):
+	from cli.spec import Resolver
+	from core.ids import new_id
+
+	ws = _workspace(args)
+	resolver = Resolver(ws)
+	given = [bool(args.source), bool(args.parts), bool(args.item)]
+	if sum(given) != 1:
+		raise CommandError("Give what it is made of: --from <a vanilla or saved composite item>, --parts <a JSON file of parts>, or --item <the main item> (with --mod).")
+	if args.mod and not args.item:
+		raise CommandError("--mod attaches parts to --item's main part.")
+	try:
+		if args.source:
+			parts = resolver.composite(args.source)
+		elif args.parts:
+			data = _read_spec(args.parts)
+			parts = data.get("items") if isinstance(data, dict) else data
+			if not isinstance(parts, list) or not all(isinstance(p, dict) for p in parts):
+				raise CommandError("--parts is a JSON list of item parts ({_id, _tpl, parentId, slotId, upd}), or a saved entry {name, items}.")
+			from schema.copying import with_new_ids
+
+			parts = with_new_ids(parts)
+		else:
+			main = {"_id": new_id(), "_tpl": resolver.item(args.item)}
+			parts = [main]
+			for text in args.mod or []:
+				slot, eq, item = text.partition("=")
+				if not eq or not slot or not item:
+					raise CommandError(f"--mod takes <slot>=<item> (mod_magazine=<name or id>), not '{text}'")
+				parts.append({"_id": new_id(), "_tpl": resolver.item(item), "parentId": main["_id"], "slotId": slot})
+	except ValueError as e:
+		raise CommandError(str(e)) from e
+	if any(e.get("name", "").lower() == args.name.lower() for e in ws.library.entries.values()) and not args.force:
+		raise CommandError(f"A saved composite item is called '{args.name}' already: give another --name (or --force).")
+	entry_id = new_id()
+	ws.library.entries[entry_id] = A.new_composite(args.name, parts)
+	row = _composite_row(ws, entry_id, parts_too=True)
+	errors = [p for p in row.get("problems", []) if p["level"] == ERROR]
+	if args.write:
+		if errors and not args.force:
+			raise CommandError("The composite item has errors, so it wasn't saved (add --force to save it anyway): " + "; ".join(p["message"] for p in errors))
+		ws.library.save()
+		row["written"] = str(ws.library.path)
+	else:
+		row["note"] = "Nothing was written: run it again with --write to save it with the app's composite items."
+	out(row)
+	return 0
+
+
+def cmd_composites_remove(args):
+	ws = _workspace(args)
+	entry_id = _composite_entry(ws, args.composite)
+	row = _composite_row(ws, entry_id)
+	ws.library.entries.pop(entry_id)
+	result = {"removed": row}
+	if args.write:
+		ws.library.save()
+		result["written"] = str(ws.library.path)
+	else:
+		result["note"] = "Nothing was written: run it again with --write to remove it from the app's composite items."
+	out(result)
+	return 0
+
+
 # --- the parser -----------------------------------------------------------------------------------------
 
 class _Parser(argparse.ArgumentParser):
@@ -957,7 +1488,7 @@ class _Parser(argparse.ArgumentParser):
 
 
 def parser():
-	p = _Parser(prog="python -m cli", description="Make and check SPT quests and quest zones. Prints JSON.")
+	p = _Parser(prog="python -m cli", description="Make and check SPT quests, quest zones, item spawns, trader offers and composite items; read the maps and the base game's loot. Prints JSON.")
 	p.add_argument("--project", help=f"the project file (JSON) naming the files to work on; default: ${PROJECT_ENV}")
 	p.add_argument("--maps", help="the folder of imported maps (default: data/maps)")
 	sub = p.add_subparsers(dest="command", required=True)
@@ -1001,7 +1532,7 @@ def parser():
 	c.add_argument("--write", action="store_true")
 	c.set_defaults(run=cmd_quest_remove)
 
-	c = sub.add_parser("check", help="every problem in the project's files (quests, text, assort, locks, zones)")
+	c = sub.add_parser("check", help="every problem in the project's files (quests, text, assort, locks, zones, item spawns)")
 	c.add_argument("--limit", type=int, default=0)
 	c.add_argument("--strict", action="store_true", help="exit with 1 when there are errors")
 	c.add_argument("--server", action="store_true", help="also load the saved quests and text with the SPT server's own code (needs dotnet)")
@@ -1021,7 +1552,7 @@ def parser():
 	c = pr.add_parser("show", help="the project's files, and where game data, names, references and maps come from")
 	c.set_defaults(run=cmd_project_show)
 
-	c = sub.add_parser("package", help="write the project's quests, text, locks and zones as a mod's db folder for WTT-CommonLib")
+	c = sub.add_parser("package", help="write the project's quests, text, locks, zones, item spawns and new offers as a mod's db folder for WTT-CommonLib")
 	c.add_argument("--out", required=True, help="the mod's folder (db/CustomQuests and db/CustomQuestZones go in it)")
 	c.add_argument("--write", action="store_true")
 	c.add_argument("--force", action="store_true", help="write it even when the project has errors")
@@ -1123,6 +1654,124 @@ def parser():
 	c.add_argument("--live", action="store_true", help="read the game's files instead of the index (slow)")
 	c.add_argument("--limit", type=int, default=50)
 	c.set_defaults(run=cmd_objects)
+
+	sp = sub.add_parser("spawns", help="list, check, make, change and remove the project's item spawns (WTT CustomLootspawns)").add_subparsers(dest="action", required=True)
+	c = sp.add_parser("list", help="the spawns of the project's item spawn file")
+	c.add_argument("--map")
+	c.add_argument("--references", action="store_true", help="also the reference files' spawns")
+	c.add_argument("--limit", type=int, default=500)
+	c.set_defaults(run=cmd_spawns_list)
+	c = sp.add_parser("check", help="check every spawn of the project's item spawn file (as the Zones tab does)")
+	c.add_argument("--all", action="store_true", help="list spawns without problems too (with their notes: how often a loose one comes)")
+	c.add_argument("--strict", action="store_true", help="exit with 1 when there are errors")
+	c.set_defaults(run=cmd_spawns_check)
+	c = sp.add_parser("make", help="a new item spawn on the floor at a spot, checked")
+	c.add_argument("--map", required=True)
+	c.add_argument("--item", required=True, help="the item's name or id (a custom item's id works)")
+	c.add_argument("--at", required=True, help="x,z or x,z,y (y picks the floor nearest that height)")
+	c.add_argument("--exact", action="store_true", help="put it at the height given (x,z,y), not on the floor")
+	c.add_argument("--count", type=int, default=1, help="the stack's count (money and ammo get a random one)")
+	c.add_argument("--yaw", type=float, help="turn in degrees about the up axis")
+	c.add_argument("--chance", type=float, help="the probability: for loose loot, its weight in the draw; for alternatives, their weight")
+	c.add_argument("--always", action="store_true", help="in a loose loot file: spawn every raid (IsAlwaysSpawn; a forced file's always do)")
+	c.add_argument("--alternative-of", help="share the template Id of this spawn (Id or <map>:<index>): one of them spawns a raid")
+	c.add_argument("--name", help="the start of its template Id (default: the item's name)")
+	c.add_argument("--no-gravity", action="store_true", help="stay where placed instead of falling (it is then put on the floor, not above it)")
+	c.add_argument("--random-rotation", action="store_true")
+	c.add_argument("--write", action="store_true")
+	c.add_argument("--force", action="store_true", help="write it even with errors")
+	c.set_defaults(run=cmd_spawns_make)
+	c = sp.add_parser("change", help="change a spawn of the project's item spawn file; the rest of it is kept")
+	c.add_argument("spawn", help="its template Id (or a unique part of it), or <map>:<index> from `spawns list`")
+	c.add_argument("--at", help="move it: x,z or x,z,y (y picks the floor nearest it; default: nearest its height now)")
+	c.add_argument("--exact", action="store_true", help="with --at x,z,y: at that height, not on the floor")
+	c.add_argument("--item", help="another item (its parts are dropped)")
+	c.add_argument("--count", type=int)
+	c.add_argument("--yaw", type=float)
+	c.add_argument("--chance", type=float)
+	c.add_argument("--always", action=argparse.BooleanOptionalAction, default=None)
+	c.add_argument("--gravity", action=argparse.BooleanOptionalAction, default=None)
+	c.add_argument("--random-rotation", action=argparse.BooleanOptionalAction, default=None)
+	c.add_argument("--write", action="store_true")
+	c.add_argument("--force", action="store_true", help="write it even with errors")
+	c.set_defaults(run=cmd_spawns_change)
+	c = sp.add_parser("remove", help="remove a spawn from the project's item spawn file")
+	c.add_argument("spawn", help="its template Id (or a unique part of it), or <map>:<index>")
+	c.add_argument("--keep-map", action="store_true", help="keep the map's name in the file when its last spawn goes")
+	c.add_argument("--write", action="store_true")
+	c.set_defaults(run=cmd_spawns_remove)
+
+	lt = sub.add_parser("loot", help="the base game's loot (read only): a map's, where an item spawns, what a spot holds").add_subparsers(dest="action", required=True)
+	c = lt.add_parser("map", help="a map's loot: spots, containers, loose loot a raid, the multipliers used")
+	c.add_argument("--map", required=True)
+	c.set_defaults(run=cmd_loot_map)
+	c = lt.add_parser("item", help="where an item spawns, with its chance in a raid at each spot (every imported map, or --map)")
+	c.add_argument("item", help="its name or id")
+	c.add_argument("--map")
+	c.add_argument("--kind", help="comma-separated: loose, container, quest_item")
+	c.add_argument("--limit", type=int, default=15, help="the most spots per map")
+	c.set_defaults(run=cmd_loot_item)
+	c = lt.add_parser("spot", help="what a loot spot or container can hold, with each item's chance")
+	c.add_argument("--map", required=True)
+	c.add_argument("--at", help="x,z or x,z,y: the spots nearest it")
+	c.add_argument("--id", help="instead of --at: a spot's locationId or a container's id")
+	c.add_argument("--radius", type=float, default=3.0, help="for --at: metres to look around")
+	c.add_argument("--kind", help="for --at, comma-separated: loose, container, quest_item")
+	c.add_argument("--spots", type=int, default=3, help="for --at: the most spots")
+	c.add_argument("--limit", type=int, default=30, help="the most items per spot")
+	c.set_defaults(run=cmd_loot_spot)
+
+	of = sub.add_parser("offers", help="list, add, change and remove the offers in the project's trader assort").add_subparsers(dest="action", required=True)
+	c = of.add_parser("list", help="the assort's offers: item, price, level, stack, buy limit, quest locks")
+	c.add_argument("--item", help="only offers whose item's name has this in it (or this item id)")
+	c.add_argument("--limit", type=int, default=500)
+	c.set_defaults(run=cmd_offers_list)
+
+	def price_options(c):
+		c.add_argument("--price", type=int, help="the price in money")
+		c.add_argument("--currency", choices=("roubles", "dollars", "euros"), help="for --price (default roubles)")
+		c.add_argument("--barter", action="append", help="instead of --price: an item and count asked for, <item>=<count> (repeatable)")
+		c.add_argument("--level", type=int, help="the trader loyalty level that sells it (1 to 4)")
+		c.add_argument("--stack", type=int, help="how many the trader has (StackObjectsCount)")
+		c.add_argument("--buy-limit", type=int, help="the most a player may buy per restock (0 for none)")
+		c.add_argument("--write", action="store_true")
+
+	c = of.add_parser("add", help="a new offer: an item or composite item, its price, level, stack, buy limit")
+	c.add_argument("--item", help="the item's name or id")
+	c.add_argument("--composite", help="instead of --item: a saved or vanilla composite item's name")
+	c.add_argument("--id", help="the offer's id (default: a new one)")
+	price_options(c)
+	c.set_defaults(run=cmd_offers_add)
+	c = of.add_parser("change", help="change an offer's price, level, stack or buy limit; the rest is kept")
+	c.add_argument("offer", help="the offer's id, or the item only one offer sells")
+	c.add_argument("--unlimited", action=argparse.BooleanOptionalAction, default=None, help="UnlimitedCount")
+	price_options(c)
+	c.set_defaults(run=cmd_offers_change)
+	c = of.add_parser("remove", help="remove an offer, and its quest locks")
+	c.add_argument("offer", help="the offer's id, or the item only one offer sells")
+	c.add_argument("--write", action="store_true")
+	c.set_defaults(run=cmd_offers_remove)
+
+	co = sub.add_parser("composites", help="list, show, make and remove the app's saved composite items (its Composite items tab)").add_subparsers(dest="action", required=True)
+	c = co.add_parser("list", help="the saved composite items: name, main item, parts, problems")
+	c.add_argument("text", nargs="?", help="only those whose name or main item has this in it")
+	c.set_defaults(run=cmd_composites_list)
+	c = co.add_parser("show", help="a saved composite item with its parts")
+	c.add_argument("composite", help="its id or name")
+	c.set_defaults(run=cmd_composites_show)
+	c = co.add_parser("make", help="save a new composite item: a copy of another, parts from a file, or an item with mods")
+	c.add_argument("--name", required=True)
+	c.add_argument("--from", dest="source", help="copy a vanilla composite item (preset) or a saved one, by name or id")
+	c.add_argument("--parts", help="a JSON file of parts (- reads stdin): [{_id, _tpl, parentId, slotId, upd}], or {name, items}")
+	c.add_argument("--item", help="the main item's name or id")
+	c.add_argument("--mod", action="append", help="with --item: a part in a slot of the main item, <slot>=<item> (repeatable)")
+	c.add_argument("--write", action="store_true")
+	c.add_argument("--force", action="store_true", help="save it even with errors, or a name taken already")
+	c.set_defaults(run=cmd_composites_make)
+	c = co.add_parser("remove", help="remove a saved composite item")
+	c.add_argument("composite", help="its id or name")
+	c.add_argument("--write", action="store_true")
+	c.set_defaults(run=cmd_composites_remove)
 	return p
 
 
