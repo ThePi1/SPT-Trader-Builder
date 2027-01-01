@@ -24,6 +24,7 @@ from maps import geometry as G
 from core import jsonio
 from maps import unity as U
 from maps.navmesh import NavMesh, merge_tiles
+from core import versions
 from core.paths import DATA_DIR
 
 FORMAT = 1
@@ -31,8 +32,12 @@ MAPS_DIR = DATA_DIR / "maps"  # (read when used, so tests can point it elsewhere
 
 
 def maps_dir(folder=None):
-	"""The folder of imported maps: folder if given, else MAPS_DIR."""
-	return Path(folder) if folder else MAPS_DIR
+	"""The folder of imported maps: folder if given, else the current SPT version's: MAPS_DIR for the oldest version (where
+	they were before the program knew several), a folder in it for each other. So maps of several versions can be kept."""
+	if folder:
+		return Path(folder)
+	version = versions.current()
+	return MAPS_DIR if version is versions.ALL[0] else MAPS_DIR / version.key
 
 
 GAME_EXE = "EscapeFromTarkov.exe"
@@ -98,38 +103,29 @@ FLARE_CLASS = "FlareShootDetectorZone"  # LaunchFlare: a flare fired inside it
 @dataclass(frozen=True)
 class MapScenes:
 	"""Which of the game's scenes make up a map: the scenes under Assets/Content/Locations/<folder>/, without any
-	whose name contains one of `skip`."""
+	whose name contains one of `skip`. floor: the scene whose navigation mesh is the map's, when its own scenes have none
+	(SPT 5.0's dark Lab is the Lab's building, without one of its own)."""
 
 	folder: str
 	skip: tuple = ()
+	floor: str = ""
 
 	def has(self, scene):
 		prefix = f"Assets/Content/Locations/{self.folder}/"
 		return scene.startswith(prefix) and not any(s in scene[len(prefix):] for s in self.skip)
 
 
-# {location id (as quests and zone files name it): its scenes}. Checked against every zone the base game's quests use.
-LOCATIONS = {
-	"bigmap": MapScenes("Custom"),
-	"factory4_day": MapScenes("Factory_Rework", ("Night",)),
-	"factory4_night": MapScenes("Factory_Rework", ("_Day", "Factory_Rework_Quests.unity")),
-	"Woods": MapScenes("Woods"),
-	"Shoreline": MapScenes("shorline"),
-	"Interchange": MapScenes("Shopping_Mall"),
-	"RezervBase": MapScenes("Reserve_Base"),
-	"laboratory": MapScenes("Laboratory"),
-	"Lighthouse": MapScenes("Lighthouse"),
-	"TarkovStreets": MapScenes("City"),
-	"Sandbox": MapScenes("Sandbox", ("_high",)),
-	"Sandbox_high": MapScenes("Sandbox", ("Sandbox_AI.unity",)),
-	"Labyrinth": MapScenes("Labyrinth"),
-}
+@versions.per_version
+def map_scenes():
+	"""{location id (as quests and zone files name it): its MapScenes} of the current SPT version (its game.json). Checked
+	against every zone the base game's quests use."""
+	return {key: MapScenes(entry["folder"], tuple(entry["skip"]), entry.get("floor", "")) for key, entry in versions.current().maps.items()}
 
 
 def location_key(location):
-	"""The location id as written in LOCATIONS for any spelling ('BigMap' -> 'bigmap'), or None."""
+	"""The location id as written in map_scenes() for any spelling ('BigMap' -> 'bigmap'), or None."""
 	lowered = str(location).lower()
-	return next((key for key in LOCATIONS if key.lower() == lowered), None)
+	return next((key for key in map_scenes() if key.lower() == lowered), None)
 
 
 # --- importing -----------------------------------------------------------------------------------------
@@ -348,7 +344,7 @@ def find_objects(game_dir, location, text, limit=50):
 	data_dir = Path(game_dir) / "EscapeFromTarkov_Data"
 	with U.SerializedFile(data_dir / "globalgamemanagers") as ggm:
 		scenes = U.read_scene_list(ggm)
-	spec = LOCATIONS[location_key(location) or location]
+	spec = map_scenes()[location_key(location) or location]
 	found = []
 	for index, scene in enumerate(scenes):
 		if not spec.has(scene) or not (data_dir / f"level{index}").is_file():
@@ -379,6 +375,10 @@ def scene_navmesh(sf):
 	return [U.parse_nav_tile(data) for data in U.read_navmesh_tiles(sf, biggest)]
 
 
+class WrongVersion(ValueError):
+	"""The game chosen is another SPT version's than the one the program is set to. The message can be shown as it is."""
+
+
 def import_maps(game_dir, out_dir=None, locations=None, progress=None):
 	"""Read the game's maps and write a file per map into out_dir. game_dir is the game's folder (the one with
 	EscapeFromTarkov_Data). Returns {location: {zones, polygons, file}}. progress(text) is told what is being read."""
@@ -389,6 +389,9 @@ def import_maps(game_dir, out_dir=None, locations=None, progress=None):
 	from maps import walls as W  # (numpy)
 
 	version = game_version(game_dir)
+	if not versions.current().is_client(version):
+		theirs = versions.of_client(version)
+		raise WrongVersion(f"This is the game of {theirs.name if theirs else 'another SPT version'} (version {version}), but the program is set to {versions.current().name}. Change the game version, or choose another game folder.")
 	with U.SerializedFile(data_dir / "globalgamemanagers") as ggm:
 		scenes = U.read_scene_list(ggm)
 		unity_version = ggm.unity_version
@@ -396,7 +399,8 @@ def import_maps(game_dir, out_dir=None, locations=None, progress=None):
 			layers = W.wall_layers(ggm)
 		except U.FormatError:
 			layers = set()
-	wanted = [loc for loc in (locations or LOCATIONS) if loc in LOCATIONS]
+	known = map_scenes()
+	wanted = [loc for loc in (locations or known) if loc in known]
 	out_dir = maps_dir(out_dir)
 	out_dir.mkdir(parents=True, exist_ok=True)
 	scripts = _Scripts(data_dir)
@@ -405,11 +409,11 @@ def import_maps(game_dir, out_dir=None, locations=None, progress=None):
 	last_use = {}  # {scene index: the last map that uses it}, to let go of a scene's objects once no map needs them
 	for location in wanted:
 		for index, scene in enumerate(scenes):
-			if LOCATIONS[location].has(scene):
+			if known[location].has(scene):
 				last_use[index] = location
 	try:
 		for location in wanted:
-			spec = LOCATIONS[location]
+			spec = known[location]
 			mine = [(i, s) for i, s in enumerate(scenes) if spec.has(s)]
 			zones, areas, tiles, objects, placed, containers = [], [], [], {}, [], {}
 			for index, scene in mine:
@@ -436,6 +440,9 @@ def import_maps(game_dir, out_dir=None, locations=None, progress=None):
 			for index, _scene in mine:
 				if last_use.get(index) == location:
 					scene_cache.pop(index, None)
+			if not tiles and spec.floor:
+				index = next((i for i, s in enumerate(scenes) if s.endswith(f"/{spec.floor}")), None)
+				tiles = _read_scene(data_dir / f"sharedassets{index}.assets", scene_navmesh, []) if index is not None else []
 			navmesh = merge_tiles(tiles)
 			record = {
 				"format": FORMAT,
@@ -710,6 +717,6 @@ class Floors:
 
 
 def imported(folder=None):
-	"""The locations that have been imported, in the order of LOCATIONS."""
+	"""The locations that have been imported, in the order of map_scenes()."""
 	folder = maps_dir(folder)
-	return [loc for loc in LOCATIONS if (folder / f"{loc}.json").is_file()]
+	return [loc for loc in map_scenes() if (folder / f"{loc}.json").is_file()]

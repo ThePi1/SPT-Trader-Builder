@@ -1,15 +1,45 @@
-"""Finding the spec for any item, and making new ones."""
+"""Finding the spec for any item, and making new ones, as they are in the current SPT version (core.versions).
 
+tasks.py, subtasks.py, rewards.py and quest.py describe every version's kinds and fields, with the versions some of them
+came or went with. Everything else asks here, so it only sees what the current version has.
+"""
+
+from core import versions
 from core.ids import new_id
-from schema import rewards, subtasks, tasks
-from schema.fields import Spec, make
+from schema import profile, rewards, subtasks, tasks
+from schema.fields import Spec, for_version, make
 from schema.quest import QUEST
 
-GROUPS = {
+GROUPS = ("task", "subtask", "reward")
+_EVERY = {
 	"task": tasks.TASKS,
 	"subtask": subtasks.SUBTASKS,
 	"reward": rewards.REWARDS,
+	"quest": {"quest": QUEST},
 }
+
+
+@versions.per_version
+def _specs():
+	version = versions.current()
+	return {
+		group: {kind: for_version(s, version, profile.timing_use(group, kind)) for kind, s in specs.items() if version.has(s.since, s.until)}
+		for group, specs in _EVERY.items()
+	}
+
+
+def specs(group):
+	"""{kind: its Spec} of a group."""
+	return _specs()[group]
+
+
+def quest_spec():
+	return _specs()["quest"]["quest"]
+
+
+def version_of(group, kind):
+	"""The Spec of a kind the current version lacks but another has, else None."""
+	return None if kind in specs(group) else _EVERY[group].get(kind)
 
 # The key that says which kind an item is
 KIND_KEY = {"task": "conditionType", "subtask": "conditionType", "reward": "type"}
@@ -27,8 +57,8 @@ def kind_of(item, group):
 def spec_for(group, kind):
 	"""The spec of a kind, or a generic one if the app doesn't know the kind."""
 	if group == "quest":
-		return QUEST
-	return GROUPS[group].get(kind) or unknown_spec(group, kind)
+		return quest_spec()
+	return specs(group).get(kind) or unknown_spec(group, kind)
 
 
 def spec_of(item, group):
@@ -36,7 +66,7 @@ def spec_of(item, group):
 
 
 def is_known(item, group):
-	return group == "quest" or kind_of(item, group) in GROUPS[group]
+	return group == "quest" or kind_of(item, group) in specs(group)
 
 
 def new_item(group, kind):
@@ -47,7 +77,7 @@ def new_item(group, kind):
 
 def kinds(group, common_only=False):
 	"""The specs of a group in the order the Add menu lists them: the common kinds first."""
-	specs = list(GROUPS[group].values())
+	found = list(specs(group).values())
 	if common_only:
-		specs = [s for s in specs if s.common]
-	return sorted(specs, key=lambda s: not s.common)
+		found = [s for s in found if s.common]
+	return sorted(found, key=lambda s: not s.common)

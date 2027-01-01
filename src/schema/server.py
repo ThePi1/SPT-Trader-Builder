@@ -1,6 +1,6 @@
 """Can the SPT server load this? Checks a value against the server's own C# models.
 
-The models are read from server_models.json (made by tools/extract_server_models.py from the
+The models are read from the current SPT version's server_models.json (core.versions; made by tools/extract_server_models.py from the
 server's source). The rules follow how the server reads JSON (System.Text.Json plus SPT's
 converters):
 
@@ -13,11 +13,9 @@ converters):
 
 import json
 from functools import lru_cache
-from pathlib import Path
 
+from core import versions
 from schema.issues import ERROR, WARNING, Issue
-
-MODELS_FILE = Path(__file__).resolve().parent / "server_models.json"
 
 # Types the server reads without a null check on our side mattering (reference types)
 _REFERENCE_TYPES = {"string", "object", "List", "HashSet", "IEnumerable", "ListOrT", "Dictionary", "IList", "ISet", "ICollection"}
@@ -27,9 +25,9 @@ _LIST_TYPES = {"List", "HashSet", "IEnumerable", "IList", "ISet", "ICollection",
 _NUMBER_AS_TEXT = "StringToNumberFactoryConverter"
 
 
-@lru_cache(maxsize=1)
+@versions.per_version
 def models():
-	with open(MODELS_FILE, encoding="utf-8") as f:
+	with open(versions.current().file("server_models.json"), encoding="utf-8") as f:
 		return json.load(f)
 
 
@@ -193,6 +191,10 @@ def _check_number(value, integer, path, converter, issues):
 
 def _check_record(value, name, path, issues):
 	decl = record(name)
+	if decl.get("kind") == "union":  # (a value of any one of its types: the problems with the type it looks most like)
+		tried = [check(value, type_text, path) for type_text in decl["types"]]
+		issues += min(tried, key=lambda found: sum(i.level == ERROR for i in found))
+		return
 	if decl.get("kind") == "dictionary":
 		_check(value, parse_type(decl["type"]), path, None, issues)
 		return

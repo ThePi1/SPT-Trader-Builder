@@ -13,7 +13,6 @@ from PySide6.QtWidgets import QApplication, QLabel
 from core import references as R
 from core.documents import Document
 from core.gamedata import GameData
-from core.paths import BUNDLED_DATABASE_DIR
 from schema import assort as A
 from schema import explorer
 from ui.assort_tab import AssortTab
@@ -31,7 +30,7 @@ def app():
 def game(tmp_path):
 	quest_file = tmp_path / "other_mod.json"
 	quest_file.write_text(json.dumps({MOD_QUEST: {"_id": MOD_QUEST, "QuestName": "Other mod quest", "conditions": {}, "rewards": {}}}), encoding="utf-8")
-	data = GameData(None, "en", BUNDLED_DATABASE_DIR)
+	data = GameData(None, "en")
 	data.references = R.References(tmp_path / "list.json")
 	data.references.add([quest_file])
 	return data

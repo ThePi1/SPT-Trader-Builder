@@ -1,12 +1,27 @@
 """The schema against the base game's own files: nothing the game ships may be an error."""
 
-from schema import server, validate
+import pytest
+
+from core.gamedata import GameData
+from schema import registry, server, validate
 from schema.issues import ERROR, errors
 
 
-def test_vanilla_quests_have_no_errors(vanilla_quests, vanilla_locale):
-	issues = validate.validate_quests(vanilla_quests, vanilla_locale)
-	assert not errors(issues), "\n".join(str(i) for i in errors(issues)[:10])
+@pytest.fixture
+def game(version):
+	"""The base game's quests and text, of every SPT version."""
+	return GameData(None, "en")
+
+
+# 5.0 kept some of its older quests' steps with zoneId, which its client doesn't read any more
+OLD_ZONES = 8
+
+
+def test_vanilla_quests_have_no_errors(game, version):
+	issues = errors(validate.validate_quests(game.vanilla_quests, game.locale))
+	old = [i for i in issues if i.path[-1] == "zoneId" and "only 'zoneIds'" in i.message]
+	assert len(old) == (OLD_ZONES if version.key == "5.0" else 0)
+	assert len(issues) == len(old), "\n".join(str(i) for i in issues if i not in old)
 
 
 def test_vanilla_quests_only_have_the_known_oddities(vanilla_quests, vanilla_locale):
@@ -22,11 +37,9 @@ def test_vanilla_assort_loads(vanilla_assort):
 	assert not server.check_record(vanilla_assort, "TraderAssort")
 
 
-def test_every_vanilla_task_is_a_known_kind(vanilla_quests):
-	from schema import registry
-
+def test_every_vanilla_task_is_a_known_kind(game):
 	unknown = set()
-	for quest in vanilla_quests.values():
+	for quest in game.vanilla_quests.values():
 		for tasks in quest["conditions"].values():
 			for task in tasks:
 				if not registry.is_known(task, "task"):
@@ -41,12 +54,12 @@ def test_every_vanilla_task_is_a_known_kind(vanilla_quests):
 	assert not unknown, unknown
 
 
-def test_vanilla_timing_use_is_exactly_what_the_base_quests_do(vanilla_quests):
-	from schema import registry
+def test_vanilla_timing_use_is_exactly_what_the_base_quests_do(game):
+	"""(The registry reads it from vanilla_profile.json: this fails when that is older than the quests.)"""
 	from schema.choices import TASK_TIMING_OF
 
 	seen = {"task": {}, "subtask": {}, "reward": {}}  # kind -> the lists the base game puts it in
-	for quest in vanilla_quests.values():
+	for quest in game.vanilla_quests.values():
 		for list_key, tasks in quest["conditions"].items():
 			for task in tasks:
 				seen["task"].setdefault(task["conditionType"], set()).add(TASK_TIMING_OF[list_key])
@@ -56,8 +69,8 @@ def test_vanilla_timing_use_is_exactly_what_the_base_quests_do(vanilla_quests):
 			for reward in rewards:
 				seen["reward"].setdefault(reward["type"], set()).add(list_key)
 	wrong = {}
-	for group, specs in registry.GROUPS.items():
-		for kind, spec in specs.items():
+	for group in registry.GROUPS:
+		for kind, spec in registry.specs(group).items():
 			if set(spec.vanilla_timing_use) != seen[group].get(kind, set()):
 				wrong[f"{group} {kind}"] = (spec.vanilla_timing_use, sorted(seen[group].get(kind, ())))
 	assert not wrong, wrong

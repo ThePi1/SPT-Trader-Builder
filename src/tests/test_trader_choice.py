@@ -13,7 +13,6 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 from core import merge as M
 from core.documents import Document
 from core.gamedata import GameData
-from core.paths import BUNDLED_DATABASE_DIR
 from schema import assort as A
 from ui.assort_tab import AssortTab
 from ui.import_dialog import ImportDialog
@@ -83,7 +82,7 @@ def window(app, tmp_path, monkeypatch):
 	monkeypatch.setattr("core.references.REFERENCES_FILE", tmp_path / "references.json")
 	monkeypatch.setattr(updates, "fetch_remote_version", lambda config: None)
 	monkeypatch.setattr("ui.main_window.QMessageBox.question", lambda *a, **k: QMessageBox.StandardButton.Discard)  # (closing with unsaved changes)
-	win = MainWindow(Settings.load(tmp_path / "none.ini"), GameData(None, "en", BUNDLED_DATABASE_DIR))
+	win = MainWindow(Settings.load(tmp_path / "none.ini"), GameData(None, "en"))
 	monkeypatch.setattr(ImportDialog, "exec", lambda self: True)  # (accept the import window as it opens)
 	yield win
 	win.close()
@@ -113,7 +112,7 @@ def test_importing_for_another_trader_asks_before_changing_it(window, tmp_path, 
 def make_tab():
 	items, barter, level = A.new_offer(TPL)
 	doc = Document({"items": items, "barter_scheme": {items[0]["_id"]: barter}, "loyal_level_items": {items[0]["_id"]: level}})
-	return AssortTab(doc, Document(A.empty_questassort()), GameData(None, "en", BUNDLED_DATABASE_DIR))
+	return AssortTab(doc, Document(A.empty_questassort()), GameData(None, "en"))
 
 
 def test_changing_a_trader_that_is_set_asks_first(app, monkeypatch):

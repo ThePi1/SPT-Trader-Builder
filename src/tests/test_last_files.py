@@ -14,7 +14,6 @@ from core import merge as M
 from core.documents import Document
 from core.gamedata import GameData
 from core.last_files import LastFiles
-from core.paths import BUNDLED_DATABASE_DIR
 from core.settings import BY_KEY, Settings
 from schema import assort as A
 from ui import dialogs, updates
@@ -52,7 +51,7 @@ def make_window(tmp_path, monkeypatch, enabled=True):
 	monkeypatch.setattr("ui.main_window.QInputDialog.getItem", lambda parent, title, text, items, start, editable: (items[start], True))  # (the trader question: the guess)
 	settings = Settings(path=None)
 	settings.load_last_files = enabled
-	return MainWindow(settings, GameData(None, "en", BUNDLED_DATABASE_DIR))
+	return MainWindow(settings, GameData(None, "en"))
 
 
 # --- the setting ---------------------------------------------------------------------------------

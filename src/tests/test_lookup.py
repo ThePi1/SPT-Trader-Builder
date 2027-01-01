@@ -79,10 +79,9 @@ def test_find_button_fills_a_ref_field(tmp_path):
 
 
 def test_item_categories_are_found_by_their_name_and_id_and_are_not_items():
-	from core.paths import BUNDLED_DATABASE_DIR
 
 	handgun = "5447b5cf4bdc2d65278b4567"
-	data = GameData(None, "en", BUNDLED_DATABASE_DIR)
+	data = GameData(None, "en")
 	rows = lookup.build_rows(data, kinds=(lookup.ITEM, lookup.CATEGORY))
 	found = lookup.search(rows, handgun)
 	assert [(r.kind, r.name, r.detail) for r in found] == [(lookup.CATEGORY, "Handgun", "Weapon")]  # (the category it is in)

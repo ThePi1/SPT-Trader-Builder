@@ -3,6 +3,8 @@ game has (plus the quests being edited), searchable by name or id. No Qt."""
 
 from dataclasses import dataclass
 
+from core.questtext import quest_label
+
 ITEM, QUEST, TRADER, MAP, ACHIEVEMENT, CUSTOMIZATION, MINE, PRESET, CATEGORY = (
 	"item", "quest", "trader", "map", "achievement", "customization", "my_composite", "composite", "category",
 )
@@ -90,7 +92,7 @@ def build_rows(gamedata, quests=None, kinds=None, library=None, references=None)
 	if QUEST in want:
 		for quest_id, quest in (quests or {}).items():
 			if isinstance(quest, dict):
-				rows.append(Row(quest_id, quest.get("QuestName", ""), QUEST, "custom quest"))
+				rows.append(Row(quest_id, quest_label(quest, ""), QUEST, "custom quest"))
 				seen.add(quest_id)
 		for quest_id, quest in gamedata.vanilla_quests.items():
 			if quest_id not in seen:

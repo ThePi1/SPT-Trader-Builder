@@ -12,9 +12,6 @@ from schema.fields import (
 	Field, Spec,
 )
 
-START, FINISH, FAIL = "Start", "Finish", "Fail"
-ANY_TIMING = (FINISH, START, FAIL)
-
 # Keys every task has; the app fills them in
 MANAGED = ("conditionType", "id", "dynamicLocale", "globalQuestCounterId")
 
@@ -51,6 +48,12 @@ def _item_fields(extra=()):
 	) + tuple(extra) + (_VISIBLE, _LINKED, _ORDER)
 
 
+_WITH_WORN = (Field("includeEquipment", "Count worn items", BOOL, since="5.0", advanced=True),)
+
+# Where to place something. SPT 5.0's client reads the list only, and earlier ones the single zone only
+_PLACES = (Field("zoneId", "Place", TEXT, "", until="5.0", other="zoneIds"), Field("zoneIds", "Places", LIST, [], since="5.0", other="zoneId"))
+
+
 def _find(item, names):
 	return f"Find {item.get('value', 1)}x {names.items(item.get('target', []))}"
 
@@ -81,47 +84,47 @@ _add(Spec(
 		Field("doNotResetIfCounterCompleted", "Keep when done", BOOL, False, advanced=True),
 		Field("completeInSeconds", "Time limit (seconds)", INT, 0, advanced=True, minimum=0),
 		Field("globalQuestCounterId", "Shared counter", TEXT, "", advanced=True),
+		Field("isNotGroupProgress", "Not shared with the group", BOOL, since="5.0", advanced=True),
 		_VISIBLE, _LINKED, _ORDER,
 	),
 	_base(
 		"CounterCreator", completeInSeconds=0, counter={"conditions": [], "id": ""}, doNotResetIfCounterCompleted=False,
 		isNecessary=False, isResetOnConditionFailed=False, oneSessionOnly=False, type="Elimination", value=1,
 	),
-	vanilla_timing_use=(FINISH, FAIL), managed=("conditionType", "id", "dynamicLocale", "counter"), summary=_counter,
+	managed=("conditionType", "id", "dynamicLocale", "counter"), summary=_counter,
 	fresh_ids=("counter.id",),
 	note="Counter (CounterCreator) acts as a container for certain kinds of triggers (subtasks). It counts instances of a new, composite trigger. For the value tracked to increment, the action that corresponds to the logical AND of all subtasks has to be fulfilled.",
 ))
 
 _add(Spec(
-	"task", "HandoverItem", "Hand over items", _item_fields(),
+	"task", "HandoverItem", "Hand over items", _item_fields(_WITH_WORN),
 	_base(
 		"HandoverItem", dogtagLevel=0, isEncoded=False, maxDurability=100, minDurability=0, onlyFoundInRaid=False,
 		target=[], value=1,
 	),
-	vanilla_timing_use=(FINISH,), managed=MANAGED, summary=_hand_over,
+	managed=MANAGED, summary=_hand_over,
 	note="Give items to the trader.",
 ))
 
 _add(Spec(
-	"task", "FindItem", "Find items", _item_fields(),
+	"task", "FindItem", "Find items", _item_fields(_WITH_WORN),
 	_base(
 		"FindItem", countInRaid=False, dogtagLevel=0, isEncoded=False, maxDurability=100, minDurability=0,
 		onlyFoundInRaid=False, target=[], value=1,
 	),
-	vanilla_timing_use=(FINISH,), managed=MANAGED, summary=_find,
+	managed=MANAGED, summary=_find,
 	note="Have items in either the stash or player inventory.",
 ))
 
 _add(Spec(
-	"task", "LeaveItemAtLocation", "Leave items at location", _item_fields((
-		Field("zoneId", "Place", TEXT, ""),
+	"task", "LeaveItemAtLocation", "Leave items at location", _item_fields(_PLACES + (
 		Field("plantTime", "Time to place (seconds)", INT, 10, minimum=0),
 	)),
 	_base(
 		"LeaveItemAtLocation", dogtagLevel=0, isEncoded=False, maxDurability=100, minDurability=0, onlyFoundInRaid=False,
-		plantTime=10, target=[], value=1, zoneId="",
+		plantTime=10, target=[], value=1, zoneId="", zoneIds=[],
 	),
-	vanilla_timing_use=(FINISH, FAIL), managed=MANAGED,
+	managed=MANAGED,
 	summary=lambda item, names: f"Place {item.get('value', 1)}x {names.items(item.get('target', []))}",
 	note="Place items in the specified zone.",
 ))
@@ -129,13 +132,13 @@ _add(Spec(
 _add(Spec(
 	"task", "PlaceBeacon", "Place marker", (
 		Field("target", "Marker items", IDLIST, ref=ITEM, required=True),
-		Field("zoneId", "Place", TEXT, ""),
+		*_PLACES,
 		Field("plantTime", "Time to place (seconds)", INT, 30, minimum=0),
 		Field("value", "Quantity", INT, 1, minimum=1, advanced=True),
 		_VISIBLE, _LINKED, _ORDER,
 	),
-	_base("PlaceBeacon", plantTime=30, target=["5991b51486f77447b112d44f"], value=1, zoneId=""),
-	vanilla_timing_use=(FINISH,), managed=MANAGED,
+	_base("PlaceBeacon", plantTime=30, target=["5991b51486f77447b112d44f"], value=1, zoneId="", zoneIds=[]),
+	managed=MANAGED,
 	summary=lambda item, names: f"Place {names.items(item.get('target', []))}",
 	note="Plant a marker (or radio repeater) at a spot on a map.",
 ))
@@ -147,7 +150,7 @@ _add(Spec(
 		_ORDER,
 	),
 	_base("Level", compareMethod=">=", value=1),
-	vanilla_timing_use=(START,), managed=MANAGED,
+	managed=MANAGED,
 	summary=lambda item, names: f"Level {compare_text(item.get('compareMethod'))} {item.get('value')}",
 	note="The player must be at least this level.",
 ))
@@ -158,10 +161,11 @@ _add(Spec(
 		Field("status", "Must be", LIST, [4], choices="quest_status"),
 		Field("availableAfter", "Wait (seconds)", INT, 0, minimum=0),
 		Field("dispersion", "Random extra wait (seconds)", INT, 0, advanced=True, minimum=0),
+		Field("isFinisher", "Finisher (story)", BOOL, since="5.0", advanced=True),
 		_LINKED, _ORDER,
 	),
 	_base("Quest", availableAfter=0, dispersion=0, status=[4], target=""),
-	vanilla_timing_use=(START, FAIL, FINISH), managed=MANAGED,
+	managed=MANAGED,
 	summary=lambda item, names: f"Quest {names.quest(item.get('target', ''))}: {_status_text(item.get('status'))}",
 	note="Another quest must be in the specified state.",
 ))
@@ -180,7 +184,7 @@ _add(Spec(
 		_VISIBLE, _ORDER,
 	),
 	_base("TraderLoyalty", compareMethod=">=", target="", value=2),
-	vanilla_timing_use=(FINISH, START), managed=MANAGED,
+	managed=MANAGED,
 	summary=lambda item, names: f"{names.trader(item.get('target', ''))} level {compare_text(item.get('compareMethod'))} {item.get('value')}",
 	note="A trader's loyalty level must reach this.",
 ))
@@ -193,7 +197,7 @@ _add(Spec(
 		_ORDER,
 	),
 	_base("TraderStanding", compareMethod=">=", target="", value=0),
-	vanilla_timing_use=(START, FAIL, FINISH), managed=MANAGED,
+	managed=MANAGED,
 	summary=lambda item, names: f"{names.trader(item.get('target', ''))} standing {compare_text(item.get('compareMethod'))} {item.get('value')}",
 	note="A trader's standing must reach this.",
 ))
@@ -206,7 +210,7 @@ _add(Spec(
 		_VISIBLE, _ORDER,
 	),
 	_base("Skill", compareMethod=">=", target="Sniper", value=1),
-	vanilla_timing_use=(FINISH,), managed=MANAGED,
+	managed=MANAGED,
 	summary=lambda item, names: f"{item.get('target')} {compare_text(item.get('compareMethod'))} {item.get('value')}",
 	note="A skill must reach this level.",
 ))
@@ -221,7 +225,7 @@ _add(Spec(
 		"SellItemToTrader", dogtagLevel=0, isEncoded=False, maxDurability=100, minDurability=0, onlyFoundInRaid=False,
 		target=[], traderId="", value=1,
 	),
-	vanilla_timing_use=(FINISH,), managed=MANAGED, common=False,
+	managed=MANAGED, common=False,
 	summary=lambda item, names: f"Sell {item.get('value', 1)} item{'' if item.get('value', 1) == 1 else 's'} to {names.trader(item.get('traderId', ''))}",
 	note="Sell a certain number of specified items to a trader.",
 ))
@@ -256,7 +260,7 @@ def _weapon_assembly_base():
 
 _add(Spec(
 	"task", "WeaponAssembly", "Build a weapon", _weapon_fields(), _weapon_assembly_base(),
-	vanilla_timing_use=(FINISH,), managed=MANAGED, common=False,
+	managed=MANAGED, common=False,
 	summary=lambda item, names: f"Build {names.items(item.get('target', []))}",
 	note="Build and hand in a weapon with the specified requirements.",
 ))
@@ -269,7 +273,7 @@ _add(Spec(
 		_ORDER,
 	),
 	_base("HideoutArea", areaType=0, compareMethod=">=", value=1),
-	vanilla_timing_use=(FINISH,), managed=MANAGED, common=False,
+	managed=MANAGED, common=False,
 	summary=lambda item, names: f"Hideout area {item.get('areaType')} level {compare_text(item.get('compareMethod'))} {item.get('value')}",
 	note="Have a hideout area at a certain level.",
 ))
@@ -282,9 +286,9 @@ _add(Spec(
 		_ORDER,
 	),
 	_base("GlobalVariableValue", compareMethod="==", target="", value=1),
-	vanilla_timing_use=(FINISH,), managed=MANAGED, common=False,
+	managed=MANAGED, common=False,
 	summary=lambda item, names: f"Game variable {short(item.get('target', ''), 12)} {compare_text(item.get('compareMethod'))} {item.get('value')}",
-	note="Check a game variable. Note - not exactly sure how this works. It doesn't seem to be implemented server-side, so it likely checks a client-side value, if at all. It's only used in the Game Review Part 1-3 quests, which are event quests that may or may not still exist. Recommend not using.",
+	note="Check a game variable. In SPT 5.0 the server keeps these: most of the traders' side quests wait for a group of them, which counts the quests done (templates/questVariables.json), and a Game variable reward sets one. In SPT 4.1 the server doesn't have them, and only the Game Review event quests use this: recommend not using it there.",
 ))
 
 _add(Spec(
@@ -294,7 +298,64 @@ _add(Spec(
 		_LINKED, _ORDER,
 	),
 	_base("VisitPlace", target="", value=1),
-	vanilla_timing_use=(FINISH,), managed=MANAGED, common=False,
+	managed=MANAGED, common=False,
 	summary=lambda item, names: f"Visit {item.get('target')}",
 	note="Top-level condition used to track zone visiting. This is only used by the Secret Benefactor quest and is not implemented in the SPT server. Do not use.",
+))
+
+# --- kinds SPT 5.0 added -------------------------------------------------
+
+_add(Spec(
+	"task", "HasItem", "Have items", _item_fields(),
+	_base("HasItem", dogtagLevel=0, isEncoded=False, maxDurability=100, minDurability=0, onlyFoundInRaid=False, target=[], value=1),
+	managed=MANAGED, common=False, since="5.0",
+	summary=lambda item, names: f"Have {item.get('value', 1)}x {names.items(item.get('target') or [])}",
+	note="Have items. Only story quests of the base game use it.",
+))
+
+_add(Spec(
+	"task", "CompletableItem", "Story item", (
+		Field("target", "Item", REF, ref=ITEM, required=True),
+		Field("isCompleted", "Done with", BOOL, True),
+		_VISIBLE, _LINKED, _ORDER,
+	),
+	_base("CompletableItem", isCompleted=True, target=""),
+	managed=MANAGED, common=False, since="5.0",
+	summary=lambda item, names: f"Story item {names.item(item.get('target', ''))}",
+	note="A story item (a note to read, a tape to listen to) is done with, or only found. The server starts a quest by itself when one of these in its Auto start list is done with.",
+))
+
+_add(Spec(
+	"task", "LocationTrigger", "Map event", (
+		Field("target", "Trigger", TEXT, ""),
+		Field("value", "Quantity", INT, 1, minimum=0),
+		_VISIBLE, _LINKED, _ORDER,
+	),
+	_base("LocationTrigger", target="", value=1),
+	managed=MANAGED, common=False, since="5.0",
+	summary=lambda item, names: f"Map event {item.get('target')}",
+	note="Something the map itself reports by a name (terminal_not_read_card). Only the game's own maps have them.",
+))
+
+_add(Spec(
+	"task", "SearchAndDestroy", "Destroy objects", (
+		Field("target", "Objects", LIST, []),
+		_VISIBLE, _LINKED, _ORDER,
+	),
+	_base("SearchAndDestroy", target=[]),
+	managed=MANAGED, common=False, since="5.0",
+	summary=lambda item, names: f"Destroy {short(', '.join(item.get('target') or []), 30)}",
+	note="Destroy objects of the map by their names (woods_destroy_camera_01). Only the game's own maps have them.",
+))
+
+_add(Spec(
+	"task", "PrestigeLevel", "Prestige level", (
+		Field("compareMethod", "Level is", CHOICE, ">=", choices="compare"),
+		Field("value", "Level", INT, 1, minimum=0),
+		_ORDER,
+	),
+	_base("PrestigeLevel", compareMethod=">=", value=1),
+	managed=MANAGED, common=False, since="5.0",
+	summary=lambda item, names: f"Prestige level {compare_text(item.get('compareMethod'))} {item.get('value')}",
+	note="The player's prestige level.",
 ))

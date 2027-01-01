@@ -1,16 +1,20 @@
 """The game's own data (items, names, presets, traders, ...) read from an SPT database folder.
 
 ``GameData`` reads from the SPT_Data/database folder chosen in Settings; any file that folder
-lacks (or every file, when none is chosen) comes from the copy bundled with the app
-(data/database, same layout). Files are read the first time they are needed.
+lacks (or every file, when none is chosen) comes from the copy bundled with the app for the current SPT version
+(data/games/<version>/database, same layout; see core.versions). Files are read the first time they are needed.
+
+Since SPT 5.0 the base game's quests carry their own text ("localization"), which the game shows over the locale's. It is
+taken out of them here and put in ``locale`` (split_quest_text), so the rest of the program finds all text in one place.
 """
 
 import logging
 from functools import cached_property
 from pathlib import Path
 
+from core import versions
 from core.jsonio import read_json
-from core.paths import BUNDLED_DATABASE_DIR, DATA_DIR
+from core.questtext import quest_label, split_quest_text
 
 log = logging.getLogger(__name__)
 
@@ -31,15 +35,11 @@ def locale_file(language):
 
 
 def location_ids():
-	"""{map key (bigmap, factory4_day, ...): the map's _id, as a quest's "location" gives it} (data/locations.json).
-	Sandbox and Sandbox_high share one _id."""
-	try:
-		return read_json(DATA_DIR / "locations.json")
-	except (OSError, ValueError):
-		return {}
+	"""{map key (bigmap, factory4_day, ...): the map's _id, as a quest's "location" gives it}, of the current SPT version."""
+	return {key: entry["id"] for key, entry in versions.current().maps.items()}
 
 
-# Where an SPT install keeps its database, under the game folder (SPT 4.1, then 4.0)
+# Where an SPT install keeps its database, under the game folder (SPT 4.1 and 5.0, then 4.0)
 DATABASE_IN_GAME = ("SPT_Runtime/SPT_Data/database", "SPT_Data/database", "SPT/SPT_Data/database")
 
 
@@ -48,8 +48,14 @@ def database_in(game):
 	return next((Path(game) / sub for sub in DATABASE_IN_GAME if (Path(game) / sub).is_dir()), None) if game else None
 
 
+_BUNDLED = object()
+
+
 class GameData:
-	def __init__(self, database_dir=None, language="en", fallback_dir=BUNDLED_DATABASE_DIR):
+	def __init__(self, database_dir=None, language="en", fallback_dir=_BUNDLED):
+		"""fallback_dir: where the files database_dir lacks come from (default: the current version's bundled copy; None: nowhere)."""
+		if fallback_dir is _BUNDLED:
+			fallback_dir = versions.current().database
 		self.database_dir = Path(database_dir) if database_dir else None
 		self.language = language or "en"
 		self.fallback_dir = Path(fallback_dir) if fallback_dir else None
@@ -84,9 +90,13 @@ class GameData:
 		return self.read(ITEMS, {})
 
 	@cached_property
+	def _quests_and_text(self):
+		return split_quest_text(self.read(QUESTS, {}))
+
+	@property
 	def vanilla_quests(self):
-		"""{quest id: quest} of the base game (templates/quests.json)."""
-		return self.read(QUESTS, {})
+		"""{quest id: quest} of the base game (templates/quests.json), without the text they carry (see locale)."""
+		return self._quests_and_text[0]
 
 	@cached_property
 	def handbook(self):
@@ -121,29 +131,35 @@ class GameData:
 
 	@cached_property
 	def locale(self):
-		"""The text in the chosen language ({key: text}); English where that language is missing."""
+		"""The text in the chosen language ({key: text}), the base quests' own among it; English where that language is
+		missing."""
 		text = self.read(locale_file(self.language))
-		if text is None and self.language != "en":
-			text = self.read(locale_file("en"))
-		return text or {}
+		language = self.language
+		if text is None and language != "en":
+			language, text = "en", self.read(locale_file("en"))
+		return self._with_quest_text(text or {}, language)
+
+	def _with_quest_text(self, text, language):
+		own = self._quests_and_text[1].get(language)
+		return {**text, **own} if own else text
 
 	def read_locale(self, language):
-		return self.read(locale_file(language), {})
+		return self._with_quest_text(self.read(locale_file(language), {}), language)
 
 	@cached_property
 	def traders(self):
-		"""{trader id: name}, from the app's own list (data/traders.json). The name is the trader's nickname in
+		"""{trader id: name}, from the app's own list for this SPT version (traders.json). The name is the trader's nickname in
 		the chosen language where the locale has it. A trader that is not in that list can still be used by id."""
 		return {
 			trader_id: self.locale.get(f"{trader_id} Nickname") or name
-			for name, trader_id in read_json(DATA_DIR / "traders.json").items()
+			for name, trader_id in read_json(versions.current().file("traders.json")).items()
 		}
 
 	@cached_property
 	def locations(self):
 		"""{location id (as quests use it): name}. 'any' means any location."""
 		names, keys = {"any": "Any"}, {}
-		for name, location_id in read_json(DATA_DIR / "locations.json").items():
+		for name, location_id in location_ids().items():
 			if location_id not in names:
 				names[location_id] = self.locale.get(f"{location_id} Name") or name
 				keys[location_id] = name
@@ -180,8 +196,8 @@ class GameData:
 		if name:
 			return name
 		quest = self.vanilla_quests.get(quest_id)
-		if quest and quest.get("QuestName"):
-			return quest["QuestName"]
+		if quest_label(quest):
+			return quest_label(quest)
 		return self.references.quest_name(quest_id) if self.references is not None else ""
 
 	def trader_name(self, trader_id):

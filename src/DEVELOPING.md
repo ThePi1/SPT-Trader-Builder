@@ -19,7 +19,7 @@ Run from this folder (`src`) with Python 3.11 and `pip install -r requirements.t
 | `maps/` | No Qt. The game's maps, quest zones, item spawns and loot (see `cli/DEVELOPING.md`). |
 | `cli/` | The command line (see `cli/README.md` and `cli/DEVELOPING.md`). |
 | `tools/` | Scripts run by hand: `build.py`, `compile_ui.py`, `bundle_database.py`, `profile_samples.py`, `extract_server_models.py`. |
-| `data/` | The program's own files. Shipped: `database/` (SPT 4.1.6's game data), `traders.json`, `locations.json`, `choices.json`, `version.txt`, `icon.ico`, and `settings.ini` (the build writes it
+| `data/` | The program's own files. Shipped: `games/<version>/` (all that differs between SPT versions: see "SPT versions"), `choices.json`, `version.txt`, `icon.ico`, and `settings.ini` (the build writes it
 with every setting at its default). Kept per computer and git-ignored: `my_items.json`, `references.json`, `last_files.json`, `maps/`. |
 | `tests/` | pytest. `conftest.py` holds the shared fixtures. |
 
@@ -27,6 +27,30 @@ Imports go one way: `ui` and `cli` use `core`, `schema` and `maps`; `core` and `
 exporting and the references need the schema); none of `core`, `schema` or `maps` imports `ui` or Qt. `cli/render.py` and `zones edit` are the exceptions
 (`cli/DEVELOPING.md` says why). Keep anything that isn't drawing out of `ui/`, so the command line and the tests can
 use it.
+
+## SPT versions
+
+The program makes files for one SPT version at a time. `core/versions.py` knows the versions (`KEYS`, oldest first) and
+which is current; `versions.use` sets it in two places only, where the program starts: `main.open_window` and the command
+line's `Workspace` (and its commands about a folder rather than a project). Everything else asks `versions.current()`.
+
+- **What differs as data** is in `data/games/<version>/`: `database/` (the bundled game data), `traders.json`,
+  `server_models.json`, `vanilla_profile.json` and `game.json` (written by hand: the maps with their ids, the server's
+  names and scenes; event items; how loot is drawn; dropdown values that version added). Read it through a function with
+  `@versions.per_version`, never into a module-level constant: that would keep the first version's.
+- **What differs in quests** is marked where it is described: `since` and `until` on a `Field` or a `Spec`, and `other` for
+  the key that holds the same in the other versions (`zoneId`, `zoneIds`). `schema/registry.py` gives the specs as the
+  current version has them, so always ask it, not `tasks.TASKS` and the like.
+- **Moving quests between versions** is `schema/convert.py` (Edit > Convert quests, `quest convert`), driven by the same
+  marks and the server's required keys. The checks report a key or kind only another version has as an error.
+- **Names and text**: SPT 5.0's quests have no `QuestName` and carry their text in `localization`. `core/questtext.py`
+  has `quest_label` (use it instead of reading `QuestName`) and takes the text out; `GameData.locale` has it with the
+  rest. `QuestName` stays this program's own name for a quest: the 5.0 server ignores it.
+- **Changing the version** in Settings closes the window and opens a new one (`MainWindow.reopen`, `main.main`): all it
+  shows was made for one version.
+
+To add a version: its key in `KEYS`, its folder ("After a game update" in `cli/DEVELOPING.md` makes most of it), then run the
+tests: those with the `version` fixture run for every version and say what the schema lacks.
 
 ## How the pieces fit
 
@@ -50,7 +74,7 @@ use it.
   game's quests use). The zone checks come from `maps.zones`. The Problems list (`ui/problems.py`) shows the result of
   `validate_quests`, run by `QuestOutline.check_soon` after each change; the command line's `check` reports the same
   issues.
-- **Names.** `core.gamedata.GameData` reads the SPT database chosen in Settings, else the copy in `data/database`.
+- **Names.** `core.gamedata.GameData` reads the SPT database chosen in Settings, else the copy in `data/games/<version>/database`.
   `core.references` adds files that are only read (another mod's quests, custom items, trader files, zone and spawn
   files) so their ids have names; a reference that is also open for editing is left out while it is open.
   `core.lookup` puts it all in one search (ID Lookup, the pickers, the command line's `find`).
@@ -63,7 +87,8 @@ use it.
 
 1. Add a `Spec` with `_add(...)` in `schema/tasks.py`, `subtasks.py` or `rewards.py` (or a `Field` to an existing
    one). Copy the base from a base-game quest that uses the kind: `python -m cli usage task <Kind>` shows how the base
-   game fills each field. Set `vanilla_timing_use` from what the base game does and a one-sentence `note`.
+   game fills each field. Write a one-sentence `note`, and mark it `since` the SPT
+   version it came with if older ones lack it (`vanilla_timing_use` is filled in from the version's profile).
 2. The form, the Add menu, the Schema tab, the checks and the command line's specs (`kinds`, `quest add`) pick it up
    from the spec. Write a summary function if the outline should say more than the label.
 3. `tests/test_schema_new_items.py` runs over every kind: a new item must have no errors (`test_new_task_is_valid`)
@@ -101,12 +126,13 @@ references while it is open (`References.set_open`).
 
 ## Tests
 
-- `python -m pytest -q tests` from `src`. The base game's quests and text come from `data/database`; Mechanic's assort
+- `python -m pytest -q tests` from `src`. A test runs for SPT 4.1, unless it uses the `version` fixture (once for every
+  version) or `spt5`. The base game's quests and text come from `data/games`; Mechanic's assort
   and every trader's quest assort are fixtures (`tests/fixtures`), as the bundle has no trader folders.
 - `conftest.py` keeps every test away from this computer's files: the reference list, the last open files and the
   imported maps point at empty temp folders. A test that needs a map writes a small one.
 - Window tests make real widgets offscreen. One test reads a real game's maps and is skipped unless `SPT_GAME` names an
-  SPT 4.1 game folder.
+  SPT game folder (4.1 or 5.0).
 
 ## Version, build and release
 

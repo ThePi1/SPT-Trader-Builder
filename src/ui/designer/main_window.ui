@@ -158,6 +158,8 @@
     </property>
     <addaction name="actionUndo"/>
     <addaction name="actionRedo"/>
+    <addaction name="separator"/>
+    <addaction name="actionConvertQuests"/>
    </widget>
    <widget class="QMenu" name="menuSettings">
     <property name="title">
@@ -355,6 +357,11 @@
    </property>
    <property name="shortcut">
     <string>Ctrl+Y</string>
+   </property>
+  </action>
+  <action name="actionConvertQuests">
+   <property name="text">
+    <string>&amp;Convert quests...</string>
    </property>
   </action>
   <action name="actionSettings">

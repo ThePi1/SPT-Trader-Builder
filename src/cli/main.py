@@ -13,12 +13,13 @@ import re
 import sys
 from pathlib import Path
 
-from core import lookup
+from core import lookup, versions
 from maps import mapdata as M
 from maps import zones as Z
 from cli import questdata as QD
 from cli import spawns as SP
 from core.jsonio import read_json, write_json
+from core.questtext import quest_label
 from schema import assort as A
 from schema import choices, registry, validate
 from schema.common import Names
@@ -41,9 +42,21 @@ def _workspace(args):
 
 	project = args.project or os.environ.get(PROJECT_ENV)
 	try:
-		return Workspace(project, maps_dir=args.maps)
+		return Workspace(project, maps_dir=args.maps, version=args.game_version)
 	except ProjectError as e:
 		raise CommandError(str(e)) from e
+
+
+def _use_version(args, database=None, game=None):
+	"""Work for the SPT version asked for, else the one of this SPT_Data/database or game folder, else the project's (or the
+	app's). For the commands about a folder rather than a project."""
+	if args.game_version:
+		try:
+			return versions.use(args.game_version)
+		except versions.UnknownVersion as e:
+			raise CommandError(str(e)) from e
+	found = versions.detect(database) or (versions.of_client(M.game_version(game)) if game else None)
+	return versions.use(found) if found is not None else _workspace(args).version
 
 
 def _read_spec(path):
@@ -102,8 +115,8 @@ def cmd_kinds(args):
 		out([{"kind": s.kind, "label": s.label, "common": s.common, "used_in": list(s.vanilla_timing_use), "note": s.note} for s in registry.kinds(args.group)])
 		return
 	spec = registry.spec_for(args.group, args.kind or "quest")
-	if args.group != "quest" and args.kind not in registry.GROUPS[args.group]:
-		raise CommandError(f"{args.kind} isn't a {args.group} kind. Kinds: {', '.join(registry.GROUPS[args.group])}")
+	if args.group != "quest" and args.kind not in registry.specs(args.group):
+		raise CommandError(f"{args.kind} isn't a {args.group} kind. Kinds: {', '.join(registry.specs(args.group))}")
 	out({
 		"kind": spec.kind, "label": spec.label, "note": spec.note, "used_in": list(spec.vanilla_timing_use),
 		"fields": [_field_info(f, ws.gamedata) for f in spec.fields],
@@ -151,8 +164,8 @@ def cmd_usage(args):
 	if args.group not in ("task", "subtask", "reward", "quest"):
 		raise CommandError("The group must be task, subtask, reward or quest.")
 	kind = args.kind or "quest"
-	if args.group != "quest" and kind not in registry.GROUPS[args.group]:
-		raise CommandError(f"{kind} isn't a {args.group} kind. Kinds: {', '.join(registry.GROUPS[args.group])}")
+	if args.group != "quest" and kind not in registry.specs(args.group):
+		raise CommandError(f"{kind} isn't a {args.group} kind. Kinds: {', '.join(registry.specs(args.group))}")
 	pairs = U.items_of(ws.gamedata.vanilla_quests, args.group, kind)
 	wheres = [U.parse_where(w) for w in args.where or []]
 	pairs = U.keep(pairs, wheres, args.group, kind)
@@ -189,7 +202,7 @@ def _find_quest(ws, text):
 	quests = ws.quests.data
 	if text in quests:
 		return text
-	named = [qid for qid, q in quests.items() if isinstance(q, dict) and q.get("QuestName", "").lower() == text.lower()]
+	named = [qid for qid, q in quests.items() if isinstance(q, dict) and quest_label(q, "").lower() == text.lower()]
 	if len(named) == 1:
 		return named[0]
 	if named:
@@ -205,7 +218,7 @@ def cmd_quest_list(args):
 		if not isinstance(q, dict):
 			continue
 		rows.append({
-			"id": qid, "name": q.get("QuestName", ""), "title": ws.locale.data.get(f"{qid} name", ""),
+			"id": qid, "name": quest_label(q, ""), "title": ws.locale.data.get(f"{qid} name", ""),
 			"trader": names.trader(q.get("traderId", "")), "location": names.location(q.get("location", "")),
 			"conditions": sum(len(v) for v in (q.get("conditions") or {}).values() if isinstance(v, list)),
 			"rewards": sum(len(v) for v in (q.get("rewards") or {}).values() if isinstance(v, list)),
@@ -240,11 +253,11 @@ def _other_quest(ws, text):
 		found[qid] = (quest, ws.gamedata.locale, "the base game", ws.gamedata.quest_name(qid))
 	reference_text = {k: v for k, (v, _f) in ws.references.locale_entries().items()}
 	for qid, (quest, name) in ws.references.quest_data().items():
-		found.setdefault(qid, (quest, reference_text, f"the reference file {name}", quest.get("QuestName", "")))
+		found.setdefault(qid, (quest, reference_text, f"the reference file {name}", quest_label(quest, "")))
 	if text in found:
 		quest, locale, source, _n = found[text]
 		return text, quest, locale, source
-	named = [qid for qid, (quest, _l, _s, title) in found.items() if text.lower() in (title.lower(), str(quest.get("QuestName", "")).lower())]
+	named = [qid for qid, (quest, _l, _s, title) in found.items() if text.lower() in (title.lower(), str(quest_label(quest, "")).lower())]
 	if len(named) == 1:
 		quest, locale, source, _n = found[named[0]]
 		return named[0], quest, locale, source
@@ -289,7 +302,7 @@ def cmd_quest_add(args, replace=False):
 			QD.apply(ws, quest["_id"], *QD.parse(spec), replace=replace)
 	except SpecError as e:
 		raise CommandError("; ".join(e.problems)) from e
-	result = {"quests": [{"id": q["_id"], "name": q.get("QuestName", "")} for q, _t, _l in built]}
+	result = {"quests": [{"id": q["_id"], "name": quest_label(q, "")} for q, _t, _l in built]}
 	result["problems"] = _issues(ws, only={q["_id"] for q, _t, _l in built})
 	locks = [{"section": s, "offer": o, "quest": q} for _q, _t, ls in built for s, o, q in ls]
 	if locks:
@@ -302,6 +315,29 @@ def cmd_quest_add(args, replace=False):
 
 			result["json"] = {q["_id"]: q for q, _t, _l in built}
 			result["locale"] = {k: ws.locale.data[k] for q, _t, _l in built for k, _w in L.keys_for_quest(q, optional=True) if k in ws.locale.data}
+	return _finish(result)
+
+
+def cmd_quest_convert(args):
+	"""Make the project's quests fit its SPT version (schema.convert); text they carried themselves goes in the locale."""
+	from schema.convert import convert_quests
+
+	ws = _workspace(args)
+	quests, texts, changed = convert_quests(ws.quests.data)
+	own = texts.get(ws.language) or texts.get("en") or {}
+	new_text = {key: text for key, text in own.items() if text and not ws.locale.data.get(key)}
+	if changed:
+		ws.quests.replace("Convert quests", quests)
+	if new_text:
+		ws.locale.change("Add the quests' own text", lambda data: data.update(new_text))
+	result = {
+		"version": ws.version.key,
+		"converted": [{"id": qid, "name": quest_label(quests[qid], ""), "changes": what} for qid, what in changed.items()],
+		"unchanged": len(quests) - len(changed), "text_added": len(new_text),
+	}
+	result["written"] = ws.save() if args.write else []
+	if changed and not args.write:
+		result["note"] = "Nothing was written: run it again with --write to save."
 	return _finish(result)
 
 
@@ -344,7 +380,7 @@ def _issues(ws, only=None):
 	"""Every problem in the workspace's files as dicts: {level, file, where, path, message}."""
 	zones = ws.zone_index()
 	found = []
-	names = Names(ws.gamedata, {qid: q.get("QuestName", "") for qid, q in ws.quests.data.items() if isinstance(q, dict)})
+	names = Names(ws.gamedata, {qid: quest_label(q, "") for qid, q in ws.quests.data.items() if isinstance(q, dict)})
 	for issue in validate.validate_quests(ws.quests.data, ws.locale.data, ws.gamedata, zones):
 		if only is not None and (not issue.path or issue.path[0] not in only):
 			continue
@@ -382,7 +418,7 @@ def _where(ws, path, names):
 	if not path or path[0] not in ws.quests.data:
 		return ""
 	quest = ws.quests.data[path[0]]
-	words = [quest.get("QuestName", path[0]) if isinstance(quest, dict) else str(path[0])]
+	words = [quest_label(quest, path[0]) if isinstance(quest, dict) else str(path[0])]
 	node, group = quest, None
 	for i, part in enumerate(path[1:], 1):
 		try:
@@ -559,27 +595,28 @@ def cmd_maps_import(args):
 		game = str(ws.path("game") or "") or None
 	if not game:
 		raise CommandError("Give the game's folder (the one with EscapeFromTarkov_Data), or set \"game\" in the project file.")
+	_use_version(args, game=game)
 	locations = [M.location_key(l) or l for l in args.only.split(",")] if args.only else None
 	progress = (lambda text: sys.stderr.write(text + "\n")) if args.verbose else None
 	try:
 		summary = M.import_maps(game, _maps_dir(args), locations, progress)
-	except (FileNotFoundError, OSError) as e:
+	except (OSError, M.WrongVersion) as e:
 		raise CommandError(str(e)) from e
-	out({"imported": summary, "folder": str(_maps_dir(args))})
+	out({"game_version": versions.current().key, "imported": summary, "folder": str(_maps_dir(args))})
 
 
 def cmd_maps_verify(args):
 	"""Check the imported maps against the game's own quests and achievements: every zone they use should be found, on
 	the quest's map and of the kind its condition needs. Run after importing a new game version."""
 	from core.gamedata import GameData
-	from core.paths import BUNDLED_DATABASE_DIR
 
 	folder = Path(args.database) if args.database else None
 	if folder is None:
 		from core.settings import Settings
 
 		folder = Settings.load().resolve("database_folder")
-	gamedata = GameData(folder, "en", BUNDLED_DATABASE_DIR if folder is None else None)
+	_use_version(args, folder)
+	gamedata = GameData(folder, "en", versions.current().database if folder is None else None)
 	index = Z.ZoneIndex(_maps_dir(args))
 	if not index.game_maps:
 		raise CommandError("No maps are imported: run `maps import` first.")
@@ -596,10 +633,10 @@ def cmd_maps_verify(args):
 	for source, data in (("quest", quests), ("achievement", as_quests)):
 		for issue in Z.zone_issues(data, index):
 			item = data.get(issue.path[0], {})
-			found.append({"level": issue.level, source: item.get("QuestName", issue.path[0]), "message": issue.message})
+			found.append({"level": issue.level, source: quest_label(item, issue.path[0]), "message": issue.message})
 	uses = sum(_zone_uses(q) for q in list(quests.values()) + list(as_quests.values()))
 	out({
-		"database": str(folder or BUNDLED_DATABASE_DIR), "maps": index.game_maps, "zone_uses": uses,
+		"database": str(folder or gamedata.fallback_dir), "maps": index.game_maps, "zone_uses": uses,
 		"problems": found, "note": "A few base-game quests name zones the game itself doesn't have; they show up here too.",
 	})
 	return 1 if args.strict and any(f["level"] == ERROR for f in found) else 0
@@ -620,21 +657,21 @@ def _zone_uses(quest):
 def cmd_maps_list(args):
 	"""What is imported, from which game version; "game_now" when the game (the project's, else the one the map came
 	from) has another version now."""
+	try:
+		game = _workspace(args).path("game")  # (this also says which SPT version the maps are of)
+	except CommandError:
+		game = None
 	folder = _maps_dir(args)
 	from core.gamedata import location_ids
 
 	ids = location_ids()
 	maps = {location: M.MapData.load(location, folder) for location in M.imported(folder)}
-	try:
-		game = _workspace(args).path("game")
-	except CommandError:
-		game = None
 	newer = {}  # {location: what the game is now, for the maps not from it}
 	for game_dir in {game} if game else {m.record.get("source") for m in maps.values()} - {None}:
 		now, older = M.older_maps({k: m.record for k, m in maps.items() if game or m.record.get("source") == game_dir}, game_dir)
 		newer.update({k: f"{now} (in {game_dir}): import the maps again" for k in older})
 	rows = []
-	for location in M.LOCATIONS:
+	for location in M.map_scenes():
 		row = {"map": location, "id": ids.get(location, ""), "imported": False}
 		if location in maps:
 			m = maps[location]
@@ -1490,7 +1527,8 @@ class _Parser(argparse.ArgumentParser):
 def parser():
 	p = _Parser(prog="python -m cli", description="Make and check SPT quests, quest zones, item spawns, trader offers and composite items; read the maps and the base game's loot. Prints JSON.")
 	p.add_argument("--project", help=f"the project file (JSON) naming the files to work on; default: ${PROJECT_ENV}")
-	p.add_argument("--maps", help="the folder of imported maps (default: data/maps)")
+	p.add_argument("--maps", help="the folder of imported maps (default: the SPT version's in data/maps)")
+	p.add_argument("--game-version", help=f"the SPT version to work for ({', '.join(versions.KEYS)}; default: the project's, else the app's setting)")
 	sub = p.add_subparsers(dest="command", required=True)
 
 	c = sub.add_parser("find", help="search items, traders, quests, maps, categories, composite items by name or id")
@@ -1526,6 +1564,9 @@ def parser():
 		c.add_argument("--write", action="store_true", help="save the files (otherwise nothing is written)")
 		c.add_argument("--show", action="store_true", help="also print the quest JSON that would be written")
 		c.set_defaults(run=run)
+	c = q.add_parser("convert", help="make the quests fit the project's SPT version: keys its server needs or renamed, text they carry")
+	c.add_argument("--write", action="store_true")
+	c.set_defaults(run=cmd_quest_convert)
 	c = q.add_parser("remove")
 	c.add_argument("quest")
 	c.add_argument("--text", action="store_true", help="also remove its text from the locale")

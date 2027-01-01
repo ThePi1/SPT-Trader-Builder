@@ -19,6 +19,8 @@ A project file is JSON. Paths are relative to the project file's folder:
                                                  WTT's quest date windows (optional; made when written)
         "images": "db/CustomQuests/<trader>/Images",
                                                  the quests' image files, a folder or a list (optional)
+        "version": "5.0",                        the SPT version the files are for (optional; default: that of the
+                                                 database or game named here, else the app's setting)
         "game": "<game folder>",                 the game's folder, for importing maps (optional)
         "spt": "<game folder>/SPT_Runtime",      the SPT server's folder, for `check --server` (optional; default:
                                                  the game folder's SPT_Runtime)
@@ -30,25 +32,23 @@ A project file is JSON. Paths are relative to the project file's folder:
                                                  custom items, trader files (optional; default: the app's list)
     }
 
-`project init` writes these for a WTT-CommonLib mod. Without the last three, the app's own settings
+`project init` writes these for a WTT-CommonLib mod. Without the last three and "version", the app's own settings
 (data/settings.ini) and reference list (data/references.json) are used as the app uses them; the defaults for new
 quests (icon, side) always come from the app's settings. `sources()` says which were used. No Qt.
 """
 
 from pathlib import Path
 
-from core import jsonio
+from core import jsonio, versions
 from core.documents import Document
 from core.gamedata import GameData, database_in
 from core.library import Library
-from core.paths import BUNDLED_DATABASE_DIR
 from core.references import References
 from core.settings import Settings
 from maps.zones import ZoneIndex
 from schema import assort as assort_schema
 
-KEYS = ("quests", "locale", "assort", "questassort", "trader", "zones", "zone_files", "spawns", "questside", "questtime", "images", "game", "spt", "database", "language", "references")
-BUNDLED = "the copy bundled with the program (SPT 4.1.6)"
+KEYS = ("quests", "locale", "assort", "questassort", "trader", "zones", "zone_files", "spawns", "questside", "questtime", "images", "version", "game", "spt", "database", "language", "references")
 OPEN_OWNER = "project"  # the name the project's own files are left out of the references under (core.references.References.set_open)
 
 
@@ -57,7 +57,8 @@ class ProjectError(Exception):
 
 
 class Workspace:
-	def __init__(self, project=None, settings=None, maps_dir=None):
+	def __init__(self, project=None, settings=None, maps_dir=None, version=None):
+		"""version: the SPT version to work for (default: the project's, see _version). It becomes the program's current one."""
 		self.project_path = Path(project).resolve() if project else None
 		self.config = {}
 		if self.project_path is not None:
@@ -72,8 +73,13 @@ class Workspace:
 				raise ProjectError(f"Unknown keys in the project file: {', '.join(unknown)} (it can have {', '.join(KEYS)}).")
 		self.settings = settings if settings is not None else Settings.load()
 		self.language = self.config.get("language") or self.settings.language
+		try:
+			self.version, self.version_from = self._version(version)
+		except versions.UnknownVersion as e:
+			raise ProjectError(str(e)) from e
+		versions.use(self.version)
 		self.database, self.database_from = self._database()
-		self.gamedata = GameData(self.database, self.language, BUNDLED_DATABASE_DIR if BUNDLED_DATABASE_DIR.is_dir() else None)
+		self.gamedata = GameData(self.database, self.language)
 		listed = self.config.get("references")
 		if listed is not None:
 			if not isinstance(listed, list) or not all(isinstance(p, str) for p in listed):
@@ -107,25 +113,45 @@ class Workspace:
 		path = Path(value)
 		return path if path.is_absolute() or self.project_path is None else self.project_path.parent / path
 
+	def _version(self, asked=None):
+		"""(the SPT version the files are for, where that came from)."""
+		if asked:
+			return versions.get(asked), "the command line"
+		if self.config.get("version"):
+			return versions.get(self.config["version"]), "the project file"
+		for folder, where in ((self.path("database"), "the project's database"), (database_in(self.path("game")), "the project's game")):
+			found = versions.detect(folder)
+			if found is not None:
+				return found, where
+		return versions.choose(self.settings.game_version, self.settings.resolve("database_folder")), "the app's settings (data/settings.ini)"
+
 	def _database(self):
 		"""(the SPT_Data/database folder names are looked up in or None for the bundled copy, where that came from)."""
 		given = self.path("database")
 		if given is not None:
 			if not given.is_dir():
 				raise ProjectError(f"\"database\" in the project file isn't a folder: {given}")
+			self._right_version(given, "\"database\" in the project file")
 			return given, "the project file"
 		in_game = database_in(self.path("game"))
 		if in_game is not None:
+			self._right_version(in_game, "\"game\" in the project file")
 			return in_game, "the game folder"
 		app = self.settings.resolve("database_folder")
-		if app is not None:
+		if app is not None and versions.detect(app) in (None, self.version):  # (another version's: the project is for this one)
 			return app, "the app's settings (data/settings.ini)"
-		return None, BUNDLED
+		return None, f"the copy bundled with the program (SPT {self.version.spt})"
+
+	def _right_version(self, folder, what):
+		found = versions.detect(folder)
+		if found not in (None, self.version):
+			raise ProjectError(f"{what} is {found.name}, but the files are for {self.version.name} (from {self.version_from}).")
 
 	def sources(self):
 		"""Where the workspace's game data, names and maps come from, for `project show` and the checks."""
 		refs = self.references
 		return {
+			"version": self.version.key, "version_from": self.version_from,
 			"database": str(self.database) if self.database else "bundled", "database_from": self.database_from,
 			"language": self.language, "language_from": "the project file" if self.config.get("language") else "the app's settings (data/settings.ini)",
 			"references": [str(ref.path) for ref in refs.files],

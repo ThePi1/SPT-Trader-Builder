@@ -23,7 +23,8 @@ from pathlib import Path
 
 from core import jsonio
 from maps import geometry as G
-from maps.mapdata import FLAREZONE, LOCATIONS, PLACEITEM, SALVAGE, TRIGGER, VISIT, MapData, imported, location_key, maps_dir
+from maps.mapdata import FLAREZONE, PLACEITEM, SALVAGE, TRIGGER, VISIT, MapData, imported, location_key, map_scenes, maps_dir
+from core import versions
 from core.gamedata import location_ids  # (also used from here by the command line)
 from schema.issues import ERROR, WARNING, Issue
 
@@ -261,18 +262,20 @@ ZONE_FIELDS = {
 }
 
 # The location ids quests give for maps that hold no quest zones of their own
-_ANY_MAP = {"any", "marathon", ""}
+NO_MAP = ("any", "marathon", "event_maptab")  # (the last: SPT 5.0's event quests)
 
 
 def accepts(group, kind):
-	"""(key, test, words) for a condition kind that points at zones, else None."""
-	return ZONE_FIELDS.get((group, kind))
+	"""(key, test, words) for a condition kind that points at zones, else None. The key is the current SPT version's: where
+	to place something is a list, zoneIds, since 5.0."""
+	rule = ZONE_FIELDS.get((group, kind))
+	return ("zoneIds", *rule[1:]) if rule is not None and rule[0] == "zoneId" and versions.current().has(since="5.0") else rule
 
 
 def _quest_maps(quest, map_ids):
 	"""The location keys a quest is set on ({} for any)."""
 	location = quest.get("location", "")
-	if location in _ANY_MAP:
+	if not location or location in NO_MAP:
 		return set()
 	keys = {key for key, lid in map_ids.items() if lid == location}
 	return keys or {location_key(location) or location}
@@ -290,7 +293,7 @@ def zone_issues(quests, index, map_ids=None):
 	"""Problems with the zones the quests point at: a zone no file has (a warning, as it may come from a file the
 	program isn't told about), a zone of the wrong kind for its condition (an error: the condition can't be done), and
 	a zone only on another map than the condition's (a warning). map_ids is {location key: location _id}
-	(data/locations.json), for the quest's own map."""
+	(the current SPT version's: core.gamedata.location_ids), for the quest's own map."""
 	issues = []
 	if not isinstance(quests, dict):
 		return issues
@@ -345,7 +348,7 @@ def check_zone(zone, index):
 	"""Problems with one custom zone, as plain sentences: (errors, warnings). Uses the map's floor when the map has
 	been imported."""
 	errors, warnings = [], []
-	if zone.location not in LOCATIONS:
+	if zone.location not in map_scenes():
 		errors.append(f"ZoneLocation '{zone.location}' isn't a map WTT-CommonLib recognizes (it is named incorrectly?)")
 		return errors, warnings
 	if min(zone.box.size) <= 0:
@@ -423,7 +426,7 @@ def floor_notes(box, floors):
 
 def zone_notes(zone, index):
 	"""The notes (not problems) about a zone: floor_notes, when its map has been imported."""
-	if zone.location not in LOCATIONS or min(zone.box.size) <= 0 or index is None or zone.location not in index.game_maps:
+	if zone.location not in map_scenes() or min(zone.box.size) <= 0 or index is None or zone.location not in index.game_maps:
 		return []
 	return floor_notes(zone.box, index.map(zone.location).floors)
 
@@ -546,7 +549,7 @@ def make_zone(index, zone_id, location, kind, x, z, y=None, size=(4.0, 3.0, 4.0)
 	Raises ValueError if the map isn't imported, or there is no floor to go by."""
 	key = location_key(location)
 	if key is None:
-		raise ValueError(f"'{location}' isn't a map ({', '.join(LOCATIONS)}).")
+		raise ValueError(f"'{location}' isn't a map ({', '.join(map_scenes())}).")
 	if key not in index.game_maps:
 		raise ValueError(f"The map {key} hasn't been imported: run the maps import first.")
 	if kind not in CUSTOM_TYPE:

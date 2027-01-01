@@ -9,9 +9,9 @@ from pathlib import Path
 
 from PySide6.QtCore import QThreadPool, QTimer
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QFileDialog, QInputDialog, QMainWindow, QMessageBox
+from PySide6.QtWidgets import QFileDialog, QInputDialog, QLabel, QMainWindow, QMessageBox
 
-from core import lookup
+from core import lookup, versions
 from core import jsonio
 from core import merge as M
 from core.export import export_selection
@@ -19,11 +19,13 @@ from core.locale_copy import copy_to_other_languages
 from core.documents import Document
 from core.last_files import LastFiles
 from core.paths import ICON_FILE
+from core.questtext import quest_label
 from core.references import References
 from ui import dialogs, updates
 from core.library import Library
 from schema import assort as assort_schema
 from schema import locale as locale_schema
+from schema.convert import convert_quests
 from ui.assort_tab import AssortTab
 from ui.compiled.ui_main_window import Ui_MainWindowForm
 from ui.composite_tab import CompositeTab
@@ -71,6 +73,10 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 		super().__init__()
 		self.setupUi(self)
 		self.settings, self.gamedata = settings, gamedata
+		self.reopen = False  # (True once it is closed to be opened again, for another SPT version: main.py)
+		self.version_label = QLabel(versions.current().name)
+		self.version_label.setToolTip("The SPT version your files are for (Settings > Game data)")
+		self.statusBar().addPermanentWidget(self.version_label)
 		self.setWindowIcon(app_icon())
 		self.update_status = updates.pending_status(settings)
 		self._workers = []
@@ -215,7 +221,7 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 		for action, slot in (
 			(self.actionImportFiles, self.import_any), (self.actionExit, self.close), (self.actionUndo, self.undo),
 			(self.actionRedo, self.redo), (self.actionSettings, self.show_settings), (self.actionAbout, self.show_about),
-			(self.actionUpdates, self.show_updates),
+			(self.actionUpdates, self.show_updates), (self.actionConvertQuests, self.convert_quests),
 		):
 			action.triggered.connect(lambda _checked=False, slot=slot: slot())
 		self.actionExportQuests.triggered.connect(lambda _checked=False: self.export_quests())
@@ -277,6 +283,8 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 		return {"path": path, "data": data, "left_out": left_out}
 
 	def _update_edit_menu(self):
+		self.actionConvertQuests.setText(f"&Convert quests to {versions.current().name}...")
+		self.actionConvertQuests.setEnabled(bool(self.quests.data))
 		undo_doc = self._latest()
 		redo_doc = max(self._docs(), key=lambda d: d.redo_stamp)
 		self.undo_action.setEnabled(undo_doc.undo_label is not None)
@@ -677,6 +685,28 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 		self.statusBar().showMessage(text, 15000)
 		return plan
 
+	# --- converting --------------------------------------------------------------------------
+	def convert_quests(self):
+		"""Edit > Convert quests: make the open quests fit the current SPT version (schema.convert), after saying what that
+		changes. Text they carried themselves is added to the open locale where it has none. One undo step per file."""
+		version = versions.current().name
+		quests, texts, changed = convert_quests(self.quests.data)
+		if not changed:
+			QMessageBox.information(self, "Convert quests", f"Nothing to convert: every quest has what {version} needs.")
+			return None
+		own = texts.get(self.settings.language) or texts.get("en") or {}
+		new_text = {key: text for key, text in own.items() if text and not self.locale.data.get(key)}
+		lines = [f"{quest_label(quests[qid], qid)}: {'; '.join(what)}" for qid, what in changed.items()]
+		text = f"Convert {len(changed)} of {len(quests)} quests to {version}?" + (f" {len(new_text)} texts are added to the locale." if new_text else "")
+		shown = "\n".join(lines[:8]) + (f"\n... and {len(lines) - 8} more" if len(lines) > 8 else "")
+		if QMessageBox.question(self, "Convert quests", f"{text}\n\n{shown}") != QMessageBox.StandardButton.Yes:
+			return None
+		if new_text:
+			self.locale.change("Add the quests' own text", lambda data: data.update(new_text))
+		self.quests.replace("Convert quests", quests)
+		self.statusBar().showMessage(f"Converted {len(changed)} quest{'' if len(changed) == 1 else 's'} to {version}.", 15000)
+		return changed
+
 	# --- exporting ---------------------------------------------------------------------------
 	def export_quests(self):
 		"""Write the selected quests (and, if wanted, their text, trader offers and locks) as files of their own."""
@@ -685,7 +715,7 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 			QMessageBox.information(self, "Export quests", "Select one or more quests first (Ctrl-click to select multiple).")
 			return None
 		result = export_selection(ids, self.quests.data, self.locale.data, self.assort.data, self.locks.data)
-		names = [q.get("QuestName") or qid for qid, q in result.quests.items()]
+		names = [quest_label(q, qid) for qid, q in result.quests.items()]
 		folder = str(self.quests.path.parent) if self.quests.path else ""
 		dialog = ExportDialog(names, result, folder, self)
 		if not dialog.exec():
@@ -737,6 +767,22 @@ class MainWindow(QMainWindow, Ui_MainWindowForm):
 			self.lookup_tab.view.refresh()
 			self.zones_tab.check_maps_version()  # (the SPT database chosen may be in another game)
 			self.zones_tab.loot_page.forget()  # (... and has its own loot)
+			self.offer_version()
+
+	def offer_version(self):
+		"""After the settings changed: when they now say another SPT version, offer to open the window again for it (all it
+		shows is made for one version). Nothing is lost: closing asks about unsaved files, and the last files open again."""
+		version = versions.choose(self.settings.game_version, self.settings.resolve("database_folder"))
+		if version is versions.current():
+			return
+		if QMessageBox.question(
+			self, "Game version", f"The game version is now {version.name}. Reload the program to use it? You will be asked about unsaved changes.",
+		) != QMessageBox.StandardButton.Yes:
+			self.statusBar().showMessage(f"{version.name} is used the next time the program starts.", 15000)
+			return
+		self.reopen = True
+		if not self.close():
+			self.reopen = False
 
 	def show_about(self):
 		dialogs.AboutDialog(self.update_status.local_version, self.update_status.project_url, self).exec()

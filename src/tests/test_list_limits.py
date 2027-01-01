@@ -77,7 +77,6 @@ from PySide6.QtWidgets import QApplication, QSpinBox
 
 from core.documents import Document
 from core.gamedata import GameData
-from core.paths import BUNDLED_DATABASE_DIR
 from schema.issues import ERROR, WARNING, Issue
 from ui import updates
 from ui.dialogs import SettingsDialog
@@ -154,7 +153,7 @@ def test_the_settings_dialog_edits_the_limits(app, tmp_path):
 
 def window(tmp_path, monkeypatch, **values):
 	monkeypatch.setattr(updates, "fetch_remote_version", lambda config: None)
-	return MainWindow(settings_with(tmp_path, **values), GameData(None, "en", BUNDLED_DATABASE_DIR))
+	return MainWindow(settings_with(tmp_path, **values), GameData(None, "en"))
 
 
 def test_changing_a_limit_in_the_settings_window_updates_the_open_lists(app, tmp_path, monkeypatch):

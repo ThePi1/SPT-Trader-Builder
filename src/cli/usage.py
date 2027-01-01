@@ -4,6 +4,7 @@ each field takes and how often, with quests that use each, so a new quest can co
 import json
 from collections import Counter
 
+from core.questtext import quest_label
 from schema import assort as A
 
 MONEY = set(A.MONEY.values())
@@ -33,7 +34,7 @@ def items_of(quests, group, kind):
 	for quest in quests.values():
 		if not isinstance(quest, dict):
 			continue
-		name = quest.get("QuestName", "")
+		name = quest_label(quest, "")
 		if group == "quest":
 			found.append((name, quest))
 		elif group in ("task", "subtask"):

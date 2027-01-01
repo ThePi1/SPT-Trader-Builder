@@ -93,8 +93,9 @@ def test_an_empty_tile_or_another_format_is_handled():
 
 # --- Unity serialized files --------------------------------------------------------------------------------
 
-def _serialized(objects):
-	"""A minimal Unity 2022 serialized file (format 22, no type trees) holding objects: [(path id, class id, bytes)]."""
+def _serialized(objects, version=22):
+	"""A minimal Unity serialized file (format 22, Unity 2022, or 23, Unity 6000.5; no type trees) holding objects:
+	[(path id, class id, bytes)]."""
 	classes = sorted({c for _p, c, _d in objects})
 	meta = bytearray(b"2022.3.43f1\0") + struct.pack("<i", 19) + b"\0"
 	meta += struct.pack("<i", len(classes))
@@ -112,7 +113,10 @@ def _serialized(objects):
 		meta += struct.pack("<qqIi", path_id, offset, len(blob), classes.index(class_id))
 	meta += struct.pack("<i", 0) + struct.pack("<i", 0)  # (no scripts, no externals)
 	data_offset = (header_size + len(meta) + 15) & ~15
-	head = struct.pack(">IIII", 0, 0, 22, 0) + b"\0\0\0\0" + struct.pack(">IqqQ", len(meta), data_offset + len(data), data_offset, 0)
+	if version == 22:
+		head = struct.pack(">IIII", 0, 0, 22, 0) + b"\0\0\0\0" + struct.pack(">IqqQ", len(meta), data_offset + len(data), data_offset, 0)
+	else:
+		head = struct.pack(">IIII", 0, 0, version, 0) + struct.pack(">qqq", len(meta), data_offset + len(data), data_offset) + bytes(8)
 	assert len(head) == header_size
 	return head + bytes(meta) + bytes(data_offset - header_size - len(meta)) + bytes(data)
 
@@ -122,13 +126,14 @@ def _string(text):
 	return struct.pack("<i", len(raw)) + raw + bytes((-len(raw)) % 4)
 
 
-def test_game_objects_transforms_and_box_colliders_are_read_with_the_2022_layout(tmp_path):
+@pytest.mark.parametrize("version", (22, 23))
+def test_game_objects_transforms_and_box_colliders_are_read_from_either_format(tmp_path, version):
 	go = struct.pack("<i", 2) + struct.pack("<iq", 0, 2) + struct.pack("<iq", 0, 3) + struct.pack("<I", 0) + _string("zone") + struct.pack("<HB", 0, 1)
 	parent = struct.pack("<iq", 0, 0) + struct.pack("<4f", *G.yaw_rotation(90)) + struct.pack("<3f", 100, 0, 0) + struct.pack("<3f", 2, 2, 2) + struct.pack("<i", 0) + struct.pack("<iq", 0, 0)
 	child = struct.pack("<iq", 0, 1) + struct.pack("<4f", 0, 0, 0, 1) + struct.pack("<3f", 0, 0, 5) + struct.pack("<3f", 1, 1, 1) + struct.pack("<i", 0) + struct.pack("<iq", 0, 4)
 	box = struct.pack("<iq", 0, 1) + struct.pack("<iq", 0, 0) + struct.pack("<IIi", 0, 0, 0) + bytes([1, 0, 0, 0, 1, 0, 0, 0]) + struct.pack("<3f", 3, 4, 5) + struct.pack("<3f", 0, 1, 0)
 	path = tmp_path / "level1"
-	path.write_bytes(_serialized([(1, U.GAME_OBJECT, go), (2, U.TRANSFORM, child), (3, U.BOX_COLLIDER, box), (4, U.TRANSFORM, parent)]))
+	path.write_bytes(_serialized([(1, U.GAME_OBJECT, go), (2, U.TRANSFORM, child), (3, U.BOX_COLLIDER, box), (4, U.TRANSFORM, parent)], version))
 	with U.SerializedFile(path) as sf:
 		assert sf.unity_version == "2022.3.43f1" and sf.of_class(U.TRANSFORM) == [2, 4]
 		game_object = U.read_game_object(sf, 1)
@@ -140,8 +145,9 @@ def test_game_objects_transforms_and_box_colliders_are_read_with_the_2022_layout
 		assert scale == (2, 2, 2) and G.yaw_of(rotation) == pytest.approx(90)
 
 
-def test_a_file_that_isnt_a_2022_scene_is_refused(tmp_path):
+@pytest.mark.parametrize("version", (17, 21, 24))
+def test_a_file_of_another_format_is_refused(tmp_path, version):
 	path = tmp_path / "level0"
-	path.write_bytes(struct.pack(">IIII", 0, 0, 17, 0) + bytes(64))
+	path.write_bytes(struct.pack(">IIII", 0, 0, version, 0) + bytes(64))
 	with pytest.raises(U.FormatError):
 		U.SerializedFile(path)

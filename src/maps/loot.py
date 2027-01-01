@@ -11,7 +11,8 @@ It comes from an SPT install's own files (SPT_Data): the program's bundled game 
 Those files are big (Lighthouse's loose loot is 126 MB and takes 850 MB of memory to read), so what is needed of a map
 is kept beside the imported maps (<location>.loot.npz, a few MB), and made again when the files change.
 
-How likely things are follows the server's code (SPT 4.1.6, LocationLootGenerator), outside the seasonal events:
+How likely things are follows the server's code (LocationLootGenerator), outside the seasonal events. As in SPT 4.1.6
+(5.0 differs in a few points: see rules):
 - Loose loot: the server uses N = multiplier x (a normally distributed number, spawnpointCount) spots a raid. The ones
   with probability 1 come first; the rest are drawn one by one by their probability, without putting any back. So a
   spot's chance isn't its probability but about 1 - exp(-k x probability), with k such that the chances add up to N
@@ -30,35 +31,43 @@ staticLootMultiplier) can be given apart from the files, as Settings > Loot does
 
 import json
 import logging
+import re
 from pathlib import Path
 from statistics import NormalDist
 
 import numpy as np
 
-from core import jsonio
+from core import jsonio, versions
 
 log = logging.getLogger(__name__)
 
-FORMAT = 2  # (2: a container's item counts are kept as the files have them, and staticLootMultiplier apart)
+FORMAT = 3  # (3: what the SPT versions differ in)
+# (2: a container's item counts are kept as the files have them, and staticLootMultiplier apart)
 LOOT_SUFFIX = ".loot.npz"
 LOOSE, CONTAINER, PLACED = 0, 1, 2  # the kinds of spot (PLACED: the forced spawns, every one a quest item)
 KIND_NAME = {LOOSE: "Loose loot", CONTAINER: "Container", PLACED: "Quest item"}
 GRAVITY, RANDOM_TURN, ALWAYS = 1, 2, 4  # a loose spot's flags
 QUANTILES = 15  # how many sizes of raid loot the chances are averaged over
 
-# SeasonalEventService.ChristmasEventItems and HalloweenEventItems (SPT 4.1.6): never loot outside their event
-SEASONAL = frozenset((
-	"674d91ce6e862d5a95059ed6", "61b9e1aaef9a1b5d6a79899a", "5df8a6a186f77412640e2e80", "5df8a72c86f77412640e2e83",
-	"5df8a77486f77412672a1e3f", "67586af7036d7f3da60c3612", "67586b7e49c2fa592e0d8ed9", "67586bee39b1b82b0d0f9d06",
-	"5a43943586f77416ad2f06e2", "675aadf3003bb2e826030996", "675aae1c26dc64e17800fee6", "6759af0f9c8a538dd70bfae6",
-	"5a43957686f7742a2c2f11b0", "63a897c6b1ff6e29734fcc95", "63a898a328e385334e0640a5", "63a8970d7108f713591149f5",
-	"67602a39c8e72a73250de739", "676029e22749de558a0b7e69", "676029ca2749de558a0b7e67", "5c1a1e3f2e221602b66cc4c2",
-	"676029f997f19b78f00a0197", "67602a0f97f19b78f00a0199", "67602a23c8e72a73250de737", "676029a6bdead929d40bc368",
-	"675ea3d6312c0a5c4e04e317", "67586c61a0c49554ed0bb4a8", "674da9cf0cb4bcde7103c07b",
-	"59ef13ca86f77445fd0e2483", "6176a48d732a664031271438", "62a5c2c98ec41a51b34739c0", "62a5c333ec21e50cad3b5dc6",
-	"635267ab3c89e2112001f826", "6176a40f0b8c0312ac75a3d3", "5bd071d786f7747e707b93a3", "5bd0716d86f774171822ef4b",
-	"62a5c41e8ec41a51b34739c3", "5bd06f5d86f77427101ad47c", "634959225289190e5e773b3b",
-))
+
+def rules():
+	"""How the current SPT version's server draws loot, where versions differ (its game.json's "loot"):
+	- grouped_containers_put_back: a container drawn from its group can be drawn again (4.1), so fewer come
+	- always_spawns_can_miss: a spot that is always there still needs luck: the probabilities of its places added up (5.0)
+	- count_includes_forced: what is always there counts toward the number of loose loot spots (5.0)
+	- always_draws_item: ... and has one of its items by chance (5.0), not the first of them
+	- event_spots: the spots left out outside their event, by their template id (regular expressions)"""
+	return versions.current().facts["loot"]
+
+
+@versions.per_version
+def seasonal():
+	"""The items that are never loot outside their event (SeasonalEventService.ChristmasEventItems and HalloweenEventItems)."""
+	return frozenset(versions.current().facts["seasonal_items"])
+
+
+def _of_an_event(name):
+	return any(re.search(pattern, name, re.IGNORECASE) for pattern in rules()["event_spots"])
 
 
 def percent(chance):
@@ -108,13 +117,22 @@ def chance_at(rates, weights):
 	return (1.0 - np.exp(-np.outer(rates, np.asarray(weights, dtype=float)))).mean(axis=0)
 
 
+def _drawn_once(weights, count):
+	"""The chance of each to be among `count` drawn by weight without putting back (exact for one, else as _solve has it)."""
+	if count >= len(weights):
+		return np.ones(len(weights))
+	if count <= 1:
+		return weights * count
+	return 1.0 - np.exp(-_solve(weights, [count])[0] * weights)
+
+
 def _percent_roll(p):
 	"""RandomUtil.GetChance100(p * 100): a whole number from 1 to 99 no higher than the percentage."""
 	return np.clip(np.floor(np.asarray(p, dtype=float) * 100.0 + 1e-9), 0, 99) / 99.0
 
 
-def container_chances(probability, always, group, group_min, group_max):
-	"""The chance in a raid of each container. group: the index of its group, -1 for none."""
+def container_chances(probability, always, group, group_min, group_max, put_back=True):
+	"""The chance in a raid of each container. group: the index of its group, -1 for none. put_back: see rules."""
 	chance = np.where(always, 1.0, 0.0)
 	drawn = ~always
 	for g in range(len(group_min)):
@@ -123,12 +141,19 @@ def container_chances(probability, always, group, group_min, group_max):
 			continue
 		w = probability[mine] / max(probability[mine].sum(), 1e-12)
 		low, high = int(group_min[g]), max(int(group_max[g]), int(group_min[g]))
-		each = [np.ones(len(mine)) if c > len(mine) else 1.0 - (1.0 - w) ** c for c in range(low, high + 1)]
+		counts = range(low, high + 1)
+		if put_back:
+			each = [np.ones(len(mine)) if c > len(mine) else 1.0 - (1.0 - w) ** c for c in counts]
+		else:
+			each = [_drawn_once(w, c) for c in counts]
 		chance[mine] = np.mean(each, axis=0)
 	free = np.flatnonzero(drawn & (group < 0))
 	if len(free):
 		p = probability[free]
 		through = _percent_roll(p)
+		if not put_back:  # (all that were let through are drawn)
+			chance[free] = through
+			return chance
 		others, weight = through.sum() - through, (through * p).sum() - through * p
 		# (drawn as many times as were let through, from those: with nothing else let through it is drawn for sure)
 		chance[free] = through * (1.0 - (1.0 - p / np.maximum(weight + p, 1e-12)) ** (others + 1.0))
@@ -138,9 +163,10 @@ def container_chances(probability, always, group, group_min, group_max):
 # --- reading SPT's files -----------------------------------------------------------------------------------
 
 def loot_database(candidates, location):
-	"""The first of these SPT_Data/database folders that has the loot of a map, or None."""
+	"""The first of these SPT_Data/database folders that has the loot of a map, or None. One of another SPT version isn't
+	taken."""
 	for folder in candidates:
-		if folder and (Path(folder) / "locations" / location.lower() / "looseLoot.json").is_file():
+		if folder and versions.detect(folder) in (None, versions.current()) and (Path(folder) / "locations" / location.lower() / "looseLoot.json").is_file():
 			return Path(folder)
 	return None
 
@@ -216,7 +242,7 @@ def read_files(database, location):
 	files = _sources(database, location)
 	key = location.lower()
 	config, events = _read(files["location"], {}), _read(files["events"], {})
-	never = SEASONAL | set(_read(files["items"], {}).get("lootableItemBlacklist") or ())
+	never = seasonal() | set(_read(files["items"], {}).get("lootableItemBlacklist") or ())
 	left_out = set((config.get("looseLootBlacklist") or {}).get(key) or ())
 	multipliers = config.get("looseLootMultiplier") or {}
 	known, arrays = {}, {}
@@ -228,7 +254,7 @@ def read_files(database, location):
 	for point in loose.get("spawnpoints") or ():
 		template = point.get("template") or {}
 		name = str(template.get("Id") or "")
-		if name.lower().startswith("christmas") or name in left_out:
+		if _of_an_event(name) or name in left_out:
 			continue
 		tpl_of = {i.get("composedKey"): i.get("_tpl") for i in template.get("Items") or () if i.get("composedKey")}
 		weights = {}
@@ -237,7 +263,7 @@ def read_files(database, location):
 			if tpl and tpl not in never:
 				weights[tpl] = weights.get(tpl, 0.0) + float(entry.get("relativeProbability") or 0.0)
 		always = template.get("IsAlwaysSpawn") is True
-		if always and template.get("Items"):  # (then the first item is the one, as for a forced spawn)
+		if always and template.get("Items") and not (rules()["always_draws_item"] and weights):  # (then the first item is the one, as for a forced spawn)
 			weights = {template["Items"][0].get("_tpl"): 1.0}
 		places = template.get("GroupPositions") or () if template.get("IsGroupPosition") else ()
 		for place in places:
@@ -248,7 +274,7 @@ def read_files(database, location):
 		names.append(name if always else "")
 		at.append(_vec(template.get("Position")))
 		turn.append(_vec(template.get("Rotation")))
-		probability.append(float(point.get("probability") or 0.0))
+		probability.append(float(point.get("probability") or 0.0) if point.get("probability") is not None or not always else 1.0)
 		flags.append((GRAVITY if template.get("useGravity") else 0) | (RANDOM_TURN if template.get("randomRotation") else 0) | (ALWAYS if always else 0))
 		lists.add(weights)
 	arrays.update(
@@ -262,7 +288,7 @@ def read_files(database, location):
 	for point in loose.get("spawnpointsForced") or ():
 		template = point.get("template") or {}
 		first = next(iter(template.get("Items") or ()), None)
-		if str(template.get("Id") or "").lower().startswith("christmas") or not first or first.get("_tpl") in SEASONAL:
+		if _of_an_event(str(template.get("Id") or "")) or not first or first.get("_tpl") in seasonal():
 			continue
 		ids.append(str(point.get("locationId") or ""))
 		names.append(str(template.get("Id") or ""))
@@ -384,6 +410,7 @@ class Loot:
 	def __init__(self, location, arrays, containers=None, loose_multiplier=None, container_multiplier=None):
 		self.location = location
 		self.a = arrays
+		self.rules = rules()
 		self.loose_multiplier = float(arrays["size"][2]) if loose_multiplier is None else float(loose_multiplier)
 		self.container_multiplier = float(arrays["static_multiplier"][0]) if container_multiplier is None else float(container_multiplier)
 		self.overrides = {name: value for name, value in (("loose", loose_multiplier), ("containers", container_multiplier)) if value is not None}
@@ -401,12 +428,14 @@ class Loot:
 		self._sure = self._always | (arrays["loose_probability"] == 1.0)
 		self._rates = {}
 		chance = np.ones(self.loose)
+		self._share_out(chance)  # (first: what is always there can count toward the number drawn)
+		self._always_there = float(chance[self._always].sum() + self._placed_chance.sum()) if self.rules["count_includes_forced"] else 0.0
 		if (~self._sure).any():
 			chance[~self._sure] = chance_at(self.rates(), arrays["loose_probability"][~self._sure])
 		every = container_chances(
 			arrays["container_probability"], arrays["container_always"], arrays["container_group"], *arrays["group_limits"].T,
+			put_back=self.rules["grouped_containers_put_back"],
 		) if len(arrays["container_id"]) else np.zeros(0)
-		self._share_out(chance)
 		self.chance = np.concatenate([chance, self._placed_chance, every[self._containers]])
 		self._contents = {}
 		self._dots()
@@ -424,6 +453,9 @@ class Loot:
 		total = np.bincount(which, p, minlength=len(sizes))[which]
 		shared = np.where(sizes[which] > 1, p / np.maximum(total, 1e-12), 1.0)
 		chance[loose] = shared[:len(loose)]
+		if self.rules["always_spawns_can_miss"] and len(loose):  # (there by the chances of its places added up)
+			_own, mine = np.unique(self.a["loose_name"][loose].astype(str), return_inverse=True)
+			chance[loose] *= np.minimum(np.bincount(mine, self.a["loose_probability"][loose])[mine], 1.0)
 		self._placed_chance = shared[len(loose):]
 		self._alike = np.ones(self.loose + self.placed, int)
 		self._alike[np.concatenate([loose, np.arange(self.loose, self.loose + self.placed)])] = sizes[which]
@@ -454,7 +486,7 @@ class Loot:
 			mean, std, _files = self.a["size"]
 			p = self.a["loose_probability"][~self._sure]
 			more = np.array([o for o in key if o < 1.0])
-			always = int((self._sure & ~self._always).sum()) + sum(1 for o in key if o >= 1.0)
+			always = int((self._sure & ~self._always).sum()) + sum(1 for o in key if o >= 1.0) + self._always_there
 			if len(self._rates) > 4:
 				self._rates.clear()
 			self._rates[key] = draw_rates(np.concatenate([p, more]), always, mean, std, self.loose_multiplier)

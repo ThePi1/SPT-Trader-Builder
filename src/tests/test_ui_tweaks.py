@@ -258,13 +258,12 @@ def test_the_setting_is_in_the_settings_window_and_the_file(app, tmp_path):
 
 def test_changing_the_setting_in_the_main_window_redraws_the_open_description(app, tmp_path, monkeypatch):
 	from core.gamedata import GameData
-	from core.paths import BUNDLED_DATABASE_DIR
 	from core.settings import Settings
 	from ui import updates
 	from ui.main_window import MainWindow
 
 	monkeypatch.setattr(updates, "fetch_remote_version", lambda config: None)
-	win = MainWindow(Settings.load(tmp_path / "none.ini"), GameData(None, "en", BUNDLED_DATABASE_DIR))
+	win = MainWindow(Settings.load(tmp_path / "none.ini"), GameData(None, "en"))
 	page = win.explorer_tab.browse
 	page.tree.setCurrentItem(page.tree.topLevelItem(0).child(0))
 	assert grey_rows(page)
@@ -445,10 +444,9 @@ def test_several_health_effect_entries_raise_no_warning(app):
 	import copy
 
 	from core.gamedata import GameData
-	from core.paths import BUNDLED_DATABASE_DIR
 	from schema import validate
 
-	data = GameData(None, "en", BUNDLED_DATABASE_DIR)
+	data = GameData(None, "en")
 
 	def effects(c):
 		if isinstance(c, dict):

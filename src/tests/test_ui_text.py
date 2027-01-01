@@ -181,10 +181,9 @@ def test_only_find_and_hand_over_tasks_have_a_generate_locale_button(app):
 
 def test_the_text_of_a_skill_level_task_names_the_skill_as_the_game_does():
 	from core.gamedata import GameData
-	from core.paths import BUNDLED_DATABASE_DIR
 	from schema.common import PLAIN, Names
 
-	data = Names(GameData(None, "en", BUNDLED_DATABASE_DIR))
+	data = Names(GameData(None, "en"))
 	skill = {"conditionType": "Skill", "target": "Sniper", "value": 7}
 	assert L.generated_task_text(skill, data) == "Reach the required Bolt-action Rifles skill level"  # (the base game's own words for it)
 	assert L.generated_task_text({**skill, "target": "Endurance"}, data) == "Reach the required Endurance skill level"
@@ -195,10 +194,9 @@ def test_the_text_of_a_skill_level_task_names_the_skill_as_the_game_does():
 
 def test_a_skill_level_task_has_a_generate_locale_button_that_fills_its_box(app, monkeypatch):
 	from core.gamedata import GameData
-	from core.paths import BUNDLED_DATABASE_DIR
 
 	outline, locale, task = outline_with_task("Skill")
-	outline.gamedata = GameData(None, "en", BUNDLED_DATABASE_DIR)
+	outline.gamedata = GameData(None, "en")
 	task["target"] = "Sniper"
 	outline._select_key(outline._current_key())
 	generate_button(outline).click()

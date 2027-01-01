@@ -1,20 +1,20 @@
 """Read the SPT server's C# data models and write the parts the validator needs to
-schema/server_models.json.
+data/games/<version>/server_models.json.
 
-The server (sp-tarkov/server-csharp) turns every quest, reward, item and assort file into
+The server (SP-Tushonka/server-csharp) turns every quest, reward, item and assort file into
 these C# records when it loads them. A key the record marks ``required`` that is missing, or
 a value of the wrong type, stops the file from loading; a key the record doesn't have is
 ignored. So the records are the exact rules for "the server can load this".
 
 Usage (from src):
-    python tools/extract_server_models.py <a server-csharp checkout, or a decompile of SPTarkov.Server.Core.dll>
+    python tools/extract_server_models.py <version, as 5.0> <a server-csharp checkout, or a decompile of SPTarkov.Server.Core.dll> [<source, in words>]
 
 A decompile is what `ilspycmd -p -o <folder> <SPT_Runtime>/SPTarkov.Server.Core.dll -r <SPT_Runtime>` writes (one
 folder per namespace): it is the exact code of an installed server, so it is the better source for a release. The
 shipped DLL gives every model an ExtensionData property (a build-time patch); it is left out like the source's own.
 
 SPT 4.0.13 was read from server-csharp commit 2891fd41fd07b6150a2192ac0d24adb93eb72862; SPT 4.1.6 from a decompile of
-its SPTarkov.Server.Core.dll.
+its SPTarkov.Server.Core.dll; SPT 5.0.0 from server-csharp tag 5.0.0.
 """
 
 import json
@@ -22,10 +22,12 @@ import re
 import sys
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-OUT_FILE = HERE.parent / "schema" / "server_models.json"
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-MODELS_DIR = "Libraries/SPTarkov.Server.Core/Models"
+from core import versions  # noqa: E402
+
+# (the source's folder was renamed in 2026; the DLL and its namespaces weren't)
+MODELS_DIRS = ("Libraries/SPTushonka.Server.Core/Models", "Libraries/SPTarkov.Server.Core/Models")
 
 # The records the app's files are read into; everything they refer to is included too.
 ROOTS = ("Quest", "Reward", "Item", "TraderAssort", "QuestAssortFile")
@@ -43,6 +45,7 @@ EXTRA_RECORDS = {
 }
 
 _DECL_RE = re.compile(r"^\s*public\s+(?:sealed\s+|partial\s+|abstract\s+)*(record|class|enum)\s+(\w+)")
+_UNION_RE = re.compile(r"^\s*public\s+union\s+(\w+)\(([^)]*)\)")  # (C# 15: a value of one of these types)
 _ATTR_NAME_RE = re.compile(r'\[JsonPropertyName\("([^"]+)"\)\]')
 _ATTR_CONVERTER_RE = re.compile(r"\[JsonConverter\(typeof\((\w+)")
 _ATTR_IGNORE_RE = re.compile(r"\[JsonIgnore")
@@ -64,6 +67,11 @@ def parse_file(path):
 	lines = strip_comments(path.read_text(encoding="utf-8-sig")).splitlines()
 	i = 0
 	while i < len(lines):
+		m = _UNION_RE.match(lines[i])
+		if m:
+			found[m.group(1)] = {"kind": "union", "types": [t.strip() for t in m.group(2).split(",")]}
+			i += 1
+			continue
 		m = _DECL_RE.match(lines[i])
 		if not m:
 			i += 1
@@ -148,6 +156,8 @@ def referenced(decl):
 	names = set()
 	for prop in decl.get("properties", {}).values():
 		names |= set(_TYPE_NAME_RE.findall(prop["type"]))
+	for text in decl.get("types", []):
+		names |= set(_TYPE_NAME_RE.findall(text))
 	if "type" in decl:
 		names |= set(_TYPE_NAME_RE.findall(decl["type"]))
 	return {n for n in names if n not in _BUILTIN}
@@ -158,19 +168,22 @@ DECOMPILED_PREFIX = "SPTarkov.Server.Core.Models."  # (a decompile has a folder 
 
 def model_files(server_dir):
 	"""[(path of a .cs file, its path under Models/)] from a server-csharp checkout or a decompile, and what it is."""
-	models_dir = Path(server_dir) / MODELS_DIR
-	if models_dir.is_dir():
-		return [(p, p.relative_to(models_dir).as_posix()) for p in sorted(models_dir.rglob("*.cs"))], "sp-tarkov/server-csharp"
+	for models_dir in (Path(server_dir) / name for name in MODELS_DIRS):
+		if models_dir.is_dir():
+			core = models_dir.parent  # (a few of the types they use are beside the models)
+			return [(p, p.relative_to(models_dir).as_posix() if p.is_relative_to(models_dir) else p.relative_to(core).as_posix())
+				for p in [*sorted(models_dir.rglob("*.cs")), *sorted((core / "Utils" / "Json").glob("*.cs"))]], "SP-Tushonka/server-csharp"
 	found = []
 	for folder in sorted(Path(server_dir).glob(DECOMPILED_PREFIX + "*")):
 		under = folder.name[len(DECOMPILED_PREFIX):].replace(".", "/")
 		found += [(p, f"{under}/{p.name}") for p in sorted(folder.glob("*.cs"))]
 	if not found:
-		sys.exit(f"Not a server-csharp checkout (no {MODELS_DIR}) or a decompile of SPTarkov.Server.Core.dll: {server_dir}")
+		sys.exit(f"Not a server-csharp checkout (no {MODELS_DIRS[0]}) or a decompile of SPTarkov.Server.Core.dll: {server_dir}")
 	return found, "a decompile of SPTarkov.Server.Core.dll"
 
 
-def main(server_dir, source=None):
+def main(version, server_dir, source=None):
+	out_file = versions.get(version).file("server_models.json")
 	files, kind = model_files(server_dir)
 	candidates = {}
 	for path, rel in files:
@@ -200,15 +213,15 @@ def main(server_dir, source=None):
 			continue
 		out[name] = decl
 		todo += sorted(referenced(decl) - set(out))
-	OUT_FILE.parent.mkdir(parents=True, exist_ok=True)
+	out_file.parent.mkdir(parents=True, exist_ok=True)
 	result = {
 		"source": source or kind,
 		"records": {k: out[k] for k in sorted(out) if out[k]["kind"] != "enum"},
 		"enums": {k: out[k]["members"] for k in sorted(out) if out[k]["kind"] == "enum"},
 	}
-	with open(OUT_FILE, "w", encoding="utf-8", newline="\n") as f:
+	with open(out_file, "w", encoding="utf-8", newline="\n") as f:
 		f.write(compact_json(result))
-	print(f"Wrote {len(result['records'])} records and {len(result['enums'])} enums to {OUT_FILE}")
+	print(f"Wrote {len(result['records'])} records and {len(result['enums'])} enums to {out_file}")
 
 
 def compact_json(data):
@@ -237,6 +250,6 @@ def compact_json(data):
 
 
 if __name__ == "__main__":
-	if len(sys.argv) not in (2, 3):
+	if len(sys.argv) not in (3, 4):
 		sys.exit(__doc__ + "\n(an optional second argument says where it came from, for the file's \"source\")")
-	main(sys.argv[1], sys.argv[2] if len(sys.argv) == 3 else None)
+	main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) == 4 else None)

@@ -64,7 +64,13 @@ SPT and WTT-CommonLib use a variety of file types and data formats. This program
 | SPT database (misc JSON files) | Read only |
 | SPT map files | Read only |
 
-Game data is included from SPT 4.1.6 (EFT 0.16.9.5), but you can use any copy you like, configurable in the Settings menu.
+Game data is included from SPT 5.0.0 (EFT 1.3.5) and SPT 4.1.6 (EFT 0.16.9.5), but you can use any copy you like, configurable in the Settings menu.
+
+## SPT versions
+Files for SPT 5.0 and 4.1 differ in places, so the program works for one version at a time. The bottom right corner of the window says which.
+- Change it in **Settings > Game data > Game version**. **Automatic** uses the version of your SPT database folder, or the newest if none is set.
+- To move quests to another version, open them, set that version and choose **Edit > Convert quests**. For example, quests made for 4.1 often lack keys that the 5.0 server requires.
+- Imported maps are kept for each version.
 
 ## Command line
 
@@ -89,7 +95,7 @@ The finished program is in `src/dist/SPTTraderBuilder/`. To make a release, zip 
 
 To check everything first, run `python -m pytest -q tests` from the `src` folder.
 
-To refresh the included game data from a newer SPT before building, run this once from the `src` folder:
+To refresh the included game data from a newer SPT before building, run this once from the `src` folder (it goes with the data of the SPT version it is from):
 
 ```
 python tools/bundle_database.py "C:\path\to\SPT_Runtime\SPT_Data\database"

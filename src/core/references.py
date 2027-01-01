@@ -9,6 +9,7 @@ from pathlib import Path
 
 from core import jsonio
 from core.paths import REFERENCES_FILE
+from core.questtext import quest_label
 from maps.spawns import file_forced, is_spawn_file
 from maps.zones import is_zone_file
 from schema import assort as assort_schema
@@ -243,7 +244,7 @@ class References:
 			if ref.kind == QUESTS:
 				for quest_id, quest in ref.data.items():
 					if isinstance(quest, dict) and quest_id not in quests:
-						quests[quest_id] = (quest.get("QuestName") or "", ref.name)
+						quests[quest_id] = (quest_label(quest, ""), ref.name)
 			elif ref.kind == ITEMS:
 				for tpl, item in ref.data.items():
 					if isinstance(item, dict) and tpl not in templates:

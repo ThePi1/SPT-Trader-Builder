@@ -1,6 +1,9 @@
 """Shared test data: the base game's own files, which are known to be valid.
 
-The quests and the English text come from the game data bundled with the app (data/database,
+The program makes files for one SPT version at a time (core.versions). A test runs for SPT 4.1, unless it uses the
+`version` fixture (once for every version) or `spt5` (SPT 5.0).
+
+The quests and the English text come from the game data bundled with the app (data/games/4.1/database,
 copied from SPT 4.1.6 by tools/bundle_database.py). The trader files are fixtures: Mechanic's assort
 (589 offers) and every trader's quest locks (tests/fixtures/questassort), because the bundle does not
 hold the trader folders; they are the same in SPT 4.0.13 and 4.1.6.
@@ -11,13 +14,36 @@ from pathlib import Path
 
 import pytest
 
-DATABASE = Path(__file__).resolve().parents[1] / "data" / "database"
+from core import versions
+
+versions.use("4.1")  # (the kinds that tests are made for are read when they are collected)
+DATABASE = versions.get("4.1").database
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 MECHANIC = "5a7c2eca46aef81a7ca2145d"
 
 
 def _load(path):
 	return json.loads(Path(path).read_bytes().decode("utf-8-sig"))
+
+
+@pytest.fixture(autouse=True)
+def spt41(monkeypatch):
+	"""Every test starts for SPT 4.1, whatever version the last one left; and that is what the setting "auto" means."""
+	monkeypatch.setattr(versions, "NEWEST", versions.get("4.1"))
+	versions.use("4.1")
+	yield
+	versions.use("4.1")
+
+
+@pytest.fixture(params=versions.KEYS)
+def version(request, spt41):
+	"""The test runs once for every SPT version."""
+	return versions.use(request.param)
+
+
+@pytest.fixture
+def spt5(spt41):
+	return versions.use("5.0")
 
 
 @pytest.fixture(autouse=True)

@@ -30,7 +30,7 @@ from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor, QCursor, QKeySequence, QShortcut
 from PySide6.QtWidgets import QApplication, QFileDialog, QListWidgetItem, QMainWindow, QMenu, QMessageBox, QTreeWidgetItem, QWidget
 
-from core import jsonio, lookup
+from core import jsonio, lookup, versions
 from core.documents import Document
 from core.gamedata import database_in
 from maps import places
@@ -1259,6 +1259,8 @@ class ZonesTab(QWidget, Ui_ZonesForm):
 		if self.game_dir:
 			return self.game_dir
 		game = M.game_holding(getattr(self.settings, "database_folder", "")) if self.settings is not None else None
+		if game is not None and not versions.current().is_client(M.game_version(game)):  # (another SPT version's)
+			game = None
 		last = self._last_import()
 		return game or (Path(last["source"]) if last and last.get("source") else None)
 

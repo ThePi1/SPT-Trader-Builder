@@ -10,6 +10,7 @@ from configparser import ConfigParser, Error as ConfigParserError
 from dataclasses import dataclass
 from pathlib import Path
 
+from core import versions
 from core.paths import APP_DIR, SETTINGS_FILE
 
 _TRUE_WORDS = ("1", "yes", "true", "on")
@@ -35,6 +36,14 @@ def parse_int(text):
 	if not MIN_LIMIT <= number <= MAX_LIMIT:
 		raise ValueError(f"must be between {MIN_LIMIT} and {MAX_LIMIT}")
 	return number
+
+
+def parse_version(text):
+	"""'auto' or an SPT version the program knows ('5.0'), any case; ValueError for anything else. Empty: auto."""
+	value = str(text).strip().lower() or versions.AUTO
+	if value != versions.AUTO:
+		versions.get(value)
+	return value
 
 
 MOST_MULTIPLIER = 100.0  # the largest loot multiplier a map can be given
@@ -79,6 +88,8 @@ def parse_value(setting, text):
 		return parse_bool(text)
 	if setting.kind == "int":
 		return parse_int(text)
+	if setting.kind == "version":
+		return parse_version(text)
 	if setting.kind == "multipliers":
 		return format_multipliers(parse_multipliers(text))
 	return text.strip()
@@ -88,7 +99,7 @@ def parse_value(setting, text):
 class Setting:
 	section: str
 	key: str
-	kind: str  # "bool", "int" (a whole number from MIN_LIMIT up), "text", "path" (a file or folder; relative means relative to the program folder), "url", "multipliers" (map=number, ...)
+	kind: str  # "bool", "int" (a whole number from MIN_LIMIT up), "text", "path" (a file or folder; relative means relative to the program folder), "url", "multipliers" (map=number, ...), "version" (an SPT version, or auto)
 	default: object
 
 
@@ -100,6 +111,7 @@ SETTINGS = (
 	Setting("general", "save_asks_for_file", "bool", False),
 	Setting("general", "load_last_files", "bool", True),
 	Setting("general", "enable_debug_options", "bool", False),
+	Setting("data", "game_version", "version", versions.AUTO),  # the SPT version files are made for (core.versions.choose; read at start)
 	Setting("data", "database_folder", "path", ""),
 	Setting("data", "language", "text", "en"),
 	Setting("defaults", "quest_icon", "text", "/files/quest/icon/6137505384aedf00fa17b651.jpg"),
@@ -204,6 +216,11 @@ def validate(values):
 			errors[key] = "Must be a single line."
 		elif setting.kind == "url" and not re.fullmatch(r"https?://\S+", str(value).strip()):
 			errors[key] = "Must be a web address starting with http:// or https://"
+		elif setting.kind == "version":
+			try:
+				parse_version(value)
+			except ValueError as e:
+				errors[key] = str(e)
 		elif setting.kind == "multipliers":
 			try:
 				parse_multipliers(value)

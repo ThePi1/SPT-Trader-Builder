@@ -13,7 +13,7 @@ What happens to them (WTT-ServerCommonLib 2.0.15, SPT 4.1.6's LocationLootGenera
   merged into that point (its items added, its probability taken).
 - Spawns that come every raid and share a template Id are alternatives: the server picks one of them each raid,
   weighted by their probability (LocationLootGenerator.ChooseForcedPositions).
-- The map is found by its name with LocationTable.GetMappedKey, which knows only SERVER_MAP_NAMES (bigmap or Bigmap,
+- The map is found by its name with LocationTable.GetMappedKey, which knows only server_map_names (bigmap or Bigmap,
   sandbox_high or SandboxHigh, ...): the spawns under any other name are dropped without a word.
 - Position and Rotation are read as x, y, z in small letters (4.0's XYZ, 4.1's Vector3; the server's JSON is case
   sensitive): written X, Y, Z they aren't read. Rotation is Unity's Euler angles in degrees.
@@ -28,6 +28,7 @@ import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from core import versions
 from core.ids import new_id
 from maps import geometry as G
 from maps.loot import percent
@@ -43,26 +44,29 @@ HANGS = 0.5  # metres: an item without gravity this far above the floor is warne
 SUNK = 0.15  # metres: ... and this far under it
 MONEY, AMMO = "543be5dd4bdc2deb348b4569", "5485a8684bdc2da71d8b4567"  # the item categories that get a random stack
 
-# LocationTable._locationMappings: the map names GetMappedKey knows, and the server's own name for each
-SERVER_MAP_NAMES = {
-	"factory4_day": "Factory4Day", "bigmap": "Bigmap", "develop": "Develop", "factory4_night": "Factory4Night", "hideout": "Hideout",
-	"interchange": "Interchange", "laboratory": "Laboratory", "lighthouse": "Lighthouse", "privatearea": "PrivateArea",
-	"rezervbase": "RezervBase", "shoreline": "Shoreline", "suburbs": "Suburbs", "tarkovstreets": "TarkovStreets", "labyrinth": "Labyrinth",
-	"terminal": "Terminal", "town": "Town", "woods": "Woods", "sandbox": "Sandbox", "sandbox_high": "SandboxHigh",
-}
-_JSON_NAME = {own: name for name, own in SERVER_MAP_NAMES.items()}
+
+@versions.per_version
+def server_map_names():
+	"""{a map's name in the server's files: the server's own name for it}: the names LocationTable.GetMappedKey of the
+	current SPT version knows (its _locationMappings)."""
+	version = versions.current()
+	return {**{key.lower(): entry["server"] for key, entry in version.maps.items()}, **version.facts["other_maps"]}
+
+
+@versions.per_version
+def _file_names():
+	return {own: name for name, own in server_map_names().items()}
 
 
 def server_map(name):
 	"""The server's name for the map a spawn file names (Bigmap for bigmap), or None if WTT won't find it."""
-	if name in SERVER_MAP_NAMES:
-		return SERVER_MAP_NAMES[name]
-	return name if name in _JSON_NAME else None
+	names = server_map_names()
+	return names[name] if name in names else name if name in _file_names() else None
 
 
 def location_of(name):
-	"""The location id (as maps.mapdata.LOCATIONS) of a map named in a spawn file, in any spelling; else the name."""
-	return location_key(_JSON_NAME.get(name, name)) or location_key(str(name).replace("High", "_high")) or name
+	"""The location id (as maps.mapdata.map_scenes) of a map named in a spawn file, in any spelling; else the name."""
+	return location_key(_file_names().get(name, name)) or location_key(str(name).replace("High", "_high")) or name
 
 
 def file_name_of(location):
@@ -114,7 +118,7 @@ def _vector(part, what):
 class Spawn:
 	map_name: str  # the map's name as the file writes it
 	index: int  # its place in that map's list
-	location: str  # the location id (as maps.mapdata.LOCATIONS), or the map's name when it is no map
+	location: str  # the location id (as maps.mapdata.map_scenes), or the map's name when it is no map
 	id: str  # the template's Id
 	position: tuple
 	rotation: tuple  # Unity's Euler angles, degrees

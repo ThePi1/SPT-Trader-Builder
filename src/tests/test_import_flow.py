@@ -17,7 +17,6 @@ from PySide6.QtWidgets import QApplication, QCheckBox
 from core import merge as M
 from core.documents import Document
 from core.gamedata import GameData
-from core.paths import BUNDLED_DATABASE_DIR
 from core.settings import Settings
 from schema import assort as A
 from ui import dialogs, updates
@@ -52,7 +51,7 @@ def write(folder, name, data):
 def window(app, tmp_path, monkeypatch):
 	monkeypatch.setattr(updates, "fetch_remote_version", lambda config: None)
 	monkeypatch.setattr("ui.main_window.QMessageBox.question", lambda *a, **k: dialogs.QMessageBox.StandardButton.Discard)
-	win = MainWindow(Settings.load(tmp_path / "none.ini"), GameData(None, "en", BUNDLED_DATABASE_DIR))
+	win = MainWindow(Settings.load(tmp_path / "none.ini"), GameData(None, "en"))
 	monkeypatch.setattr(ImportDialog, "exec", lambda self: True)  # (accept the import window as it opens)
 	yield win
 	win.close()

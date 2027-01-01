@@ -9,23 +9,33 @@ cli/README.md for the format. No Qt.
 
 import copy
 
-from core import lookup
+from core import lookup, versions
 from core.ids import is_id, new_id
 from maps.mapdata import location_key
+from maps.zones import NO_MAP
 from core.gamedata import location_ids
+from core.questtext import quest_label
 from schema import assort as A
 from schema import choices, registry
 from schema import locale as L
 from schema.common import Names
+from schema.convert import as_kind
 from schema.copying import with_new_ids
 from schema.fields import (
 	BODY_EFFECTS, BOOL, CHOICE, GROUPS, IDLIST, INT, JSON, LIST, MULTILINE, NUMBER, OBJECT, REF, REWARD_ITEMS, TEXT, VISIBILITY,
 )
-from schema.quest import BASE as QUEST_BASE
-from schema.quest import QUEST, make_quest
+from schema.quest import make_quest
 from schema.rewards import item_count
 
-TASK_LISTS = {"start": "AvailableForStart", "finish": "AvailableForFinish", "fail": "Fail"}
+_TASK_LISTS = {"start": "AvailableForStart", "finish": "AvailableForFinish", "fail": "Fail"}
+AUTO_START = "autostart"  # (SPT 5.0; a quest needn't have this list)
+
+
+def task_lists():
+	"""{the name of a condition list in a spec: its key in a quest}, of the current SPT version."""
+	return {**_TASK_LISTS, AUTO_START: "AutoStart"} if versions.current().has(since="5.0") else _TASK_LISTS
+
+
 REWARD_LISTS = {"success": "Success", "started": "Started", "fail": "Fail"}
 LOCK_OF = {"Success": "success", "Started": "started"}  # the quest assort section an unlock reward in this list goes with
 MONEY = set(A.MONEY.values())
@@ -167,7 +177,7 @@ class Resolver:
 	def quest_location(self, value):
 		"""A quest's "location": a map's _id, or "any"."""
 		ids = location_ids()
-		if value in ("any", "marathon") or value in ids.values():
+		if value in NO_MAP or value in ids.values():
 			return value
 		key = self.map_key(value)
 		if key in ids:
@@ -431,6 +441,10 @@ def _apply_fields(item, spec, group, kind, resolver, where, problems, skip=()):
 		if key in skip:
 			continue
 		field = s.field(key)
+		if field is None:  # (another SPT version's key for the same thing: a spec with zoneId works for every version)
+			field = next((s.field(f.other) for f in s.gone if f.key == key and f.other), None)
+			if field is not None:
+				key, value = field.key, as_kind(value, field)
 		if field is None:
 			if key in s.base or key in ("index", "parentId", "visibilityConditions"):
 				item[key] = copy.deepcopy(value)
@@ -467,7 +481,7 @@ def build_condition(spec, group, resolver, where, problems, texts):
 		problems.add(where, "a condition must be an object with a 'kind'")
 		return None
 	kind = spec.get("kind") or spec.get("conditionType")
-	known = registry.GROUPS[group]
+	known = registry.specs(group)
 	if kind not in known:
 		short = f"; or a shorthand: {', '.join(SHORTHANDS)}" if group == "task" else ""
 		problems.add(f"{where}.kind", f"{kind!r} isn't a {'condition' if group == 'task' else 'counter step'} kind. Kinds: {', '.join(known)}{short}")
@@ -562,8 +576,8 @@ def build_reward(spec, list_key, resolver, ws, quest_id, where, problems, locks)
 		problems.add(where, "a reward must be an object with a 'kind'")
 		return None
 	kind = spec.get("kind") or spec.get("type")
-	if kind not in registry.GROUPS["reward"]:
-		problems.add(f"{where}.kind", f"{kind!r} isn't a reward kind. Kinds: {', '.join(registry.GROUPS['reward'])}")
+	if kind not in registry.specs("reward"):
+		problems.add(f"{where}.kind", f"{kind!r} isn't a reward kind. Kinds: {', '.join(registry.specs('reward'))}")
 		return None
 	if kind == "AssortmentUnlock":
 		return _build_unlock(spec, list_key, resolver, ws, quest_id, where, problems, locks)
@@ -619,7 +633,9 @@ def _build_unlock(spec, list_key, resolver, ws, quest_id, where, problems, locks
 		trader = ""
 	if not trader:
 		problems.add(where, "an AssortmentUnlock needs a trader: give \"traderId\" or set \"trader\" in the project file")
-	unknown = set(spec) - {"kind", "type", "id", "extra", "offer", "item", "items", "composite", "parts", "target", "traderId", "trader", "loyaltyLevel", "price", "currency", "barter", "stack", "buyLimit", "unknown", "isHidden", "gameMode", "availableInGameEditions", "index", "illustrationConfig", "omit"}
+	own = {"items", "target", "traderId", "loyaltyLevel"}  # (set from the offer, or by the keys below)
+	common = {f.key for f in registry.spec_for("reward", "AssortmentUnlock").fields} - own | {"isHidden", "index"}
+	unknown = set(spec) - own - common - {"kind", "type", "id", "extra", "offer", "item", "composite", "parts", "trader", "price", "currency", "barter", "stack", "buyLimit", "omit"}
 	if unknown:
 		problems.add(where, f"unknown keys for an AssortmentUnlock: {', '.join(sorted(unknown))}")
 	assort = ws.assort.data if ws.assort is not None else None
@@ -656,8 +672,8 @@ def _build_unlock(spec, list_key, resolver, ws, quest_id, where, problems, locks
 		return None
 	if spec.get("id"):
 		reward["id"] = spec["id"]
-	for key in ("unknown", "isHidden", "gameMode", "availableInGameEditions", "index", "illustrationConfig"):
-		if key in spec:
+	for key in spec:
+		if key in common:
 			reward[key] = copy.deepcopy(spec[key])
 	if isinstance(spec.get("extra"), dict):
 		reward.update(copy.deepcopy(spec["extra"]))
@@ -724,20 +740,22 @@ def build_quest(spec, ws, resolver, quest_id=None):
 		problems.add("trader", str(e))
 	if not quest["traderId"]:
 		problems.add("trader", "every quest needs a trader")
-	quest_fields = {f.key for f in QUEST.fields}
+	quest_fields = {f.key for f in registry.quest_spec().fields}
 	for key, value in spec.items():
-		if key in QUEST_KEYS or key == "traderId" or key == "QuestName":
+		if key in QUEST_KEYS or key in task_lists() or key == "traderId" or key == "QuestName":
 			continue
 		if key not in quest_fields:
-			problems.add(key, f"isn't a key of a quest. A quest spec has {', '.join(QUEST_KEYS)} and the quest's own keys ({', '.join(sorted(quest_fields - {'QuestName', 'traderId'}))})")
+			problems.add(key, f"isn't a key of a quest. A quest spec has {', '.join(dict.fromkeys((*QUEST_KEYS, *task_lists())))} and the quest's own keys ({', '.join(sorted(quest_fields - {'QuestName', 'traderId'}))})")
 			continue
 		try:
-			quest[key] = convert(QUEST.field(key), value, resolver, "quest", "quest")
+			quest[key] = convert(registry.quest_spec().field(key), value, resolver, "quest", "quest")
 		except ValueError as e:
 			problems.add(key, str(e))
 	texts = {}
-	lists = expand({name: _list(spec, name, problems) for name in TASK_LISTS}, spec, problems)
-	for list_name, list_key in TASK_LISTS.items():
+	lists = expand({name: _list(spec, name, problems) for name in task_lists()}, spec, problems)
+	for list_name, list_key in task_lists().items():
+		if list_name == AUTO_START and list_name not in spec:
+			continue
 		built = [build_condition(c, "task", resolver, f"{list_name}[{i}]", problems, texts) for i, c in enumerate(lists[list_name])]
 		quest["conditions"][list_key] = [b for b in built if b is not None]
 	locks = []
@@ -794,7 +812,7 @@ def apply_quest(ws, quest, texts, locks, replace=False):
 	entries.update(texts)
 	name_key = L.quest_key(quest_id, "name")
 	if not entries.get(name_key):
-		entries[name_key] = quest.get("QuestName", "")  # (the name the player sees: the quest's own name until it is written)
+		entries[name_key] = quest_label(quest, "")  # (the name the player sees: the quest's own name until it is written)
 	ws.locale.change("Quest text", lambda data: data.update(entries))
 	if locks:
 		if ws.questassort is None:
@@ -812,20 +830,22 @@ def describe_quest(quest, ws, locale=None):
 	if None), and "names" telling what the ids are. Building it again gives the same quest (with the same ids)."""
 	locale = ws.locale.data if locale is None else locale
 	quest_id = quest.get("_id", "")
-	spec = {"id": quest_id, "name": quest.get("QuestName", ""), "trader": quest.get("traderId", "")}
-	for key in QUEST_BASE:
+	base = registry.quest_spec().base
+	name = quest_label(quest) or locale.get(L.quest_key(quest_id, "name")) or quest_id  # (SPT 5.0's own quests have no name for you)
+	spec = {"id": quest_id, "name": name, "trader": quest.get("traderId", "")}
+	for key in base:
 		if key in ("_id", "QuestName", "traderId", "conditions", "rewards") or key in L.QUEST_TEXT_KEYS:
 			continue
-		if key in quest and quest[key] != QUEST_BASE[key]:
+		if key in quest and quest[key] != base[key]:
 			spec[key] = copy.deepcopy(quest[key])
 	text = {k: locale.get(L.quest_key(quest_id, k)) for k in L.QUEST_TEXT_KEYS}
 	spec["text"] = {k: v for k, v in text.items() if v}
 	from cli import questdata
 
 	spec.update(questdata.describe(ws, quest_id))  # (onlyFor, dates: from WTT's files, when the project names them)
-	for list_name, list_key in TASK_LISTS.items():
+	for list_name, list_key in task_lists().items():
 		items = (quest.get("conditions") or {}).get(list_key) or []
-		if items:
+		if items or (list_name == AUTO_START and list_key in (quest.get("conditions") or {})):
 			spec[list_name] = [describe_condition(t, "task", ws, locale) for t in items]
 	rewards = {}
 	for list_name, list_key in REWARD_LISTS.items():
@@ -834,11 +854,11 @@ def describe_quest(quest, ws, locale=None):
 			rewards[list_name] = [describe_reward(r, list_key, quest_id, ws) for r in items]
 	if rewards:
 		spec["rewards"] = rewards
-	extra = {k: copy.deepcopy(v) for k, v in quest.items() if k not in QUEST_BASE}
+	extra = {k: copy.deepcopy(v) for k, v in quest.items() if k not in base}
 	extra.update({k: quest[k] for k in L.QUEST_TEXT_KEYS if k in quest and quest[k] != L.quest_key(quest_id, k)})
 	if extra:
 		spec["extra"] = extra
-	omit = [k for k in QUEST_BASE if k not in quest]
+	omit = [k for k in base if k not in quest]
 	if omit:
 		spec["omit"] = omit
 	spec["names"] = _names(quest, ws)
@@ -918,10 +938,13 @@ def describe_reward(reward, list_key, quest_id, ws):
 
 
 def _fits(field, value):
-	"""False for a value of the wrong type for its field (the base game has a few, like a count written as text):
-	describe puts those under "extra", where they are kept as they are."""
+	"""False for a value of the wrong type for its field, or out of its range (the base game has a few, like a count
+	written as text, or of 0): describe puts those under "extra", where they are kept as they are."""
 	if field is None:
 		return True
+	if field.kind in (INT, NUMBER) and isinstance(value, (int, float)) and not isinstance(value, bool):
+		if (field.minimum is not None and value < field.minimum) or (field.maximum is not None and value > field.maximum):
+			return False
 	if field.kind == INT:
 		return isinstance(value, (int, float)) and not isinstance(value, bool) and int(value) == value
 	if field.kind == NUMBER:
@@ -956,7 +979,7 @@ def _simple_items(parts, reward):
 
 def _names(quest, ws):
 	"""{id: name} of the items, traders, quests and maps the quest points at."""
-	names = Names(ws.gamedata, {qid: q.get("QuestName", "") for qid, q in ws.quests.data.items() if isinstance(q, dict)})
+	names = Names(ws.gamedata, {qid: quest_label(q, "") for qid, q in ws.quests.data.items() if isinstance(q, dict)})
 	found = {}
 
 	def visit(node):
@@ -1002,7 +1025,7 @@ def copy_with_new_ids(spec):
 			for value in node:
 				strip(value)
 
-	for key in TASK_LISTS:
+	for key in task_lists():
 		strip(clean.get(key))
 	if "rewards" in clean:
 		for rewards in clean["rewards"].values():

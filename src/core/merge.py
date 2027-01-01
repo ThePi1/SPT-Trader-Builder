@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from core import jsonio
+from core.questtext import quest_label
 from schema import assort as assort_schema
 from schema import explorer
 from schema import locale as locale_schema
@@ -66,7 +67,7 @@ def merge_quests(current, incoming, policy=KEEP):
 				touched.append(quest_id)
 			elif policy == BOTH:
 				clone, ids = copy_quest(quest)
-				clone["QuestName"] = f"{clone.get('QuestName', 'Quest')} (imported)"
+				clone["QuestName"] = f"{quest_label(clone, 'Quest')} (imported)"
 				merged[clone["_id"]] = clone
 				id_map.update(ids)
 				touched.append(clone["_id"])

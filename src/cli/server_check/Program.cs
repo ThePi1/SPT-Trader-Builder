@@ -56,7 +56,7 @@ if (!asJson)
     foreach (var (id, quest) in quests)
     {
         var finish = quest.Conditions.AvailableForFinish ?? [];
-        Console.WriteLine($"quest {id} '{quest.QuestName}': trader {quest.TraderId}, type {quest.Type}, location {quest.Location}, side {quest.Side}");
+        Console.WriteLine($"quest {id} '{quest.Name}': trader {quest.TraderId}, type {quest.Type}, location {quest.Location}, side {quest.Side}");
         foreach (var c in finish)
         {
             var steps = c.Counter?.Conditions?.Select(s => s.ConditionType) ?? [];
