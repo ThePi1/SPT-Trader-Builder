@@ -14,10 +14,11 @@ from core import jsonio
 from maps import geometry as G
 from maps import mapdata as M
 from maps import zones as Z
+from core import versions
 from schema import registry, validate
 from schema.issues import ERROR, WARNING
 
-GAME = Path(os.environ["SPT_GAME"]) if os.environ.get("SPT_GAME") else None  # (an SPT 4.1 game folder; the live import test is skipped without one)
+GAME = Path(os.environ["SPT_GAME"]) if os.environ.get("SPT_GAME") else None  # (an SPT 4.1 or 5.0 game folder; the live import test is skipped without one)
 
 
 def _record(zone_id, kind="placeitem", where="bigmap", position=(5, 1, 5), scale=(2, 2, 2), rotation=(0, 0, 0, 1)):
@@ -141,7 +142,7 @@ def test_a_zone_on_another_map_than_the_condition_is_a_warning(tmp_path):
 	by_quest = _quest([_task("PlaceBeacon", zoneId="x")])
 	by_quest["q1"]["location"] = "5704e3c2d2720bac5b8b4567"  # (Woods)
 	index.add_records([_record("x")], "mine.json")
-	assert "bigmap" in Z.zone_issues(by_quest, index)[0].message  # (the quest's own map, from data/locations.json)
+	assert "bigmap" in Z.zone_issues(by_quest, index)[0].message  # (the quest's own map, from the version's game.json)
 
 
 def test_the_validator_checks_zones_when_it_is_given_them(tmp_path):
@@ -280,8 +281,9 @@ def test_a_file_written_is_swapped_in_whole(tmp_path):
 
 # --- the real game ------------------------------------------------------------------------------------------
 
-@pytest.mark.skipif(GAME is None or not (GAME / "EscapeFromTarkov_Data" / "globalgamemanagers").is_file(), reason="no SPT 4.1 game folder (set SPT_GAME)")
+@pytest.mark.skipif(GAME is None or not (GAME / "EscapeFromTarkov_Data" / "globalgamemanagers").is_file(), reason="no SPT game folder (set SPT_GAME)")
 def test_importing_a_real_map_finds_its_zones_and_floor(tmp_path):
+	versions.use(versions.of_client(M.game_version(GAME)))
 	summary = M.import_maps(GAME, tmp_path, ["Labyrinth"])
 	assert summary["Labyrinth"]["zones"] >= 5 and summary["Labyrinth"]["polygons"] > 1000
 	data = M.MapData.load("labyrinth", tmp_path)

@@ -16,9 +16,9 @@ def app():
 	return QApplication.instance() or QApplication([])
 
 
-def test_every_spec_makes_a_form(app):
+def test_every_spec_makes_a_form(app, version):
 	for group in ("task", "subtask", "reward"):
-		for kind in registry.GROUPS[group]:
+		for kind in registry.specs(group):
 			item = registry.new_item(group, kind)
 			before = repr(item)
 			form = forms.FormWidget(registry.spec_for(group, kind))
@@ -195,7 +195,7 @@ def test_visibility_control_keeps_an_older_tools_plain_ids(app):
 	assert control.list.item(0).text() == "Level >= 5 (Start)" and item["visibilityConditions"] == [A]
 
 
-def test_every_yes_no_box_saves_when_clicked_like_a_user_would(app):
+def test_every_yes_no_box_saves_when_clicked_like_a_user_would(app, version):
 	from PySide6.QtCore import Qt
 	from PySide6.QtTest import QTest
 
@@ -203,7 +203,7 @@ def test_every_yes_no_box_saves_when_clicked_like_a_user_would(app):
 
 	checked = 0
 	for group in ("quest", "task", "subtask", "reward"):
-		kinds = ["quest"] if group == "quest" else list(registry.GROUPS[group])
+		kinds = ["quest"] if group == "quest" else list(registry.specs(group))
 		for kind in kinds:
 			spec = registry.spec_for(group, kind)
 			for field in forms.flatten(spec.fields):

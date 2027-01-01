@@ -14,10 +14,6 @@ else:
 
 DATA_DIR = APP_DIR / "data"
 
-# The game data that ships with the app, laid out like SPT's own SPT_Data/database folder
-# (only the files the app reads). Used when no SPT database folder is chosen in Settings.
-BUNDLED_DATABASE_DIR = DATA_DIR / "database"
-
 # The user's saved composite items
 LIBRARY_FILE = DATA_DIR / "my_items.json"
 

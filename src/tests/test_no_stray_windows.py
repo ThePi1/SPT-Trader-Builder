@@ -19,7 +19,6 @@ from PySide6.QtWidgets import QApplication, QDialog, QMainWindow, QMenu
 
 from core.documents import Document
 from core.gamedata import GameData
-from core.paths import BUNDLED_DATABASE_DIR
 from core.settings import Settings
 from schema import assort as A
 from ui import updates
@@ -133,7 +132,7 @@ def test_the_main_window_opens_no_stray_windows(app, vanilla_quests, vanilla_loc
 	monkeypatch.setattr(updates, "fetch_remote_version", lambda config: None)
 
 	with watching(app) as shown:
-		window = MainWindow(Settings(), GameData(None, "en", BUNDLED_DATABASE_DIR))
+		window = MainWindow(Settings(), GameData(None, "en"))
 		window.show()
 		window._set_quests(Document(dict(itertools.islice(vanilla_quests.items(), 4))))
 		window._set_locale(Document(dict(itertools.islice(vanilla_locale.items(), 400))))

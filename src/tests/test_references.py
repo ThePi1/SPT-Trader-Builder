@@ -10,7 +10,6 @@ import pytest
 from core import lookup
 from core import references as R
 from core.gamedata import GameData
-from core.paths import BUNDLED_DATABASE_DIR
 from schema import assort as A
 from schema import choices, registry, validate
 from schema.quest import make_quest
@@ -109,7 +108,7 @@ def test_a_file_open_for_editing_is_left_out_until_it_is_closed(tmp_path):
 
 def reference_data(tmp_path):
 	files = mod_files(tmp_path / "mod")
-	data = GameData(None, "en", BUNDLED_DATABASE_DIR)
+	data = GameData(None, "en")
 	data.references = R.References(tmp_path / "list.json")
 	data.references.add(list(files.values()))
 	return data
@@ -123,12 +122,12 @@ def test_game_data_asks_the_references_last(tmp_path):
 	assert data.knows_quest(debut) and data.quest_name(debut) == "Debut"  # (the game's names are not overridden)
 	assert TRADER_ID in data.all_traders() and TRADER_ID not in data.traders
 	assert (TRADER_ID, "Mod trader") in choices.get("traders", data)
-	assert not GameData(None, "en", BUNDLED_DATABASE_DIR).knows_item(ITEM_ID)
+	assert not GameData(None, "en").knows_item(ITEM_ID)
 
 
 def test_unknown_item_and_trader_warnings_go_away_when_a_reference_knows_them(tmp_path):
 	data = reference_data(tmp_path)
-	plain = GameData(None, "en", BUNDLED_DATABASE_DIR)
+	plain = GameData(None, "en")
 	quest = make_quest(name="Q")
 	quest["traderId"] = "54cb50c76803fa8b248b4571"
 	task = registry.new_item("task", "HandoverItem")
@@ -173,7 +172,7 @@ def window(tmp_path, monkeypatch):
 	QApplication.instance() or QApplication([])
 	monkeypatch.setattr("core.references.REFERENCES_FILE", tmp_path / "references.json")
 	monkeypatch.setattr(updates, "fetch_remote_version", lambda config: None)
-	win = MainWindow(Settings.load(tmp_path / "none.ini"), GameData(None, "en", BUNDLED_DATABASE_DIR))
+	win = MainWindow(Settings.load(tmp_path / "none.ini"), GameData(None, "en"))
 	yield win
 	win.close()
 

@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (
 )
 
 from core import settings as S
+from core import versions
 from schema import choices
 from ui import updates
 from ui.compiled.ui_about_dialog import Ui_AboutForm
@@ -48,6 +49,7 @@ _LABELS = {
 	"save_asks_for_file": "Always ask for a file name when saving",
 	"load_last_files": "Load last files on open",
 	"enable_debug_options": "Enable debug options",
+	"game_version": "Game version",
 	"database_folder": "SPT database folder",
 	"language": "Language for names",
 	"quest_icon": "Icon",
@@ -68,13 +70,14 @@ _LABELS = {
 _TIPS = {
 	"debug_logging": "Writes spt_trader_builder.log next to the program for troubleshooting.",
 	"copy_locale_to_all_languages": "Adds the text of open quests to other languages' locale files when you save (existing entries are not overwritten).",
+	"game_version": "The SPT version your files are for. It decides the game data, the checks and what new quests look like. Automatic uses the version of the SPT database folder, or the newest if none is set.",
 	"language": "Language used for item and trader names (en, ru, de, ...).",
 	"quest_icon": "Default icon new quests start with.",
 	"show_all_fields": "Show rarely used options without clicking More options.",
 }
 _TABS = (
 	("General", ("debug_logging", "copy_locale_to_all_languages", "save_asks_for_file", "load_last_files", "enable_debug_options", "show_all_fields", "show_json_preview", "mark_uncommon_fields", "software_3d")),
-	("Game data", ("database_folder", "language")),
+	("Game data", ("game_version", "database_folder", "language")),
 	("New quests", ("quest_icon", "side", "trader")),
 	("Lists", ("locale_max_entries", "lookup_max_rows", "problems_max_shown", "explorer_max_problems")),
 	("Updates", ("version_file", "version_url", "project_url")),
@@ -119,6 +122,13 @@ class SettingsDialog(QDialog, Ui_SettingsForm):
 			spin.setSuffix(" entries")
 			spin.setValue(value)
 			return spin
+		if setting.kind == "version":
+			combo = QComboBox()
+			combo.addItem("Automatic", versions.AUTO)
+			for version in reversed(versions.ALL):
+				combo.addItem(version.name, version.key)
+			combo.setCurrentIndex(max(0, combo.findData(value)))
+			return combo
 		if setting.key == "side":
 			combo = QComboBox()
 			for v, label in choices.SIDES:

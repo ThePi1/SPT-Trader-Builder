@@ -8,6 +8,8 @@ before this one can start (or be finished), or whose completion makes this one f
 
 from dataclasses import dataclass, field
 
+from core.questtext import quest_label
+
 OPEN, REFERENCE, GAME, UNKNOWN = "open", "reference", "game", "unknown"
 SOURCE_LABEL = {OPEN: "Your quests", REFERENCE: "Reference files", GAME: "Base game"}
 
@@ -125,7 +127,7 @@ def _quest_conditions(quest):
 def node_from(quest_id, quest, source, source_name="", name="", trader_name=lambda trader_id: ""):
 	"""The node for a quest dict (its notes are what it needs to start besides other quests)."""
 	node = QuestNode(
-		quest_id, name or (quest.get("QuestName") or "" if isinstance(quest, dict) else ""),
+		quest_id, name or (quest_label(quest, "") if isinstance(quest, dict) else ""),
 		(quest.get("traderId") or "") if isinstance(quest, dict) else "", None, source, source_name,
 	)
 	for list_name, condition in _quest_conditions(quest):
@@ -140,6 +142,8 @@ def node_from(quest_id, quest, source, source_name="", name="", trader_name=lamb
 			who = trader_name(condition.get("target")) or "Unknown trader"
 			what = "loyalty level" if kind == "TraderLoyalty" else "standing"
 			node.notes.append(f"{who} {what} {_compare(condition.get('compareMethod'))} {value:g}".replace("  ", " "))
+		elif kind == "GlobalVariableValue" and isinstance(value, (int, float)):  # (SPT 5.0: most often how many of the trader's quests are done)
+			node.notes.append(f"Game variable {str(condition.get('target') or '')[:8]} {_compare(condition.get('compareMethod'))} {value:g}".replace("  ", " "))
 	return node
 
 

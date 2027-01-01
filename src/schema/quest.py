@@ -1,6 +1,7 @@
 """A quest: its own keys. Tasks, rewards and text are described in tasks.py, rewards.py and locale.py."""
 
 from core.ids import new_id
+from core.questtext import quest_label
 from schema.fields import BOOL, CHOICE, INT, JSON, LIST, REF, TEXT, TRADER, Field, Spec
 from schema.locale import QUEST_TEXT_KEYS, quest_key
 
@@ -9,7 +10,7 @@ DEFAULT_ICON = "/files/quest/icon/6137505384aedf00fa17b651.jpg"
 # Keys that point at the quest's locale text: always "<quest id> <key>"
 TEXT_POINTER_KEYS = QUEST_TEXT_KEYS
 
-QUEST_FIELDS = (
+QUEST_FIELDS = (  # (QuestName: this program's own; SPT 5.0 took it out of its quests, and its server ignores it)
 	Field("QuestName", "Name (internal)", TEXT, "New quest", required=True),
 	Field("traderId", "Trader", REF, ref=TRADER, required=True),
 	Field("location", "Map", CHOICE, "any", choices="locations", open=True, required=True),
@@ -23,10 +24,13 @@ QUEST_FIELDS = (
 	Field("status", "Starting state", INT, 0, advanced=True, minimum=0),
 	Field("gameModes", "Arena game modes", LIST, [], advanced=True),
 	Field("progressSource", "Progress source", CHOICE, "eft", choices=("eft", "arena"), open=True, advanced=True),
-	Field("acceptanceAndFinishingSource", "Accept/finishing source", CHOICE, "eft", choices=("eft", "arena"), open=True, advanced=True),
+	Field("acceptanceAndFinishingSource", "Accept/finishing source", CHOICE, "eft", choices=("eft", "arena", "all"), open=True, advanced=True),
 	Field("arenaLocations", "Arena maps", LIST, [], advanced=True),
 	Field("rankingModes", "Arena ranking modes", LIST, [], advanced=True),
 	Field("dialogueId", "Dialogue id", TEXT, "", advanced=True),
+	Field("isStoryQuest", "Story quest", BOOL, since="5.0", advanced=True),
+	Field("notDisplayedQuest", "Not shown", BOOL, since="5.0", advanced=True),
+	Field("inBufferZoneOnly", "In buffer zone only", BOOL, since="5.0", advanced=True),
 )
 
 # A new quest: the keys most of the base game's quests have, in their order (alphabetical)
@@ -46,7 +50,8 @@ BASE = {
 	"gameModes": [],
 	"image": DEFAULT_ICON,
 	"instantComplete": False,
-	# isKey does nothing in SPT 4.1.6, so it has no form field: the client never reads it, and the server only holds it.
+	# isKey does nothing in SPT 4.1.6, so it has no form field: the client never reads it, and the server only holds it
+	# (5.0's doesn't load a quest without it).
 	# It is kept here because every base game quest has it (always false). The client does read "KeyQuest" (a star icon in
 	# the quest list), which no base game quest sets; that is from the decompiled code, not tried in game.
 	"isKey": False,
@@ -69,7 +74,7 @@ BASE = {
 QUEST = Spec(
 	"quest", "quest", "Quest", QUEST_FIELDS, BASE,
 	managed=("_id", "conditions", "rewards") + TEXT_POINTER_KEYS,
-	summary=lambda item, names: item.get("QuestName") or "(unnamed quest)",
+	summary=lambda item, names: quest_label(item, "(unnamed quest)"),
 	note="A quest, given by a trader. This holds conditions and rewards.",
 )
 

@@ -1,7 +1,7 @@
 """Reading the game's Unity files, read-only: the built-in scenes (``EscapeFromTarkov_Data/levelN``) and their shared
 assets (``sharedassetsN.assets``).
 
-EFT's client is built with Unity 2022.3 without type trees, so each kind of object is read with its layout written
+EFT's client is built with Unity 2022.3 (SPT 4.1) or 6000.5 (SPT 5.0), without type trees, so each kind of object is read with its layout written
 out here. Only what the map import needs is read: game objects, transforms, box, mesh and terrain colliders, meshes
 (their corners and triangles), a terrain's heightmap, the start of a MonoBehaviour and its script's name, the build's
 scene list, the layer names and the navigation mesh. Nothing is ever written. No Qt.
@@ -96,7 +96,7 @@ class Reader:
 
 
 class SerializedFile:
-	"""One Unity serialized file (format 22, Unity 2022): its object table, scripts and the files it refers to."""
+	"""One Unity serialized file (format 22, Unity 2022, or 23, Unity 6000.5; what the import reads of the objects in them is the same): its object table, scripts and the files it refers to."""
 
 	def __init__(self, path):
 		self.path = Path(path)
@@ -110,7 +110,7 @@ class SerializedFile:
 			self._read_header()
 		except (struct.error, IndexError, FormatError) as e:
 			self.close()
-			raise FormatError(f"{self.path.name}: not a Unity 2022 serialized file ({e})") from e
+			raise FormatError(f"{self.path.name}: not a Unity serialized file this reads ({e})") from e
 
 	def _read_header(self):
 		head = Reader(self.data, little=False)
@@ -118,14 +118,21 @@ class SerializedFile:
 		head.u32()
 		self.version = head.u32()
 		head.u32()
-		if self.version < 22:
+		if self.version == 22:
+			little = head.u8() == 0
+			head.pos += 3
+			head.u32()  # metadata size
+			head.i64()  # file size
+			self.data_offset = head.i64()
+			head.i64()
+		elif self.version == 23:
+			head.i64()  # metadata size
+			head.i64()  # file size
+			self.data_offset = head.i64()
+			little = head.u8() == 0
+			head.pos += 7
+		else:
 			raise FormatError(f"format {self.version}")
-		little = head.u8() == 0
-		head.pos += 3
-		head.u32()
-		head.i64()
-		self.data_offset = head.i64()
-		head.i64()
 		self.little = little
 		r = Reader(self.data, little, head.pos)
 		self.unity_version = r.cstr()

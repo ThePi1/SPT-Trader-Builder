@@ -13,6 +13,7 @@ itself), Fail tasks sometimes do. Only the needed text counts as missing (see is
 
 from dataclasses import dataclass
 
+from core.questtext import quest_label
 from schema.choices import TASK_LIST_KEY
 
 
@@ -136,7 +137,7 @@ def key_owners(quests):
 	for quest in quests.values():
 		if not isinstance(quest, dict):
 			continue
-		name = quest.get("QuestName", "")
+		name = quest_label(quest)
 		for key in QUEST_TEXT_KEYS:
 			owners[quest_key(quest.get("_id", ""), key)] = name
 		for task_id, _timing, _task in quest_tasks(quest):

@@ -11,6 +11,7 @@ import copy
 
 from core import parts as P
 from core.ids import new_id
+from core.questtext import quest_label
 from schema import server
 from schema.copying import with_new_ids
 from schema.issues import ERROR, WARNING, Issue
@@ -216,7 +217,7 @@ def lock_problems(quests, locks, assort, trader_id=None):
 			if offer not in offers or not isinstance(quest, dict):
 				continue
 			if find_unlock(quest, status, offer_tpl(assort, offer), trader_id) is None:
-				issues.append(Issue(WARNING, (status, offer), f"The quest \"{quest.get('QuestName', quest_id)}\" has no reward that unlocks this item."))
+				issues.append(Issue(WARNING, (status, offer), f"The quest \"{quest_label(quest, quest_id)}\" has no reward that unlocks this item."))
 	if trader_id:
 		by_tpl = {}
 		for offer in offers:
@@ -225,7 +226,7 @@ def lock_problems(quests, locks, assort, trader_id=None):
 			if status not in UNLOCKED_BY:
 				continue
 			if not any((locks.get(status) or {}).get(offer) == quest_id for offer in by_tpl.get(tpl, [])):
-				name = quests[quest_id].get("QuestName", quest_id)
+				name = quest_label(quests[quest_id], quest_id)
 				issues.append(Issue(WARNING, ("unlock", quest_id, reward.get("id", "")), f"The quest \"{name}\" unlocks an item here, but no offer for it is locked to the quest."))
 	return issues
 

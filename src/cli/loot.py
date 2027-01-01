@@ -27,7 +27,7 @@ def of(ws, location):
 		looked = ", ".join(str(d) for d in ws.loot_databases()) or "none"
 		raise LootError(
 			f"No SPT install with the loot of {location} is known (looked in: {looked}): set \"game\" or \"database\" in the "
-			"project file to an SPT 4.1 install, or the database folder in the app's settings."
+			"project file to an SPT install, or the database folder in the app's settings."
 		)
 	return loot
 

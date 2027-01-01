@@ -73,15 +73,15 @@ SUPPLY_RUN = {
 
 # --- building quests from specs ---------------------------------------------------------------------------
 
-def test_every_vanilla_quest_is_described_and_built_again_unchanged():
-	ws = Workspace(settings=Settings())
+def test_every_vanilla_quest_is_described_and_built_again_unchanged(version):
+	ws = Workspace(settings=Settings(), version=version.key)
 	vanilla = ws.gamedata.vanilla_quests
 	ws.quests.data.update(copy.deepcopy(vanilla))
 	resolver = S.Resolver(ws)
 	for quest_id, quest in vanilla.items():
 		spec = json.loads(json.dumps(S.describe_quest(quest, ws)))
 		built, _texts, _locks = S.build_quest(spec, ws, resolver, quest_id)
-		assert built == quest, quest["QuestName"]
+		assert built == quest, quest_id
 
 
 def test_a_spec_names_things_and_the_quest_gets_their_ids(project):

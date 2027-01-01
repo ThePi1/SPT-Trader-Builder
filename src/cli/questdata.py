@@ -18,6 +18,7 @@ import shutil
 from pathlib import Path, PurePosixPath
 
 from core.ids import is_id
+from core.questtext import quest_label
 from schema.issues import ERROR, WARNING
 
 SIDE_FILE, TIME_FILE = "QuestSideData.json", "QuestTimeData.json"
@@ -186,7 +187,7 @@ def problems(ws):
 					quest = ws.quests.data.get(quest_id) if isinstance(quest_id, str) else None
 					side = str((quest or {}).get("side", "")).lower()
 					if isinstance(quest, dict) and side in SIDES and side != only:
-						add(WARNING, name, [key, i], f"{quest.get('QuestName', quest_id)} is only for {only.upper()}s here, but its side is {quest['side']}", quest_id)
+						add(WARNING, name, [key, i], f"{quest_label(quest, quest_id)} is only for {only.upper()}s here, but its side is {quest['side']}", quest_id)
 	if ws.questtime is not None:
 		name, data = ws.path("questtime").name, ws.questtime.data
 		if not isinstance(data, dict):
@@ -245,10 +246,10 @@ def image_problems(ws):
 		if not name:
 			continue
 		if not str(image).startswith(ICON_ROUTE):
-			found.append({"level": WARNING, "file": "quests", "path": [quest_id, "image"], "where": quest.get("QuestName", quest_id), "message": f"An image is served at {ICON_ROUTE}<name>.png (WTT-CommonLib's quest images too), not {image}."})
+			found.append({"level": WARNING, "file": "quests", "path": [quest_id, "image"], "where": quest_label(quest, quest_id), "message": f"An image is served at {ICON_ROUTE}<name>.png (WTT-CommonLib's quest images too), not {image}."})
 		elif name not in base_game_images(ws) and image_file(ws, name) is None:
 			where = f"the image folders ({', '.join(str(f) for f in folders)})" if folders else "an image folder (the project names none: set \"images\")"
-			found.append({"level": WARNING, "file": "quests", "path": [quest_id, "image"], "where": quest.get("QuestName", quest_id), "message": f"The image {name} isn't the base game's, nor in {where}: the quest would show no icon."})
+			found.append({"level": WARNING, "file": "quests", "path": [quest_id, "image"], "where": quest_label(quest, quest_id), "message": f"The image {name} isn't the base game's, nor in {where}: the quest would show no icon."})
 	return found
 
 
@@ -269,7 +270,7 @@ def package(ws, out_dir, by_trader):
 				continue
 			found = image_file(ws, name)
 			if found is None:
-				notes.append(f"{quest.get('QuestName', quest.get('_id'))}'s image {name} isn't in the project's image folders: it isn't packaged.")
+				notes.append(f"{quest_label(quest, quest.get('_id'))}'s image {name} isn't in the project's image folders: it isn't packaged.")
 			else:
 				files[base / trader / "Images" / found.name] = found
 	return files, notes

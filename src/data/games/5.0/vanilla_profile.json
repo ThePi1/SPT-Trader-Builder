@@ -1,0 +1,7245 @@
+{
+ "kinds": {
+  "assort_part": {
+   "count": 3511,
+   "where": {},
+   "keys": {
+    "_id": {
+     "count": 3511,
+     "types": {
+      "string": 3511
+     },
+     "example": "6b09ba5edeec90b71400bee2"
+    },
+    "_tpl": {
+     "count": 3511,
+     "types": {
+      "string": 3511
+     },
+     "example": "57ffb0e42459777d047111c5"
+    },
+    "location": {
+     "count": 53,
+     "types": {
+      "int": 53
+     },
+     "values": {
+      "0": 32,
+      "1": 3,
+      "2": 1,
+      "3": 1,
+      "4": 1,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 1,
+      "10": 1,
+      "11": 1,
+      "12": 1,
+      "13": 1,
+      "14": 1,
+      "15": 1,
+      "16": 1,
+      "17": 1,
+      "18": 1,
+      "19": 1
+     },
+     "example": 0
+    },
+    "parentId": {
+     "count": 3511,
+     "types": {
+      "string": 3511
+     },
+     "example": "6b09ba5edeec90b71400bede"
+    },
+    "slotId": {
+     "count": 3511,
+     "types": {
+      "string": 3511
+     },
+     "example": "mod_muzzle"
+    }
+   }
+  },
+  "assort_part_upd": {
+   "count": 40,
+   "where": {},
+   "keys": {
+    "Foldable": {
+     "count": 7,
+     "types": {
+      "object": 7
+     },
+     "example": {
+      "Folded": false
+     }
+    },
+    "StackObjectsCount": {
+     "count": 33,
+     "types": {
+      "int": 33
+     },
+     "values": {
+      "20": 12,
+      "50": 6,
+      "30": 5,
+      "25": 3,
+      "80": 2,
+      "10": 2,
+      "8": 1,
+      "5": 1,
+      "40": 1
+     },
+     "example": 30
+    }
+   }
+  },
+  "assort_root": {
+   "count": 3402,
+   "where": {},
+   "keys": {
+    "_id": {
+     "count": 3402,
+     "types": {
+      "string": 3402
+     },
+     "example": "6b09ba5edeec90b71400bede"
+    },
+    "_tpl": {
+     "count": 3402,
+     "types": {
+      "string": 3402
+     },
+     "example": "5839a40f24597726f856b511"
+    },
+    "parentId": {
+     "count": 3402,
+     "types": {
+      "string": 3402
+     },
+     "values": {
+      "hideout": 3402
+     },
+     "example": "hideout"
+    },
+    "slotId": {
+     "count": 3402,
+     "types": {
+      "string": 3402
+     },
+     "values": {
+      "hideout": 3402
+     },
+     "example": "hideout"
+    }
+   }
+  },
+  "assort_root_upd": {
+   "count": 3402,
+   "where": {},
+   "keys": {
+    "BuyRestrictionCurrent": {
+     "count": 3400,
+     "types": {
+      "int": 3400
+     },
+     "values": {
+      "0": 3400
+     },
+     "example": 0
+    },
+    "BuyRestrictionMax": {
+     "count": 3398,
+     "types": {
+      "int": 3398
+     },
+     "values": {
+      "5": 1059,
+      "3": 875,
+      "2": 384,
+      "1": 361,
+      "4": 250,
+      "10": 162,
+      "1000": 45,
+      "6": 38,
+      "8": 38,
+      "7": 34,
+      "12": 22,
+      "200": 18,
+      "20": 14,
+      "150": 11,
+      "400": 10,
+      "120": 10,
+      "80": 8,
+      "300": 8,
+      "15": 5,
+      "50": 5,
+      "180": 5,
+      "240": 4,
+      "30": 4,
+      "60": 4,
+      "160": 3,
+      "90": 3,
+      "100": 3,
+      "500": 3,
+      "450": 2,
+      "220": 2,
+      "600": 2,
+      "210": 2,
+      "350": 1,
+      "25": 1,
+      "40": 1,
+      "70": 1
+     },
+     "example": 5
+    },
+    "FireMode": {
+     "count": 125,
+     "types": {
+      "object": 125
+     },
+     "example": {
+      "FireMode": "single"
+     }
+    },
+    "Foldable": {
+     "count": 43,
+     "types": {
+      "object": 43
+     },
+     "example": {
+      "Folded": false
+     }
+    },
+    "Repairable": {
+     "count": 147,
+     "types": {
+      "object": 147
+     },
+     "example": {
+      "Durability": 100,
+      "MaxDurability": 100
+     }
+    },
+    "StackObjectsCount": {
+     "count": 3402,
+     "types": {
+      "int": 3402
+     },
+     "example": 670000
+    },
+    "UnlimitedCount": {
+     "count": 3390,
+     "types": {
+      "bool": 3390
+     },
+     "values": {
+      "true": 3390
+     },
+     "example": true
+    }
+   }
+  },
+  "barter_price": {
+   "count": 3687,
+   "where": {},
+   "keys": {
+    "_tpl": {
+     "count": 3687,
+     "types": {
+      "string": 3687
+     },
+     "example": "5449016a4bdc2d6f028b456f"
+    },
+    "count": {
+     "count": 3687,
+     "types": {
+      "int": 2626,
+      "float": 1061
+     },
+     "example": 67
+    },
+    "level": {
+     "count": 15,
+     "types": {
+      "int": 15
+     },
+     "values": {
+      "15": 5,
+      "20": 4,
+      "40": 1,
+      "30": 1,
+      "39": 1,
+      "10": 1,
+      "8": 1,
+      "25": 1
+     },
+     "example": 40
+    },
+    "onlyFunctional": {
+     "count": 2,
+     "types": {
+      "bool": 2
+     },
+     "values": {
+      "true": 2
+     },
+     "example": true
+    },
+    "side": {
+     "count": 15,
+     "types": {
+      "string": 15
+     },
+     "values": {
+      "Any": 7,
+      "Usec": 5,
+      "Bear": 3
+     },
+     "example": "Usec"
+    },
+    "type": {
+     "count": 3685,
+     "types": {
+      "string": 3685
+     },
+     "values": {
+      "ItemRequirement": 3670,
+      "DogtagRequirement": 15
+     },
+     "example": "ItemRequirement"
+    }
+   }
+  },
+  "counter": {
+   "count": 766,
+   "where": {},
+   "keys": {
+    "id": {
+     "count": 766,
+     "types": {
+      "string": 766
+     },
+     "example": "68dbbd138241d03ec81a3b3e"
+    }
+   }
+  },
+  "loyal_level": {
+   "count": 3402,
+   "where": {},
+   "keys": {
+    "level": {
+     "count": 3402,
+     "types": {
+      "int": 3402
+     },
+     "values": {
+      "3": 1011,
+      "2": 895,
+      "1": 763,
+      "4": 733
+     }
+    }
+   }
+  },
+  "quest": {
+   "count": 866,
+   "where": {},
+   "keys": {
+    "_id": {
+     "count": 866,
+     "types": {
+      "string": 866
+     },
+     "example": "68d96e13ad43b0dd520c6cb8"
+    },
+    "acceptPlayerMessage": {
+     "count": 866,
+     "types": {
+      "string": 866
+     },
+     "example": "68d96e13ad43b0dd520c6cb8 acceptPlayerMessage"
+    },
+    "acceptanceAndFinishingSource": {
+     "count": 866,
+     "types": {
+      "string": 866
+     },
+     "values": {
+      "eft": 855,
+      "all": 11
+     },
+     "example": "eft"
+    },
+    "arenaLocations": {
+     "count": 866,
+     "types": {
+      "list": 866
+     },
+     "values": {
+      "any": 9
+     },
+     "example": [
+      "any"
+     ]
+    },
+    "canShowNotificationsInGame": {
+     "count": 866,
+     "types": {
+      "bool": 866
+     },
+     "values": {
+      "true": 772,
+      "false": 94
+     },
+     "example": false
+    },
+    "changeQuestMessageText": {
+     "count": 866,
+     "types": {
+      "string": 866
+     },
+     "example": "68d96e13ad43b0dd520c6cb8 changeQuestMessageText"
+    },
+    "completePlayerMessage": {
+     "count": 866,
+     "types": {
+      "string": 866
+     },
+     "example": "68d96e13ad43b0dd520c6cb8 completePlayerMessage"
+    },
+    "declinePlayerMessage": {
+     "count": 866,
+     "types": {
+      "string": 866
+     },
+     "example": "68d96e13ad43b0dd520c6cb8 declinePlayerMessage"
+    },
+    "description": {
+     "count": 866,
+     "types": {
+      "string": 866
+     },
+     "example": "68d96e13ad43b0dd520c6cb8 description"
+    },
+    "dialogueId": {
+     "count": 133,
+     "types": {
+      "string": 133
+     },
+     "example": "68c81b20310c70b1eb914ed0"
+    },
+    "failMessageText": {
+     "count": 866,
+     "types": {
+      "string": 866
+     },
+     "example": "68d96e13ad43b0dd520c6cb8 failMessageText"
+    },
+    "gameModes": {
+     "count": 866,
+     "types": {
+      "list": 866
+     },
+     "values": {
+      "TeamFight": 2,
+      "CheckPoint": 1,
+      "LastHero": 1,
+      "BlastGang": 1
+     },
+     "example": [
+      "CheckPoint",
+      "LastHero"
+     ]
+    },
+    "icon": {
+     "count": 866,
+     "types": {
+      "string": 866
+     },
+     "values": {
+      "": 856,
+      "/files/quest/chapters_icon/68cd4732208fefa42501dce5.png": 1,
+      "/files/quest/chapters_icon/68cd470a869fe381a10d7bb9.png": 1,
+      "/files/quest/chapters_icon/68cd4725eba3130dbf09b15b.png": 1,
+      "/files/quest/chapters_icon/68cd47030f89eecdc705b929.png": 1,
+      "/files/quest/chapters_icon/68cd4737eba3130dbf09b15c.png": 1,
+      "/files/quest/chapters_icon/68cd4712f5d8a5e65d04d2e3.png": 1,
+      "/files/quest/chapters_icon/68cd4720208fefa42501dce4.png": 1,
+      "/files/quest/chapters_icon/68cd472ef5d8a5e65d04d2e4.png": 1,
+      "/files/quest/chapters_icon/68cd470d5af08dffb4047ac1.png": 1,
+      "/files/quest/chapters_icon/69e794513c8b484a21012c59.png": 1
+     },
+     "example": "/files/quest/chapters_icon/68cd4732208fefa42501dce5.png"
+    },
+    "image": {
+     "count": 866,
+     "types": {
+      "string": 866
+     },
+     "example": "/files/quest/icon/default.jpg"
+    },
+    "inBufferZoneOnly": {
+     "count": 866,
+     "types": {
+      "bool": 866
+     },
+     "values": {
+      "false": 833,
+      "true": 33
+     },
+     "example": false
+    },
+    "instantComplete": {
+     "count": 866,
+     "types": {
+      "bool": 866
+     },
+     "values": {
+      "false": 566,
+      "true": 300
+     },
+     "example": true
+    },
+    "isKey": {
+     "count": 866,
+     "types": {
+      "bool": 866
+     },
+     "values": {
+      "false": 866
+     },
+     "example": false
+    },
+    "isStoryQuest": {
+     "count": 866,
+     "types": {
+      "bool": 866
+     },
+     "values": {
+      "false": 658,
+      "true": 208
+     },
+     "example": false
+    },
+    "location": {
+     "count": 866,
+     "types": {
+      "string": 866
+     },
+     "values": {
+      "any": 511,
+      "5704e4dad2720bb55b8b4567": 53,
+      "5704e554d2720bac5b8b456e": 52,
+      "5714dc692459777137212e12": 48,
+      "56f40101d2720b2a4d8b45d6": 44,
+      "5704e3c2d2720bac5b8b4567": 37,
+      "5714dbc024597771384a510d": 28,
+      "55f2d3fd4bdc2d5f408b4567": 23,
+      "5704e5fad2720bc05b8b4567": 22,
+      "5b0fc42d86f7744a585f9105": 16,
+      "653e6760052c01c1c805532f": 9,
+      "69af492a4819ea4ba10a69c5": 8,
+      "6733700029c367a3d40b02af": 6,
+      "event_maptab": 6,
+      "59fc81d786f774390775787e": 1,
+      "6a8dd1325e15a5ea2e010820": 1,
+      "6a8dd0941fc6ba7a9505908f": 1
+     },
+     "example": "any"
+    },
+    "mailSettings": {
+     "count": 23,
+     "types": {
+      "object": 23
+     }
+    },
+    "name": {
+     "count": 866,
+     "types": {
+      "string": 866
+     },
+     "example": "68d96e13ad43b0dd520c6cb8 name"
+    },
+    "notDisplayedQuest": {
+     "count": 866,
+     "types": {
+      "bool": 866
+     },
+     "values": {
+      "false": 774,
+      "true": 92
+     },
+     "example": true
+    },
+    "note": {
+     "count": 866,
+     "types": {
+      "string": 866
+     },
+     "example": "68d96e13ad43b0dd520c6cb8 note"
+    },
+    "notes": {
+     "count": 866,
+     "types": {
+      "object": 866
+     },
+     "example": {
+      "Started": null,
+      "Success": null,
+      "Fail": null
+     }
+    },
+    "progressSource": {
+     "count": 866,
+     "types": {
+      "string": 866
+     },
+     "values": {
+      "eft": 855,
+      "arena": 11
+     },
+     "example": "eft"
+    },
+    "rankingModes": {
+     "count": 866,
+     "types": {
+      "list": 866
+     }
+    },
+    "restartable": {
+     "count": 866,
+     "types": {
+      "bool": 866
+     },
+     "values": {
+      "false": 836,
+      "true": 30
+     },
+     "example": false
+    },
+    "rewardsInfo": {
+     "count": 818,
+     "types": {
+      "list": 818
+     }
+    },
+    "secretQuest": {
+     "count": 866,
+     "types": {
+      "bool": 866
+     },
+     "values": {
+      "false": 866
+     },
+     "example": false
+    },
+    "side": {
+     "count": 866,
+     "types": {
+      "string": 866
+     },
+     "values": {
+      "Pmc": 866
+     },
+     "example": "Pmc"
+    },
+    "startedMessageText": {
+     "count": 866,
+     "types": {
+      "string": 866
+     },
+     "example": "68d96e13ad43b0dd520c6cb8 startedMessageText"
+    },
+    "status": {
+     "count": 866,
+     "types": {
+      "int": 866
+     },
+     "values": {
+      "0": 866
+     },
+     "example": 0
+    },
+    "successMessageText": {
+     "count": 866,
+     "types": {
+      "string": 866
+     },
+     "example": "68d96e13ad43b0dd520c6cb8 successMessageText"
+    },
+    "tierAccessory": {
+     "count": 818,
+     "types": {
+      "int": 818
+     },
+     "values": {
+      "0": 561,
+      "2": 81,
+      "3": 73,
+      "1": 67,
+      "4": 36
+     },
+     "example": 0
+    },
+    "traderId": {
+     "count": 866,
+     "types": {
+      "string": 866
+     },
+     "values": {
+      "67f7af56c117b6140af2a607": 145,
+      "5a7c2eca46aef81a7ca2145d": 145,
+      "54cb50c76803fa8b248b4571": 97,
+      "58330581ace78e27b8b10cee": 84,
+      "54cb57776803fa99248b456e": 72,
+      "5ac3b934156ae10c4430e83c": 70,
+      "5c0647fdd443bc2504c2d371": 66,
+      "5935c25fb3acc3127c3d8cd9": 53,
+      "638f541a29ffd1183d187f57": 45,
+      "656f0f98d80a697f855d34b1": 30,
+      "6617beeaa9cfa777ca915b7c": 20,
+      "579dc571d53a0658a154fbec": 19,
+      "688246518448b05efd61d461": 12,
+      "688246958448b05efd61d462": 5,
+      "69e0d6cc77b63940375b9173": 2,
+      "68fe15990f29ba3fdbba9d55": 1
+     },
+     "example": "67f7af56c117b6140af2a607"
+    },
+    "type": {
+     "count": 866,
+     "types": {
+      "string": 866
+     },
+     "values": {
+      "Completion": 280,
+      "PickUp": 185,
+      "Elimination": 124,
+      "Exploration": 93,
+      "Discover": 53,
+      "Skill": 42,
+      "Multi": 31,
+      "WeaponAssembly": 27,
+      "Merchant": 22,
+      "Loyalty": 7,
+      "Standing": 1,
+      "Experience": 1
+     },
+     "example": "Discover"
+    }
+   }
+  },
+  "reward:Achievement": {
+   "count": 30,
+   "where": {
+    "Success": 28,
+    "Fail": 2
+   },
+   "keys": {
+    "availableInGameEditions": {
+     "count": 30,
+     "types": {
+      "list": 30
+     }
+    },
+    "gameMode": {
+     "count": 30,
+     "types": {
+      "list": 30
+     },
+     "values": {
+      "regular": 26,
+      "pve": 26,
+      "pvp-season": 26
+     },
+     "example": [
+      "regular",
+      "pve",
+      "pvp-season"
+     ]
+    },
+    "id": {
+     "count": 30,
+     "types": {
+      "string": 30
+     },
+     "values": {
+      "6913cb05b19c57c6b7de6809": 1,
+      "664f24f152d0b8783f39de45": 1,
+      "6913cb65fc4ad76f5f046a9f": 1,
+      "6913cb9d30f93b8127860cee": 1,
+      "6913cfa37d1df03b74e349fe": 1,
+      "6913cb858f3cd6df3c383409": 1,
+      "6913cb3f1e0deba4bb690559": 1,
+      "6913cbbd4a7cdacc2887cb70": 1,
+      "6913cd81778a1c1ef7a84c36": 1,
+      "6913cacea83184dbe65afd13": 1,
+      "6913c9c045d2120e9d42f93f": 1,
+      "6913d13422a14d06772a414d": 1,
+      "690b07d79f8009bf763d6f81": 1,
+      "6913cf82928bff2f224d0e5e": 1,
+      "6913cb1fd32b2beeed69c86e": 1,
+      "6913cc75ef792c950de3813f": 1,
+      "6a03475c323eb20f541548b5": 1,
+      "6a046c945873a1ecb2634ba2": 1,
+      "67596dcd24cbfb1e6ce28a2c": 1,
+      "67596dfcfe832453c86e4141": 1,
+      "689741e4ae275e17c57ed4b6": 1,
+      "67596df264c308743a084f16": 1,
+      "690b0580e1007ee433aa3ab6": 1,
+      "6ad61de3123feb573000ac6f": 1,
+      "6ac66af00a62aacfc086e212": 1,
+      "6913ccff2ec04a9a4d94c64e": 1,
+      "690b028a6e5d2a3a64b52865": 1,
+      "6ac66ab3088b97000ad6d805": 1,
+      "6913cda5dbde163d68ee343e": 1,
+      "690b0373d01fbe3eedd00565": 1
+     },
+     "example": "6913cb05b19c57c6b7de6809"
+    },
+    "illustrationConfig": {
+     "count": 26,
+     "types": {
+      "object": 26
+     },
+     "example": {
+      "image": "",
+      "bigImage": "",
+      "isBigImage": false
+     }
+    },
+    "isHidden": {
+     "count": 30,
+     "types": {
+      "bool": 30
+     },
+     "values": {
+      "false": 30
+     },
+     "example": false
+    },
+    "isImportant": {
+     "count": 30,
+     "types": {
+      "bool": 30
+     },
+     "values": {
+      "false": 30
+     },
+     "example": false
+    },
+    "target": {
+     "count": 30,
+     "types": {
+      "string": 30
+     },
+     "values": {
+      "675709bef4e2a2ce0f058f56": 3,
+      "691213956b60607135006811": 1,
+      "664f23e44702fd5db50ee732": 1,
+      "6912145e52ddd29bf002d343": 1,
+      "691214c93d597b2ef80a2206": 1,
+      "6912168c52ddd29bf002d37a": 1,
+      "69121487d2f0e6de2f0561ef": 1,
+      "691213f0dbcdbbc54402fe00": 1,
+      "691214eafc9b2bc7f3042a57": 1,
+      "6912156f3d597b2ef80a2209": 1,
+      "691212088e10a4e1fb0f48c4": 1,
+      "691213563d597b2ef80a21cf": 1,
+      "691215e8680e04c5da057e57": 1,
+      "68f7635e006f73031b0336fa": 1,
+      "6912163e680e04c5da057e5b": 1,
+      "691213c8680e04c5da0571eb": 1,
+      "69121515e329984a340f00b4": 1,
+      "6a0344563743e4b101070b92": 1,
+      "6a03447fb2e3003f8706a400": 1,
+      "68936a7a672ffe94a509446b": 1,
+      "68f76353c152253a5b01a612": 1,
+      "6ad61d4b93495b6d53062150": 1,
+      "6ac6667cc03a93a933069835": 1,
+      "6912153f761a11e52408fbd2": 1,
+      "68f76335c3f68167b8029c18": 1,
+      "6ac6663eb2ba9f11ef077abd": 1,
+      "6912159adf87c6a94a0b9f34": 1,
+      "68f76344bc0e8927900279f0": 1
+     },
+     "example": "691213956b60607135006811"
+    },
+    "type": {
+     "count": 30,
+     "types": {
+      "string": 30
+     },
+     "values": {
+      "Achievement": 30
+     },
+     "example": "Achievement"
+    },
+    "unknown": {
+     "count": 30,
+     "types": {
+      "bool": 30
+     },
+     "values": {
+      "false": 25,
+      "true": 5
+     },
+     "example": false
+    }
+   }
+  },
+  "reward:AssortmentUnlock": {
+   "count": 249,
+   "where": {
+    "Success": 228,
+    "Started": 21
+   },
+   "keys": {
+    "availableInGameEditions": {
+     "count": 249,
+     "types": {
+      "list": 249
+     }
+    },
+    "gameMode": {
+     "count": 249,
+     "types": {
+      "list": 249
+     },
+     "values": {
+      "regular": 229,
+      "pve": 229,
+      "pvp-season": 229
+     },
+     "example": [
+      "regular",
+      "pve",
+      "pvp-season"
+     ]
+    },
+    "id": {
+     "count": 249,
+     "types": {
+      "string": 249
+     },
+     "example": "655b72e14343a16d2e04766c"
+    },
+    "illustrationConfig": {
+     "count": 204,
+     "types": {
+      "object": 204
+     },
+     "example": {
+      "image": "",
+      "bigImage": "",
+      "isBigImage": false
+     }
+    },
+    "isHidden": {
+     "count": 249,
+     "types": {
+      "bool": 249
+     },
+     "values": {
+      "false": 249
+     },
+     "example": false
+    },
+    "isImportant": {
+     "count": 249,
+     "types": {
+      "bool": 249
+     },
+     "values": {
+      "false": 249
+     },
+     "example": false
+    },
+    "loyaltyLevel": {
+     "count": 249,
+     "types": {
+      "int": 249
+     },
+     "values": {
+      "4": 100,
+      "3": 55,
+      "1": 50,
+      "2": 44
+     },
+     "example": 4
+    },
+    "target": {
+     "count": 249,
+     "types": {
+      "string": 249
+     },
+     "example": "209813613ec94e5eca3d9280"
+    },
+    "traderId": {
+     "count": 249,
+     "types": {
+      "string": 249
+     },
+     "values": {
+      "5935c25fb3acc3127c3d8cd9": 49,
+      "5a7c2eca46aef81a7ca2145d": 47,
+      "54cb50c76803fa8b248b4571": 43,
+      "58330581ace78e27b8b10cee": 32,
+      "5c0647fdd443bc2504c2d371": 31,
+      "54cb57776803fa99248b456e": 23,
+      "5ac3b934156ae10c4430e83c": 18,
+      "6617beeaa9cfa777ca915b7c": 6
+     },
+     "example": "54cb50c76803fa8b248b4571"
+    },
+    "type": {
+     "count": 249,
+     "types": {
+      "string": 249
+     },
+     "values": {
+      "AssortmentUnlock": 249
+     },
+     "example": "AssortmentUnlock"
+    },
+    "unknown": {
+     "count": 249,
+     "types": {
+      "bool": 249
+     },
+     "values": {
+      "false": 240,
+      "true": 9
+     },
+     "example": true
+    }
+   }
+  },
+  "reward:CustomizationDirect": {
+   "count": 13,
+   "where": {
+    "Success": 13
+   },
+   "keys": {
+    "availableInGameEditions": {
+     "count": 13,
+     "types": {
+      "list": 13
+     }
+    },
+    "gameMode": {
+     "count": 13,
+     "types": {
+      "list": 13
+     },
+     "values": {
+      "regular": 13,
+      "pve": 13,
+      "pvp-season": 13
+     },
+     "example": [
+      "regular",
+      "pve",
+      "pvp-season"
+     ]
+    },
+    "id": {
+     "count": 13,
+     "types": {
+      "string": 13
+     },
+     "values": {
+      "6a70441cb576ce9e37c07161": 1,
+      "676497c3105230ddf0a278a1": 1,
+      "6a6ff32c262ed90eb1f27825": 1,
+      "6a6ff336a9d34669cb1bdbb3": 1,
+      "6a6028c52b58386e94a7a5b3": 1,
+      "676494d1930778e9a782f099": 1,
+      "67649726432eed4a6c817a7b": 1,
+      "6a6fd66c880338a268c5cd80": 1,
+      "6a5d7816b6ce0e5f37d7da55": 1,
+      "6764939bbe89532a75b424a2": 1,
+      "6a6fc3ff3d9c7914bfe40647": 1,
+      "6a4f7194a23ba001883d4bd9": 1,
+      "6a4f70dbfee073f45a10efd9": 1
+     },
+     "example": "6a70441cb576ce9e37c07161"
+    },
+    "illustrationConfig": {
+     "count": 9,
+     "types": {
+      "object": 9
+     },
+     "example": {
+      "image": "",
+      "bigImage": "",
+      "isBigImage": false
+     }
+    },
+    "isHidden": {
+     "count": 13,
+     "types": {
+      "bool": 13
+     },
+     "values": {
+      "false": 13
+     },
+     "example": false
+    },
+    "isImportant": {
+     "count": 13,
+     "types": {
+      "bool": 13
+     },
+     "values": {
+      "false": 13
+     },
+     "example": false
+    },
+    "target": {
+     "count": 13,
+     "types": {
+      "string": 13
+     },
+     "values": {
+      "675468d8c6e063d76309c60f": 2,
+      "675466ea8b3797a0e8038bd2": 2,
+      "67585bf5428877c04c038ee3": 1,
+      "675467aa81067119a10938cb": 1,
+      "675468937dadca6836092b2a": 1,
+      "675466d57dadca6836092b26": 1,
+      "67585d2cd7a2703986067e99": 1,
+      "675467d8b784110b2702fe11": 1,
+      "67585d6ab032beb9b5097e96": 1,
+      "6754666c76e1f2b24c0cc956": 1,
+      "67585cf55ec257bf740a446f": 1
+     },
+     "example": "675468d8c6e063d76309c60f"
+    },
+    "type": {
+     "count": 13,
+     "types": {
+      "string": 13
+     },
+     "values": {
+      "CustomizationDirect": 13
+     },
+     "example": "CustomizationDirect"
+    },
+    "unknown": {
+     "count": 13,
+     "types": {
+      "bool": 13
+     },
+     "values": {
+      "false": 13
+     },
+     "example": false
+    }
+   }
+  },
+  "reward:Experience": {
+   "count": 555,
+   "where": {
+    "Success": 554,
+    "Started": 1
+   },
+   "keys": {
+    "availableInGameEditions": {
+     "count": 555,
+     "types": {
+      "list": 555
+     }
+    },
+    "gameMode": {
+     "count": 555,
+     "types": {
+      "list": 555
+     },
+     "values": {
+      "regular": 555,
+      "pve": 555,
+      "pvp-season": 555
+     },
+     "example": [
+      "regular",
+      "pve",
+      "pvp-season"
+     ]
+    },
+    "id": {
+     "count": 555,
+     "types": {
+      "string": 555
+     },
+     "example": "65846ca13eed2c22a516d5c4"
+    },
+    "illustrationConfig": {
+     "count": 473,
+     "types": {
+      "object": 473
+     },
+     "example": {
+      "image": "",
+      "bigImage": "",
+      "isBigImage": false
+     }
+    },
+    "isHidden": {
+     "count": 555,
+     "types": {
+      "bool": 555
+     },
+     "values": {
+      "false": 555
+     },
+     "example": false
+    },
+    "isImportant": {
+     "count": 555,
+     "types": {
+      "bool": 555
+     },
+     "values": {
+      "false": 542,
+      "true": 13
+     },
+     "example": false
+    },
+    "type": {
+     "count": 555,
+     "types": {
+      "string": 555
+     },
+     "values": {
+      "Experience": 555
+     },
+     "example": "Experience"
+    },
+    "unknown": {
+     "count": 555,
+     "types": {
+      "bool": 555
+     },
+     "values": {
+      "false": 555
+     },
+     "example": false
+    },
+    "value": {
+     "count": 555,
+     "types": {
+      "int": 555
+     },
+     "example": 3000
+    }
+   }
+  },
+  "reward:GlobalVariable": {
+   "count": 21,
+   "where": {
+    "Success": 7,
+    "Started": 12,
+    "Fail": 2
+   },
+   "keys": {
+    "availableInGameEditions": {
+     "count": 21,
+     "types": {
+      "list": 21
+     }
+    },
+    "gameMode": {
+     "count": 21,
+     "types": {
+      "list": 21
+     },
+     "values": {
+      "regular": 21,
+      "pve": 21,
+      "pvp-season": 21
+     },
+     "example": [
+      "regular",
+      "pve",
+      "pvp-season"
+     ]
+    },
+    "id": {
+     "count": 21,
+     "types": {
+      "string": 21
+     },
+     "values": {
+      "6a2696ecbe9950dce9a990ae": 1,
+      "6a26dcc85026bd6cd9199ce8": 1,
+      "690a2cbe4e9abc987a9c268e": 1,
+      "690a2cf29550c645058fafb0": 1,
+      "690a2df4bea4e7be0911785b": 1,
+      "690a2d5640d971c63cef52cd": 1,
+      "690a2ddb1acb3b8ebf908d6b": 1,
+      "690a2d6b085f08a957f45f78": 1,
+      "690a2e00cbeec63b24666be6": 1,
+      "690a2cc91fa993aa7e4f10f6": 1,
+      "691678b7acd832ccd7080e38": 1,
+      "6911048ab47459c3894bdbca": 1,
+      "6933097d0722ed951bb867e0": 1,
+      "690a2cd8de0505b63372c353": 1,
+      "690aa731378c3b26f86a5028": 1,
+      "690aa2a2d6305732752d80fc": 1,
+      "690aa2ae2f388d83183ab6e2": 1,
+      "690a2c9658aafb82937efabf": 1,
+      "69fbdc897a64a7fdbd042764": 1,
+      "690aa6ed1be43423df4bf245": 1,
+      "690a2f82a78cc27d87ceb63f": 1
+     },
+     "example": "6a2696ecbe9950dce9a990ae"
+    },
+    "illustrationConfig": {
+     "count": 21,
+     "types": {
+      "object": 21
+     },
+     "example": {
+      "image": "",
+      "bigImage": "",
+      "isBigImage": false
+     }
+    },
+    "isHidden": {
+     "count": 21,
+     "types": {
+      "bool": 21
+     },
+     "values": {
+      "false": 21
+     },
+     "example": false
+    },
+    "isImportant": {
+     "count": 21,
+     "types": {
+      "bool": 21
+     },
+     "values": {
+      "false": 21
+     },
+     "example": false
+    },
+    "target": {
+     "count": 21,
+     "types": {
+      "string": 21
+     },
+     "values": {
+      "6a268897701df7f8a201d613": 1,
+      "6a2689ec486a23f7638fcadb": 1,
+      "690941b7e110c6855b7427ff": 1,
+      "690941e8d5d3f8e295d6123f": 1,
+      "68ffe45f8defcd6155ec9017": 1,
+      "68ffe43b0948fd4d098541aa": 1,
+      "68ffe456d2b1ef11d691ad1f": 1,
+      "68ffe44ea20b1f7156d158c6": 1,
+      "68ffe46ed9a7647dc624dfa9": 1,
+      "690941c71b7c711d4a7f564f": 1,
+      "690941a109e60a27085d090a": 1,
+      "68e8dce208620f0442ba80cb": 1,
+      "692d6e97fd26fb2545858071": 1,
+      "690941d70665871a3e37ca16": 1,
+      "690aa69b1f689c1294e095e0": 1,
+      "690aa21b42206b27d550834a": 1,
+      "690aa263cdd4da559fbd571f": 1,
+      "69094172a1314ad92d9f5907": 1,
+      "69fbc64661687e108e214600": 1,
+      "690aa6bde3379dcd2a948c8f": 1,
+      "69092917c52a4be8f5de24a8": 1
+     },
+     "example": "6a268897701df7f8a201d613"
+    },
+    "type": {
+     "count": 21,
+     "types": {
+      "string": 21
+     },
+     "values": {
+      "GlobalVariable": 21
+     },
+     "example": "GlobalVariable"
+    },
+    "unknown": {
+     "count": 21,
+     "types": {
+      "bool": 21
+     },
+     "values": {
+      "false": 21
+     },
+     "example": false
+    },
+    "value": {
+     "count": 21,
+     "types": {
+      "int": 21
+     },
+     "values": {
+      "1": 20,
+      "0": 1
+     },
+     "example": 1
+    }
+   }
+  },
+  "reward:Item": {
+   "count": 1243,
+   "where": {
+    "Success": 1138,
+    "Started": 104,
+    "Fail": 1
+   },
+   "keys": {
+    "availableInGameEditions": {
+     "count": 1243,
+     "types": {
+      "list": 1243
+     },
+     "values": {
+      "eod_tue_edition": 2,
+      "edge_of_darkness": 1,
+      "unheard_edition": 1,
+      "unheard_steam_edition": 1
+     },
+     "example": [
+      "eod_tue_edition",
+      "edge_of_darkness"
+     ]
+    },
+    "findInRaid": {
+     "count": 1243,
+     "types": {
+      "bool": 1243
+     },
+     "values": {
+      "true": 655,
+      "false": 588
+     },
+     "example": false
+    },
+    "gameMode": {
+     "count": 1243,
+     "types": {
+      "list": 1243
+     },
+     "values": {
+      "regular": 1236,
+      "pve": 1236,
+      "pvp-season": 1236
+     },
+     "example": [
+      "regular",
+      "pve",
+      "pvp-season"
+     ]
+    },
+    "id": {
+     "count": 1243,
+     "types": {
+      "string": 1243
+     },
+     "example": "65846cb74d559e355f61a704"
+    },
+    "illustrationConfig": {
+     "count": 977,
+     "types": {
+      "object": 977
+     },
+     "example": {
+      "image": "",
+      "bigImage": "",
+      "isBigImage": false
+     }
+    },
+    "isDeliverByMail": {
+     "count": 1243,
+     "types": {
+      "bool": 1243
+     },
+     "values": {
+      "true": 1170,
+      "false": 73
+     },
+     "example": true
+    },
+    "isEncoded": {
+     "count": 1243,
+     "types": {
+      "bool": 1243
+     },
+     "values": {
+      "false": 1243
+     },
+     "example": false
+    },
+    "isHidden": {
+     "count": 1243,
+     "types": {
+      "bool": 1243
+     },
+     "values": {
+      "false": 1243
+     },
+     "example": false
+    },
+    "isImportant": {
+     "count": 1243,
+     "types": {
+      "bool": 1243
+     },
+     "values": {
+      "false": 1243
+     },
+     "example": false
+    },
+    "target": {
+     "count": 1243,
+     "types": {
+      "string": 1243
+     },
+     "example": "e2ac6c274e850d2c481b88a7"
+    },
+    "type": {
+     "count": 1243,
+     "types": {
+      "string": 1243
+     },
+     "values": {
+      "Item": 1243
+     },
+     "example": "Item"
+    },
+    "unknown": {
+     "count": 1243,
+     "types": {
+      "bool": 1243
+     },
+     "values": {
+      "false": 1176,
+      "true": 67
+     },
+     "example": false
+    },
+    "value": {
+     "count": 1243,
+     "types": {
+      "int": 1243
+     },
+     "example": 80000
+    }
+   }
+  },
+  "reward:LocationUnlock": {
+   "count": 10,
+   "where": {
+    "Success": 10
+   },
+   "keys": {
+    "availableInGameEditions": {
+     "count": 10,
+     "types": {
+      "list": 10
+     }
+    },
+    "gameMode": {
+     "count": 10,
+     "types": {
+      "list": 10
+     },
+     "values": {
+      "regular": 10,
+      "pve": 10,
+      "pvp-season": 10
+     },
+     "example": [
+      "regular",
+      "pve",
+      "pvp-season"
+     ]
+    },
+    "id": {
+     "count": 10,
+     "types": {
+      "string": 10
+     },
+     "values": {
+      "68c8221573414558a4291189": 1,
+      "68d16434e911fcef61891eab": 1,
+      "68c8211489d7b33267cef5e0": 1,
+      "68c820bd4978e066edfd7b4d": 1,
+      "68c820d6e37e9cba92bc75ad": 1,
+      "68c82042ee71334d9ebe1cd3": 1,
+      "68c8212a90b31e100b0cdc9b": 1,
+      "68c8217706ad02a809b443c5": 1,
+      "68c821935821f74150257c83": 1,
+      "68c820fc0155f27ff4953644": 1
+     },
+     "example": "68c8221573414558a4291189"
+    },
+    "illustrationConfig": {
+     "count": 10,
+     "types": {
+      "object": 10
+     },
+     "example": {
+      "image": "",
+      "bigImage": "",
+      "isBigImage": false
+     }
+    },
+    "isHidden": {
+     "count": 10,
+     "types": {
+      "bool": 10
+     },
+     "values": {
+      "false": 10
+     },
+     "example": false
+    },
+    "isImportant": {
+     "count": 10,
+     "types": {
+      "bool": 10
+     },
+     "values": {
+      "false": 10
+     },
+     "example": false
+    },
+    "target": {
+     "count": 10,
+     "types": {
+      "string": 10
+     },
+     "values": {
+      "5714dc692459777137212e12": 1,
+      "56f40101d2720b2a4d8b45d6": 1,
+      "5714dbc024597771384a510d": 1,
+      "5704e4dad2720bb55b8b4567": 1,
+      "5704e3c2d2720bac5b8b4567": 1,
+      "5b0fc42d86f7744a585f9105": 1,
+      "55f2d3fd4bdc2d5f408b4567": 1,
+      "59fc81d786f774390775787e": 1,
+      "5704e554d2720bac5b8b456e": 1,
+      "5704e5fad2720bc05b8b4567": 1
+     },
+     "example": "5714dc692459777137212e12"
+    },
+    "type": {
+     "count": 10,
+     "types": {
+      "string": 10
+     },
+     "values": {
+      "LocationUnlock": 10
+     },
+     "example": "LocationUnlock"
+    },
+    "unknown": {
+     "count": 10,
+     "types": {
+      "bool": 10
+     },
+     "values": {
+      "false": 10
+     },
+     "example": false
+    }
+   }
+  },
+  "reward:NotificationPopup": {
+   "count": 3,
+   "where": {
+    "Success": 3
+   },
+   "keys": {
+    "availableInGameEditions": {
+     "count": 3,
+     "types": {
+      "list": 3
+     }
+    },
+    "gameMode": {
+     "count": 3,
+     "types": {
+      "list": 3
+     },
+     "values": {
+      "regular": 3,
+      "pve": 3,
+      "pvp-season": 3
+     },
+     "example": [
+      "regular",
+      "pve",
+      "pvp-season"
+     ]
+    },
+    "id": {
+     "count": 3,
+     "types": {
+      "string": 3
+     },
+     "values": {
+      "6834145ebc1f443d7603c8b0": 1,
+      "67f1ade6868c8b57f85781a9": 1,
+      "68341846186efa3c5b07f997": 1
+     },
+     "example": "6834145ebc1f443d7603c8b0"
+    },
+    "illustrationConfig": {
+     "count": 3,
+     "types": {
+      "object": 3
+     }
+    },
+    "isHidden": {
+     "count": 3,
+     "types": {
+      "bool": 3
+     },
+     "values": {
+      "false": 3
+     },
+     "example": false
+    },
+    "isImportant": {
+     "count": 3,
+     "types": {
+      "bool": 3
+     },
+     "values": {
+      "false": 3
+     },
+     "example": false
+    },
+    "message": {
+     "count": 3,
+     "types": {
+      "string": 3
+     },
+     "values": {
+      "67f1acb2798033628e4c618c": 1,
+      "67f1adea657637a74150c2ea": 1,
+      "67f1b1f11b4b4b2dddbefabb": 1
+     },
+     "example": "67f1acb2798033628e4c618c"
+    },
+    "type": {
+     "count": 3,
+     "types": {
+      "string": 3
+     },
+     "values": {
+      "NotificationPopup": 3
+     },
+     "example": "NotificationPopup"
+    },
+    "unknown": {
+     "count": 3,
+     "types": {
+      "bool": 3
+     },
+     "values": {
+      "false": 3
+     },
+     "example": false
+    }
+   }
+  },
+  "reward:Pockets": {
+   "count": 1,
+   "where": {
+    "Success": 1
+   },
+   "keys": {
+    "availableInGameEditions": {
+     "count": 1,
+     "types": {
+      "list": 1
+     },
+     "values": {
+      "left_behind": 1,
+      "prepare_for_escape": 1,
+      "press_edition": 1,
+      "standard": 1,
+      "edge_of_darkness": 1
+     }
+    },
+    "gameMode": {
+     "count": 1,
+     "types": {
+      "list": 1
+     },
+     "values": {
+      "regular": 1,
+      "pve": 1,
+      "pvp-season": 1
+     },
+     "example": [
+      "regular",
+      "pve",
+      "pvp-season"
+     ]
+    },
+    "id": {
+     "count": 1,
+     "types": {
+      "string": 1
+     },
+     "values": {
+      "6682724b2388eb5c9e059d62": 1
+     },
+     "example": "6682724b2388eb5c9e059d62"
+    },
+    "isHidden": {
+     "count": 1,
+     "types": {
+      "bool": 1
+     },
+     "values": {
+      "false": 1
+     },
+     "example": false
+    },
+    "isImportant": {
+     "count": 1,
+     "types": {
+      "bool": 1
+     },
+     "values": {
+      "false": 1
+     },
+     "example": false
+    },
+    "target": {
+     "count": 1,
+     "types": {
+      "string": 1
+     },
+     "values": {
+      "65e080be269cbd5c5005e529": 1
+     },
+     "example": "65e080be269cbd5c5005e529"
+    },
+    "type": {
+     "count": 1,
+     "types": {
+      "string": 1
+     },
+     "values": {
+      "Pockets": 1
+     },
+     "example": "Pockets"
+    },
+    "unknown": {
+     "count": 1,
+     "types": {
+      "bool": 1
+     },
+     "values": {
+      "false": 1
+     },
+     "example": false
+    }
+   }
+  },
+  "reward:ProductionScheme": {
+   "count": 54,
+   "where": {
+    "Success": 29,
+    "Started": 25
+   },
+   "keys": {
+    "availableInGameEditions": {
+     "count": 54,
+     "types": {
+      "list": 54
+     }
+    },
+    "gameMode": {
+     "count": 54,
+     "types": {
+      "list": 54
+     },
+     "values": {
+      "regular": 53,
+      "pve": 53,
+      "pvp-season": 53
+     },
+     "example": [
+      "regular",
+      "pve",
+      "pvp-season"
+     ]
+    },
+    "id": {
+     "count": 54,
+     "types": {
+      "string": 54
+     },
+     "example": "6a703423e0cd2808c3e30331"
+    },
+    "illustrationConfig": {
+     "count": 42,
+     "types": {
+      "object": 42
+     },
+     "example": {
+      "image": "",
+      "bigImage": "",
+      "isBigImage": false
+     }
+    },
+    "isHidden": {
+     "count": 54,
+     "types": {
+      "bool": 54
+     },
+     "values": {
+      "false": 54
+     },
+     "example": false
+    },
+    "isImportant": {
+     "count": 54,
+     "types": {
+      "bool": 54
+     },
+     "values": {
+      "false": 54
+     },
+     "example": false
+    },
+    "loyaltyLevel": {
+     "count": 54,
+     "types": {
+      "int": 54
+     },
+     "values": {
+      "1": 26,
+      "3": 14,
+      "2": 14
+     },
+     "example": 1
+    },
+    "target": {
+     "count": 54,
+     "types": {
+      "string": 54
+     },
+     "example": "0ba87ab9a7647e747b1e97ac"
+    },
+    "traderId": {
+     "count": 54,
+     "types": {
+      "int": 54
+     },
+     "values": {
+      "10": 23,
+      "11": 17,
+      "2": 8,
+      "7": 4,
+      "8": 2
+     },
+     "example": 2
+    },
+    "type": {
+     "count": 54,
+     "types": {
+      "string": 54
+     },
+     "values": {
+      "ProductionScheme": 54
+     },
+     "example": "ProductionScheme"
+    },
+    "unknown": {
+     "count": 54,
+     "types": {
+      "bool": 54
+     },
+     "values": {
+      "false": 51,
+      "true": 3
+     },
+     "example": false
+    }
+   }
+  },
+  "reward:Skill": {
+   "count": 144,
+   "where": {
+    "Success": 144
+   },
+   "keys": {
+    "availableInGameEditions": {
+     "count": 144,
+     "types": {
+      "list": 144
+     }
+    },
+    "gameMode": {
+     "count": 144,
+     "types": {
+      "list": 144
+     },
+     "values": {
+      "regular": 144,
+      "pve": 144,
+      "pvp-season": 144
+     },
+     "example": [
+      "regular",
+      "pve",
+      "pvp-season"
+     ]
+    },
+    "id": {
+     "count": 144,
+     "types": {
+      "string": 144
+     },
+     "example": "610294c3e2795c58325bb356"
+    },
+    "illustrationConfig": {
+     "count": 106,
+     "types": {
+      "object": 106
+     },
+     "example": {
+      "image": "",
+      "bigImage": "",
+      "isBigImage": false
+     }
+    },
+    "isHidden": {
+     "count": 144,
+     "types": {
+      "bool": 144
+     },
+     "values": {
+      "false": 144
+     },
+     "example": false
+    },
+    "isImportant": {
+     "count": 144,
+     "types": {
+      "bool": 144
+     },
+     "values": {
+      "false": 144
+     },
+     "example": false
+    },
+    "target": {
+     "count": 144,
+     "types": {
+      "string": 144
+     },
+     "values": {
+      "StressResistance": 8,
+      "Surgery": 8,
+      "Health": 7,
+      "AimDrills": 7,
+      "TroubleShooting": 7,
+      "Attention": 6,
+      "WeaponTreatment": 5,
+      "Intellect": 5,
+      "MagDrills": 5,
+      "SMG": 5,
+      "CovertMovement": 5,
+      "Charisma": 5,
+      "Search": 5,
+      "HideoutManagement": 5,
+      "Sniper": 4,
+      "Immunity": 4,
+      "Shotgun": 4,
+      "Perception": 4,
+      "Crafting": 4,
+      "DMR": 3,
+      "Launcher": 3,
+      "AttachedLauncher": 3,
+      "Vitality": 3,
+      "LMG": 3,
+      "HMG": 3,
+      "Throwing": 3,
+      "Pistol": 3,
+      "Revolver": 3,
+      "Melee": 2,
+      "LightVests": 2,
+      "HeavyVests": 2,
+      "Endurance": 2,
+      "Strength": 2,
+      "Metabolism": 2,
+      "Assault": 1,
+      "Sniping": 1
+     },
+     "example": "WeaponTreatment"
+    },
+    "type": {
+     "count": 144,
+     "types": {
+      "string": 144
+     },
+     "values": {
+      "Skill": 144
+     },
+     "example": "Skill"
+    },
+    "unknown": {
+     "count": 144,
+     "types": {
+      "bool": 144
+     },
+     "values": {
+      "false": 143,
+      "true": 1
+     },
+     "example": false
+    },
+    "value": {
+     "count": 144,
+     "types": {
+      "int": 144
+     },
+     "values": {
+      "100": 79,
+      "400": 48,
+      "200": 16,
+      "300": 1
+     },
+     "example": 400
+    }
+   }
+  },
+  "reward:TraderDialogueUnlock": {
+   "count": 13,
+   "where": {
+    "Success": 8,
+    "Started": 5
+   },
+   "keys": {
+    "availableInGameEditions": {
+     "count": 13,
+     "types": {
+      "list": 13
+     }
+    },
+    "gameMode": {
+     "count": 13,
+     "types": {
+      "list": 13
+     },
+     "values": {
+      "regular": 13,
+      "pve": 13,
+      "pvp-season": 13
+     },
+     "example": [
+      "regular",
+      "pve",
+      "pvp-season"
+     ]
+    },
+    "id": {
+     "count": 13,
+     "types": {
+      "string": 13
+     },
+     "values": {
+      "68d16429361d1fde042bf455": 1,
+      "69d3a731df9b5df9f4b87d00": 1,
+      "68c99e2990dba1dc4404591f": 1,
+      "68c99e3992210f8e056b9b6b": 1,
+      "68f822d2457b9f810859fb28": 1,
+      "6902466b94255077df40e53b": 1,
+      "68ef7dacff9bcbb8abab7025": 1,
+      "68d136e209d2130e4995adca": 1,
+      "69024716956f2dcb350356fd": 1,
+      "692473c3798a951c328fdd32": 1,
+      "68c99e8454f5da13fc865a24": 1,
+      "68ecef44362f7abefe8bab5f": 1,
+      "68ecee6391d0b13b13c7b8fd": 1
+     },
+     "example": "68d16429361d1fde042bf455"
+    },
+    "illustrationConfig": {
+     "count": 13,
+     "types": {
+      "object": 13
+     },
+     "example": {
+      "image": "",
+      "bigImage": "",
+      "isBigImage": false
+     }
+    },
+    "isHidden": {
+     "count": 13,
+     "types": {
+      "bool": 13
+     },
+     "values": {
+      "false": 13
+     },
+     "example": false
+    },
+    "isImportant": {
+     "count": 13,
+     "types": {
+      "bool": 13
+     },
+     "values": {
+      "false": 13
+     },
+     "example": false
+    },
+    "target": {
+     "count": 13,
+     "types": {
+      "string": 13
+     },
+     "values": {
+      "688246518448b05efd61d461": 3,
+      "688246958448b05efd61d462": 2,
+      "579dc571d53a0658a154fbec": 2,
+      "58330581ace78e27b8b10cee": 1,
+      "5ac3b934156ae10c4430e83c": 1,
+      "54cb57776803fa99248b456e": 1,
+      "5c0647fdd443bc2504c2d371": 1,
+      "54cb50c76803fa8b248b4571": 1,
+      "5a7c2eca46aef81a7ca2145d": 1
+     },
+     "example": "58330581ace78e27b8b10cee"
+    },
+    "type": {
+     "count": 13,
+     "types": {
+      "string": 13
+     },
+     "values": {
+      "TraderDialogueUnlock": 13
+     },
+     "example": "TraderDialogueUnlock"
+    },
+    "unknown": {
+     "count": 13,
+     "types": {
+      "bool": 13
+     },
+     "values": {
+      "false": 13
+     },
+     "example": false
+    }
+   }
+  },
+  "reward:TraderStanding": {
+   "count": 364,
+   "where": {
+    "Success": 362,
+    "Fail": 2
+   },
+   "keys": {
+    "availableInGameEditions": {
+     "count": 364,
+     "types": {
+      "list": 364
+     }
+    },
+    "gameMode": {
+     "count": 364,
+     "types": {
+      "list": 364
+     },
+     "values": {
+      "regular": 364,
+      "pve": 364,
+      "pvp-season": 364
+     },
+     "example": [
+      "regular",
+      "pve",
+      "pvp-season"
+     ]
+    },
+    "id": {
+     "count": 364,
+     "types": {
+      "string": 364
+     },
+     "example": "65846cc73eed2c22a516d5c5"
+    },
+    "illustrationConfig": {
+     "count": 282,
+     "types": {
+      "object": 282
+     },
+     "example": {
+      "image": "",
+      "bigImage": "",
+      "isBigImage": false
+     }
+    },
+    "isHidden": {
+     "count": 364,
+     "types": {
+      "bool": 364
+     },
+     "values": {
+      "false": 364
+     },
+     "example": false
+    },
+    "isImportant": {
+     "count": 364,
+     "types": {
+      "bool": 364
+     },
+     "values": {
+      "false": 364
+     },
+     "example": false
+    },
+    "target": {
+     "count": 364,
+     "types": {
+      "string": 364
+     },
+     "values": {
+      "5a7c2eca46aef81a7ca2145d": 58,
+      "54cb50c76803fa8b248b4571": 49,
+      "5c0647fdd443bc2504c2d371": 43,
+      "5935c25fb3acc3127c3d8cd9": 41,
+      "58330581ace78e27b8b10cee": 39,
+      "54cb57776803fa99248b456e": 36,
+      "5ac3b934156ae10c4430e83c": 34,
+      "638f541a29ffd1183d187f57": 20,
+      "6617beeaa9cfa777ca915b7c": 18,
+      "656f0f98d80a697f855d34b1": 15,
+      "579dc571d53a0658a154fbec": 11
+     },
+     "example": "54cb57776803fa99248b456e"
+    },
+    "type": {
+     "count": 364,
+     "types": {
+      "string": 364
+     },
+     "values": {
+      "TraderStanding": 364
+     },
+     "example": "TraderStanding"
+    },
+    "unknown": {
+     "count": 364,
+     "types": {
+      "bool": 364
+     },
+     "values": {
+      "false": 361,
+      "true": 3
+     },
+     "example": false
+    },
+    "value": {
+     "count": 364,
+     "types": {
+      "float": 363,
+      "int": 1
+     },
+     "values": {
+      "0.25": 82,
+      "0.75": 73,
+      "0.1": 66,
+      "1.5": 36,
+      "0.02": 31,
+      "0.01": 25,
+      "0.03": 22,
+      "0.04": 12,
+      "0.05": 7,
+      "0.5": 2,
+      "0.07": 1,
+      "-5": 1,
+      "-0.7": 1,
+      "1.1": 1,
+      "0.2": 1,
+      "0.15": 1,
+      "-0.15": 1,
+      "-0.3": 1
+     },
+     "example": 0.1
+    }
+   }
+  },
+  "reward:TraderUnlock": {
+   "count": 13,
+   "where": {
+    "Success": 10,
+    "Started": 3
+   },
+   "keys": {
+    "availableInGameEditions": {
+     "count": 13,
+     "types": {
+      "list": 13
+     }
+    },
+    "gameMode": {
+     "count": 13,
+     "types": {
+      "list": 13
+     },
+     "values": {
+      "regular": 13,
+      "pve": 13,
+      "pvp-season": 13
+     },
+     "example": [
+      "regular",
+      "pve",
+      "pvp-season"
+     ]
+    },
+    "id": {
+     "count": 13,
+     "types": {
+      "string": 13
+     },
+     "values": {
+      "68d16423b0cbc4121d2169a4": 1,
+      "69d3a714817f0ea41ed39dff": 1,
+      "6895be1028d07f7b21ee15ed": 1,
+      "6895be1dc2ccfdab7e50022e": 1,
+      "68f822cd62c291d1d3e3a6d0": 1,
+      "6834145ebc1f443d7603c8af": 1,
+      "5d78c49786f7745041358b58": 1,
+      "68c408c9e5c7d55488e26046": 1,
+      "6928725ed6a5e92f104774df": 1,
+      "6895c56e87ada3b7e3ec302a": 1,
+      "68c425eaaa3bc9c87f7f807e": 1,
+      "692872342531e06c2999a1bb": 1,
+      "6928724bacc9c5bb890c6f0b": 1
+     },
+     "example": "68d16423b0cbc4121d2169a4"
+    },
+    "illustrationConfig": {
+     "count": 11,
+     "types": {
+      "object": 11
+     },
+     "example": {
+      "image": "",
+      "bigImage": "",
+      "isBigImage": false
+     }
+    },
+    "isHidden": {
+     "count": 13,
+     "types": {
+      "bool": 13
+     },
+     "values": {
+      "false": 13
+     },
+     "example": false
+    },
+    "isImportant": {
+     "count": 13,
+     "types": {
+      "bool": 13
+     },
+     "values": {
+      "false": 13
+     },
+     "example": false
+    },
+    "target": {
+     "count": 13,
+     "types": {
+      "string": 13
+     },
+     "values": {
+      "688246518448b05efd61d461": 3,
+      "688246958448b05efd61d462": 2,
+      "58330581ace78e27b8b10cee": 1,
+      "54cb57776803fa99248b456e": 1,
+      "5ac3b934156ae10c4430e83c": 1,
+      "6617beeaa9cfa777ca915b7c": 1,
+      "5c0647fdd443bc2504c2d371": 1,
+      "54cb50c76803fa8b248b4571": 1,
+      "5a7c2eca46aef81a7ca2145d": 1,
+      "5935c25fb3acc3127c3d8cd9": 1
+     },
+     "example": "58330581ace78e27b8b10cee"
+    },
+    "type": {
+     "count": 13,
+     "types": {
+      "string": 13
+     },
+     "values": {
+      "TraderUnlock": 13
+     },
+     "example": "TraderUnlock"
+    },
+    "unknown": {
+     "count": 13,
+     "types": {
+      "bool": 13
+     },
+     "values": {
+      "false": 13
+     },
+     "example": false
+    }
+   }
+  },
+  "reward:WebPromoCode": {
+   "count": 1,
+   "where": {
+    "Success": 1
+   },
+   "keys": {
+    "availableInGameEditions": {
+     "count": 1,
+     "types": {
+      "list": 1
+     }
+    },
+    "gameMode": {
+     "count": 1,
+     "types": {
+      "list": 1
+     },
+     "values": {
+      "regular": 1,
+      "pve": 1,
+      "pvp-season": 1
+     },
+     "example": [
+      "regular",
+      "pve",
+      "pvp-season"
+     ]
+    },
+    "id": {
+     "count": 1,
+     "types": {
+      "string": 1
+     },
+     "values": {
+      "68341846186efa3c5b07f996": 1
+     },
+     "example": "68341846186efa3c5b07f996"
+    },
+    "illustrationConfig": {
+     "count": 1,
+     "types": {
+      "object": 1
+     },
+     "example": {
+      "image": "",
+      "bigImage": "",
+      "isBigImage": false
+     }
+    },
+    "isHidden": {
+     "count": 1,
+     "types": {
+      "bool": 1
+     },
+     "values": {
+      "false": 1
+     },
+     "example": false
+    },
+    "isImportant": {
+     "count": 1,
+     "types": {
+      "bool": 1
+     },
+     "values": {
+      "false": 1
+     },
+     "example": false
+    },
+    "type": {
+     "count": 1,
+     "types": {
+      "string": 1
+     },
+     "values": {
+      "WebPromoCode": 1
+     },
+     "example": "WebPromoCode"
+    },
+    "unknown": {
+     "count": 1,
+     "types": {
+      "bool": 1
+     },
+     "values": {
+      "false": 1
+     },
+     "example": false
+    }
+   }
+  },
+  "reward_item": {
+   "count": 4544,
+   "where": {},
+   "keys": {
+    "_id": {
+     "count": 4544,
+     "types": {
+      "string": 4544
+     },
+     "example": "e2ac6c274e850d2c481b88a7"
+    },
+    "_tpl": {
+     "count": 4544,
+     "types": {
+      "string": 4544
+     },
+     "example": "5449016a4bdc2d6f028b456f"
+    },
+    "location": {
+     "count": 15,
+     "types": {
+      "int": 15
+     },
+     "values": {
+      "1": 15
+     },
+     "example": 1
+    },
+    "parentId": {
+     "count": 2299,
+     "types": {
+      "string": 2299
+     },
+     "example": "4bf99d59b867e0eb5f95192a"
+    },
+    "slotId": {
+     "count": 2299,
+     "types": {
+      "string": 2299
+     },
+     "example": "cartridges"
+    }
+   }
+  },
+  "reward_item_upd": {
+   "count": 2582,
+   "where": {},
+   "keys": {
+    "FireMode": {
+     "count": 96,
+     "types": {
+      "object": 96
+     },
+     "example": {
+      "FireMode": "single"
+     }
+    },
+    "Foldable": {
+     "count": 50,
+     "types": {
+      "object": 50
+     },
+     "example": {
+      "Folded": false
+     }
+    },
+    "Repairable": {
+     "count": 98,
+     "types": {
+      "object": 98
+     },
+     "example": {
+      "Durability": 100,
+      "MaxDurability": 100
+     }
+    },
+    "SpawnedInSession": {
+     "count": 1319,
+     "types": {
+      "bool": 1319
+     },
+     "values": {
+      "true": 1319
+     },
+     "example": true
+    },
+    "StackObjectsCount": {
+     "count": 2337,
+     "types": {
+      "int": 2337
+     },
+     "example": 80000
+    }
+   }
+  },
+  "subtask:ArenaGameMode": {
+   "count": 9,
+   "where": {
+    "AvailableForFinish": 8,
+    "Fail": 1
+   },
+   "keys": {
+    "conditionType": {
+     "count": 9,
+     "types": {
+      "string": 9
+     },
+     "values": {
+      "ArenaGameMode": 9
+     },
+     "example": "ArenaGameMode"
+    },
+    "dynamicLocale": {
+     "count": 9,
+     "types": {
+      "bool": 9
+     },
+     "values": {
+      "false": 9
+     },
+     "example": false
+    },
+    "id": {
+     "count": 9,
+     "types": {
+      "string": 9
+     },
+     "values": {
+      "69788c7c03d90109c450897c": 1,
+      "67ebc1c58d7ea222b89fc914": 1,
+      "67e6b4973c1bd8c7580d35e0": 1,
+      "67ebc00f64bf2bb2c06cb316": 1,
+      "67e6b98f03a97a9405ed4a6f": 1,
+      "67e6b9ccd421544953a7344d": 1,
+      "67e6b9dff89be0b1dbd371e5": 1,
+      "6992ee9b66e7547620cfa977": 1,
+      "6978a2d146885bc505839a09": 1
+     },
+     "example": "69788c7c03d90109c450897c"
+    },
+    "target": {
+     "count": 9,
+     "types": {
+      "list": 9
+     },
+     "values": {
+      "CheckPoint": 9,
+      "TeamFight": 7,
+      "BlastGang": 7,
+      "LastHero": 2
+     },
+     "example": [
+      "CheckPoint",
+      "LastHero"
+     ]
+    }
+   }
+  },
+  "subtask:ArenaMatchPlace": {
+   "count": 8,
+   "where": {
+    "AvailableForFinish": 7,
+    "Fail": 1
+   },
+   "keys": {
+    "compareMethod": {
+     "count": 8,
+     "types": {
+      "string": 8
+     },
+     "values": {
+      "==": 5,
+      ">": 2,
+      "<=": 1
+     },
+     "example": "<="
+    },
+    "conditionType": {
+     "count": 8,
+     "types": {
+      "string": 8
+     },
+     "values": {
+      "ArenaMatchPlace": 8
+     },
+     "example": "ArenaMatchPlace"
+    },
+    "dynamicLocale": {
+     "count": 8,
+     "types": {
+      "bool": 8
+     },
+     "values": {
+      "false": 8
+     },
+     "example": false
+    },
+    "id": {
+     "count": 8,
+     "types": {
+      "string": 8
+     },
+     "values": {
+      "67ebc19b79b4cd1899cb20f7": 1,
+      "67ee87fa75a5d18861fe8f88": 1,
+      "662bb1d4ca68a2b005fec235": 1,
+      "662bb2388b3c444461ffb064": 1,
+      "665493ba8eccaaf27ad398ee": 1,
+      "662bb253ac4727ee1149a1c7": 1,
+      "6978a338778a3f6f1850b118": 1,
+      "6978a2cbad936697b20fd515": 1
+     },
+     "example": "67ebc19b79b4cd1899cb20f7"
+    },
+    "value": {
+     "count": 8,
+     "types": {
+      "int": 8
+     },
+     "values": {
+      "1": 8
+     },
+     "example": 1
+    }
+   }
+  },
+  "subtask:ArenaPlayerInTeamPlace": {
+   "count": 2,
+   "where": {
+    "AvailableForFinish": 2
+   },
+   "keys": {
+    "compareMethod": {
+     "count": 2,
+     "types": {
+      "string": 2
+     },
+     "values": {
+      "<=": 2
+     },
+     "example": "<="
+    },
+    "conditionType": {
+     "count": 2,
+     "types": {
+      "string": 2
+     },
+     "values": {
+      "ArenaPlayerInTeamPlace": 2
+     },
+     "example": "ArenaPlayerInTeamPlace"
+    },
+    "dynamicLocale": {
+     "count": 2,
+     "types": {
+      "bool": 2
+     },
+     "values": {
+      "false": 2
+     },
+     "example": false
+    },
+    "id": {
+     "count": 2,
+     "types": {
+      "string": 2
+     },
+     "values": {
+      "662bb201589b7f21d7ab98fa": 1,
+      "6978a3596f8e92aa3e53daae": 1
+     },
+     "example": "662bb201589b7f21d7ab98fa"
+    },
+    "value": {
+     "count": 2,
+     "types": {
+      "int": 2
+     },
+     "values": {
+      "3": 1,
+      "2": 1
+     },
+     "example": 3
+    }
+   }
+  },
+  "subtask:Equipment": {
+   "count": 19,
+   "where": {
+    "AvailableForFinish": 19
+   },
+   "keys": {
+    "IncludeNotEquippedItems": {
+     "count": 19,
+     "types": {
+      "bool": 19
+     },
+     "values": {
+      "false": 19
+     },
+     "example": false
+    },
+    "conditionType": {
+     "count": 19,
+     "types": {
+      "string": 19
+     },
+     "values": {
+      "Equipment": 19
+     },
+     "example": "Equipment"
+    },
+    "dynamicLocale": {
+     "count": 19,
+     "types": {
+      "bool": 19
+     },
+     "values": {
+      "false": 19
+     },
+     "example": false
+    },
+    "equipmentExclusive": {
+     "count": 19,
+     "types": {
+      "list": 19
+     }
+    },
+    "equipmentInclusive": {
+     "count": 19,
+     "types": {
+      "list": 19
+     },
+     "example": [
+      [
+       "60bf74184a63fc79b60c57f6"
+      ]
+     ]
+    },
+    "id": {
+     "count": 19,
+     "types": {
+      "string": 19
+     },
+     "values": {
+      "5d25af8586f77443fe4569c4": 2,
+      "6576fdb75edfd11560169433": 1,
+      "65771f8aced66ca8714c28fe": 1,
+      "664bbfee7783160747253d16": 1,
+      "66633534b1c6a8ba9d756fef": 1,
+      "667c03064ad48bfe4e5d8119": 1,
+      "5d2f573986f7745e043a808d": 1,
+      "5c0d4c88d09282029f539179": 1,
+      "5c0d4dc3d0928202a62f4f26": 1,
+      "5c1a725486f7744c2a78e8b3": 1,
+      "65e08b1d3d5898cdd34da72b": 1,
+      "5c0d35e2d0928202b25db679": 1,
+      "5c12363286f7745c8b0203f4": 1,
+      "6942b6e51d01c5443afdc602": 1,
+      "6942b764228423c0d04e8ab0": 1,
+      "6669ac18de9a775893d4b2f3": 1,
+      "64c3f3dc7241db5c406f9d93": 1,
+      "6a763edcff5a728445833b3d": 1
+     },
+     "example": "6576fdb75edfd11560169433"
+    }
+   }
+  },
+  "subtask:ExitName": {
+   "count": 35,
+   "where": {
+    "AvailableForFinish": 29,
+    "Fail": 6
+   },
+   "keys": {
+    "conditionType": {
+     "count": 35,
+     "types": {
+      "string": 35
+     },
+     "values": {
+      "ExitName": 35
+     },
+     "example": "ExitName"
+    },
+    "dynamicLocale": {
+     "count": 35,
+     "types": {
+      "bool": 35
+     },
+     "values": {
+      "false": 35
+     },
+     "example": false
+    },
+    "exitName": {
+     "count": 35,
+     "types": {
+      "string": 35
+     },
+     "values": {
+      "SHO_TRANSIT_25": 4,
+      "E7_car": 3,
+      "Sandbox_VExit": 2,
+      "EXFIL_Train": 2,
+      "lab_Vent": 2,
+      "ex_customs_pmc_flare": 1,
+      "STR_TRANSIT_4": 1,
+      "SAN_TRANSIT_1": 1,
+      "Gate_o": 1,
+      "E9_sniper": 1,
+      "SHO_TRANSIT_43": 1,
+      "South V-Ex": 1,
+      "ex_customs_pmc_auto": 1,
+      "ex_interchange_pmc_auto": 1,
+      " V-Ex_light": 1,
+      "Shorl_V-Ex": 1,
+      "Alpinist": 1,
+      "WOO_TRANSIT_17": 1,
+      "lab_Parking_Gate": 1,
+      "lab_Hangar_Gate": 1,
+      "lab_Elevator_Med": 1,
+      "lab_Under_Storage_Collector": 1,
+      "lab_Elevator_Main": 1,
+      "lab_Elevator_Cargo": 1,
+      "WOO_TRANSIT_41": 1,
+      "tr_customs_shoreline": 1,
+      "tr_lighthouse_reserve": 1
+     },
+     "example": "ex_customs_pmc_flare"
+    },
+    "id": {
+     "count": 35,
+     "types": {
+      "string": 35
+     },
+     "values": {
+      "675c355af2427b5485ab4b6a": 1,
+      "6a6c7a952c7785894f578d96": 1,
+      "6a662ef49df00b7990ddf769": 1,
+      "66c0a86de55c52cd17921935": 1,
+      "63ab19253606f31cf40e5adc": 1,
+      "63929163c115f907b14700bb": 1,
+      "64f712fbafbb7b781850f936": 1,
+      "65733f147883616935f7d004": 1,
+      "6907d2b4e7073975b3b859ae": 1,
+      "639cc3e37c1532d85b0162ac": 1,
+      "6397a431f376f0344e45711d": 1,
+      "6397a5008b38442139798206": 1,
+      "6397a5e68b38442139798207": 1,
+      "65e0a0580d13cc87ef04c12c": 1,
+      "6a87322ea34cf9c918661da1": 1,
+      "6a87327d119d71ecab316cb4": 1,
+      "68eaedcd31d51ce82a5f36b5": 1,
+      "6397afc22e519e69d2139b2c": 1,
+      "69c2744a2d2b0c56309af9f6": 1,
+      "68eeb9188776411eef73d51b": 1,
+      "6a7b146b064b62694f9b5763": 1,
+      "6a880c708330fb556a60f3d6": 1,
+      "6a8eae470fb51d6ef1367e3b": 1,
+      "6a880d1d276b9fe2150ac85e": 1,
+      "6a883b51bb8a13fa54bca90d": 1,
+      "6a883b7cc62dea7d92b48d77": 1,
+      "6a883ba00960b3c7f8b4481c": 1,
+      "6a883bb7090af5366d1beb54": 1,
+      "6a883bd0dc54a00d527d9061": 1,
+      "6a882e85585375da86fdf6bb": 1,
+      "6a8b85410d66b77828d15063": 1,
+      "6a843a94ab30762b94b3e065": 1,
+      "6a8478d64102ae2ff1540191": 1,
+      "68de6d592294f86f59b7fe7e": 1,
+      "68ec0961753c1f711f1ad159": 1
+     },
+     "example": "675c355af2427b5485ab4b6a"
+    }
+   }
+  },
+  "subtask:ExitStatus": {
+   "count": 155,
+   "where": {
+    "Fail": 32,
+    "AvailableForFinish": 123
+   },
+   "keys": {
+    "conditionType": {
+     "count": 155,
+     "types": {
+      "string": 155
+     },
+     "values": {
+      "ExitStatus": 155
+     },
+     "example": "ExitStatus"
+    },
+    "dynamicLocale": {
+     "count": 155,
+     "types": {
+      "bool": 155
+     },
+     "values": {
+      "false": 155
+     },
+     "example": false
+    },
+    "id": {
+     "count": 155,
+     "types": {
+      "string": 155
+     },
+     "example": "69bd69f6a4ff28d9685f37a2"
+    },
+    "status": {
+     "count": 155,
+     "types": {
+      "list": 155
+     },
+     "values": {
+      "Survived": 111,
+      "Transit": 91,
+      "Runner": 68,
+      "Killed": 32,
+      "MissingInAction": 32,
+      "Left": 21
+     },
+     "example": [
+      "Survived",
+      "Runner",
+      "Transit"
+     ]
+    }
+   }
+  },
+  "subtask:HealthEffect": {
+   "count": 6,
+   "where": {
+    "AvailableForFinish": 6
+   },
+   "keys": {
+    "bodyPartsWithEffects": {
+     "count": 6,
+     "types": {
+      "list": 6
+     },
+     "example": [
+      {
+       "bodyParts": [
+        "Chest"
+       ],
+       "effects": [
+        "ChronicStaminaFatigue"
+       ]
+      }
+     ]
+    },
+    "conditionType": {
+     "count": 6,
+     "types": {
+      "string": 6
+     },
+     "values": {
+      "HealthEffect": 6
+     },
+     "example": "HealthEffect"
+    },
+    "dynamicLocale": {
+     "count": 6,
+     "types": {
+      "bool": 6
+     },
+     "values": {
+      "false": 6
+     },
+     "example": false
+    },
+    "energy": {
+     "count": 6,
+     "types": {
+      "object": 6
+     },
+     "example": {
+      "compareMethod": ">=",
+      "value": 0
+     }
+    },
+    "hydration": {
+     "count": 6,
+     "types": {
+      "object": 6
+     },
+     "example": {
+      "compareMethod": ">=",
+      "value": 0
+     }
+    },
+    "id": {
+     "count": 6,
+     "types": {
+      "string": 6
+     },
+     "values": {
+      "6a606ed135787a39490583d3": 1,
+      "5d25d5b086f77408251c4bf7": 1,
+      "5d25c8ed86f7740a21220d15": 1,
+      "5d25dfb686f77444001e2e47": 1,
+      "5d25c5d086f77408251c4224": 1,
+      "6672e2859b857136e1bc6f48": 1
+     },
+     "example": "6a606ed135787a39490583d3"
+    },
+    "time": {
+     "count": 6,
+     "types": {
+      "object": 6
+     },
+     "example": {
+      "compareMethod": ">=",
+      "value": 480
+     }
+    }
+   }
+  },
+  "subtask:InZone": {
+   "count": 24,
+   "where": {
+    "AvailableForFinish": 24
+   },
+   "keys": {
+    "conditionType": {
+     "count": 24,
+     "types": {
+      "string": 24
+     },
+     "values": {
+      "InZone": 24
+     },
+     "example": "InZone"
+    },
+    "dynamicLocale": {
+     "count": 24,
+     "types": {
+      "bool": 24
+     },
+     "values": {
+      "false": 24
+     },
+     "example": false
+    },
+    "id": {
+     "count": 24,
+     "types": {
+      "string": 24
+     },
+     "values": {
+      "639285abf8e5dd32bf4e3abf": 2,
+      "608ac7095e0ef91ab810f983": 1,
+      "608aaf1a59b92115597ad78b": 1,
+      "6194f8fe0d1f573a784212a2": 1,
+      "5d27354086f77445722f1f9d": 1,
+      "625ed2ceaa168e51321d69d8": 1,
+      "6a32a3bbcedbfe1f129be857": 1,
+      "675c1fb75478802148e0beda": 1,
+      "675c1faaf1a5f601545067d0": 1,
+      "608a836d59b92115597ad78a": 1,
+      "6192460e0f16413a1c5afd00": 1,
+      "608c00115e0ef91ab810f98d": 1,
+      "60ec18cf63fe3506455d8a78": 1,
+      "6193db6a9c70d67c3d1d6427": 1,
+      "675c1cb254ae3d48faf960c4": 1,
+      "64e7bc62cd54ef058074cc4b": 1,
+      "6580282ea8340fcb15f6afe3": 1,
+      "66a2e2ce0d9f705feb2ee72c": 1,
+      "63991504425b4c708e06d54b": 1,
+      "69b2d749c93bb9503ce2764f": 1,
+      "6a6678644ce4f74f9bc56ad4": 1,
+      "639a77086402c537c15d012e": 1,
+      "69b415151e41422f43390828": 1
+     },
+     "example": "608ac7095e0ef91ab810f983"
+    },
+    "zoneIds": {
+     "count": 24,
+     "types": {
+      "list": 24
+     },
+     "values": {
+      "q14_10_kill_ice": 3,
+      "qlight_pr1_heli2_kill": 2,
+      "lijnik_storage_area_1": 1,
+      "mechanik_exit_area_1": 1,
+      "qlight_pc1_ucot_kill": 1,
+      "huntsman_020": 1,
+      "meh_44_eastLight_kill": 1,
+      "Killoldoil": 1,
+      "Killnewoil": 1,
+      "jaegar_pest_control": 1,
+      "jaegar_collection_point_rezerve_base": 1,
+      "prapor_hq_area_check_1": 1,
+      "prapor_outposts": 1,
+      "long_road_kills": 1,
+      "killCam": 1,
+      "quest_zone_kill_stilo": 1,
+      "nf2024_4_zone_kill1": 1,
+      "quest_zone_keeper5": 1,
+      "woods_kills_northwest": 1,
+      "jaegar_collection_point_lighthouse": 1,
+      "quest_zone_keeper6_kiba_kill": 1
+     },
+     "example": [
+      "lijnik_storage_area_1"
+     ]
+    }
+   }
+  },
+  "subtask:Kills": {
+   "count": 234,
+   "where": {
+    "AvailableForFinish": 228,
+    "Fail": 6
+   },
+   "keys": {
+    "bodyPart": {
+     "count": 234,
+     "types": {
+      "list": 234
+     },
+     "values": {
+      "Head": 10,
+      "Chest": 3,
+      "Stomach": 3,
+      "LeftArm": 1,
+      "RightArm": 1,
+      "LeftLeg": 1,
+      "RightLeg": 1
+     },
+     "example": [
+      "Head"
+     ]
+    },
+    "compareMethod": {
+     "count": 234,
+     "types": {
+      "string": 234
+     },
+     "values": {
+      ">=": 234
+     },
+     "example": ">="
+    },
+    "conditionType": {
+     "count": 234,
+     "types": {
+      "string": 234
+     },
+     "values": {
+      "Kills": 234
+     },
+     "example": "Kills"
+    },
+    "daytime": {
+     "count": 234,
+     "types": {
+      "object": 234
+     },
+     "example": {
+      "from": 0,
+      "to": 0
+     }
+    },
+    "distance": {
+     "count": 234,
+     "types": {
+      "object": 234
+     },
+     "example": {
+      "value": 0,
+      "compareMethod": ">="
+     }
+    },
+    "dynamicLocale": {
+     "count": 234,
+     "types": {
+      "bool": 234
+     },
+     "values": {
+      "false": 234
+     },
+     "example": false
+    },
+    "enemyEquipmentExclusive": {
+     "count": 234,
+     "types": {
+      "list": 234
+     }
+    },
+    "enemyEquipmentInclusive": {
+     "count": 234,
+     "types": {
+      "list": 234
+     }
+    },
+    "enemyHealthBuffs": {
+     "count": 192,
+     "types": {
+      "list": 192
+     },
+     "values": {
+      "Buffs_ZombieGasEnrage": 1,
+      "Buffs_ZombieGasWeakness": 1
+     },
+     "example": [
+      "Buffs_ZombieGasEnrage"
+     ]
+    },
+    "enemyHealthEffects": {
+     "count": 234,
+     "types": {
+      "list": 234
+     }
+    },
+    "id": {
+     "count": 234,
+     "types": {
+      "string": 234
+     },
+     "example": "68e79c4e65d770068113dc14"
+    },
+    "resetOnSessionEnd": {
+     "count": 234,
+     "types": {
+      "bool": 234
+     },
+     "values": {
+      "false": 233,
+      "true": 1
+     },
+     "example": false
+    },
+    "savageRole": {
+     "count": 234,
+     "types": {
+      "list": 234
+     },
+     "example": [
+      "sectantPriest",
+      "sectantWarrior"
+     ]
+    },
+    "target": {
+     "count": 234,
+     "types": {
+      "string": 234
+     },
+     "values": {
+      "Savage": 114,
+      "Any": 64,
+      "AnyPmc": 55,
+      "Bear": 1
+     },
+     "example": "Savage"
+    },
+    "value": {
+     "count": 234,
+     "types": {
+      "int": 234
+     },
+     "values": {
+      "1": 136,
+      "0": 98
+     },
+     "example": 1
+    },
+    "weapon": {
+     "count": 234,
+     "types": {
+      "list": 234
+     }
+    },
+    "weaponCaliber": {
+     "count": 234,
+     "types": {
+      "list": 234
+     },
+     "values": {
+      "Caliber762x39": 1,
+      "Caliber762x51": 1
+     },
+     "example": [
+      "Caliber762x39"
+     ]
+    },
+    "weaponModsExclusive": {
+     "count": 234,
+     "types": {
+      "list": 234
+     }
+    },
+    "weaponModsInclusive": {
+     "count": 234,
+     "types": {
+      "list": 234
+     },
+     "example": [
+      [
+       "5c0517910db83400232ffee5",
+       "64c196ad26a15b84aa07132f"
+      ]
+     ]
+    }
+   }
+  },
+  "subtask:LaunchFlare": {
+   "count": 13,
+   "where": {
+    "AvailableForFinish": 13
+   },
+   "keys": {
+    "conditionType": {
+     "count": 13,
+     "types": {
+      "string": 13
+     },
+     "values": {
+      "LaunchFlare": 13
+     },
+     "example": "LaunchFlare"
+    },
+    "dynamicLocale": {
+     "count": 13,
+     "types": {
+      "bool": 13
+     },
+     "values": {
+      "false": 13
+     },
+     "example": false
+    },
+    "id": {
+     "count": 13,
+     "types": {
+      "string": 13
+     },
+     "values": {
+      "63aaccc8f76b8a05dd702924": 2,
+      "6745c98d1da7ffb8132be7b8": 2,
+      "6745c99aace12a06fcb5c1fc": 2,
+      "66740959ccd38d189b9d61cc": 1,
+      "67bc7af2ed29fc2b4b8ab0c6": 1,
+      "63a9ad64655ec5555b4aaa2f": 1,
+      "63bd651d0973ec761709c257": 1,
+      "6a884c83c20d13b52131c026": 1,
+      "69e8b5c7e33c2609afa25ba4": 1,
+      "6a763d763f1016d744cbef8d": 1
+     },
+     "example": "66740959ccd38d189b9d61cc"
+    },
+    "target": {
+     "count": 13,
+     "types": {
+      "string": 13
+     },
+     "values": {
+      "Final_flare_btr_2": 3,
+      "Final_flare_btr": 2,
+      "NosQuests_5_Flaer": 1,
+      "jaegar_collection_point_rezerve_base_flare": 1,
+      "quest_zone_flyer_ticket": 1,
+      "quest_zone_keeper4_flare": 1,
+      "quest_zone_last_flare": 1,
+      "customs_unlock_lightkeeper_flare": 1,
+      "flaer_transit_to_rezerve": 1,
+      "lighthouse_flare_house": 1
+     },
+     "example": "NosQuests_5_Flaer"
+    }
+   }
+  },
+  "subtask:Location": {
+   "count": 239,
+   "where": {
+    "Fail": 20,
+    "AvailableForFinish": 219
+   },
+   "keys": {
+    "conditionType": {
+     "count": 239,
+     "types": {
+      "string": 239
+     },
+     "values": {
+      "Location": 239
+     },
+     "example": "Location"
+    },
+    "dynamicLocale": {
+     "count": 239,
+     "types": {
+      "bool": 239
+     },
+     "values": {
+      "false": 239
+     },
+     "example": false
+    },
+    "id": {
+     "count": 239,
+     "types": {
+      "string": 239
+     },
+     "example": "69bd6a40b8afd15af6dcefb4"
+    },
+    "target": {
+     "count": 239,
+     "types": {
+      "list": 239
+     },
+     "values": {
+      "Lighthouse": 45,
+      "Woods": 41,
+      "RezervBase": 36,
+      "TarkovStreets": 36,
+      "Shoreline": 33,
+      "bigmap": 32,
+      "Interchange": 29,
+      "Sandbox_high": 25,
+      "Sandbox": 24,
+      "laboratory": 22,
+      "laboratory_dark": 17,
+      "factory4_day": 14,
+      "factory4_night": 13,
+      "Terminal": 8,
+      "Sandbox_start": 5,
+      "laboratory_event": 5,
+      "factory_event": 4,
+      "develop": 2,
+      "Labyrinth": 2,
+      "Icebreaker": 1
+     },
+     "example": [
+      "Interchange"
+     ]
+    }
+   }
+  },
+  "subtask:Shots": {
+   "count": 3,
+   "where": {
+    "Fail": 1,
+    "AvailableForFinish": 2
+   },
+   "keys": {
+    "bodyPart": {
+     "count": 3,
+     "types": {
+      "list": 3
+     },
+     "values": {
+      "LeftLeg": 1,
+      "RightLeg": 1,
+      "Head": 1
+     },
+     "example": [
+      "LeftLeg",
+      "RightLeg"
+     ]
+    },
+    "compareMethod": {
+     "count": 3,
+     "types": {
+      "string": 3
+     },
+     "values": {
+      ">=": 3
+     },
+     "example": ">="
+    },
+    "conditionType": {
+     "count": 3,
+     "types": {
+      "string": 3
+     },
+     "values": {
+      "Shots": 3
+     },
+     "example": "Shots"
+    },
+    "daytime": {
+     "count": 3,
+     "types": {
+      "object": 3
+     },
+     "example": {
+      "from": 0,
+      "to": 0
+     }
+    },
+    "distance": {
+     "count": 3,
+     "types": {
+      "object": 3
+     },
+     "example": {
+      "value": 0,
+      "compareMethod": ">="
+     }
+    },
+    "dynamicLocale": {
+     "count": 3,
+     "types": {
+      "bool": 3
+     },
+     "values": {
+      "false": 3
+     },
+     "example": false
+    },
+    "enemyEquipmentExclusive": {
+     "count": 3,
+     "types": {
+      "list": 3
+     }
+    },
+    "enemyEquipmentInclusive": {
+     "count": 3,
+     "types": {
+      "list": 3
+     }
+    },
+    "enemyHealthBuffs": {
+     "count": 3,
+     "types": {
+      "list": 3
+     }
+    },
+    "enemyHealthEffects": {
+     "count": 3,
+     "types": {
+      "list": 3
+     }
+    },
+    "id": {
+     "count": 3,
+     "types": {
+      "string": 3
+     },
+     "values": {
+      "664b2eec7f1f3801a3bf102b": 1,
+      "5bd983f286f7740ab2382707": 1,
+      "5bd9948586f774035c4877f4": 1
+     },
+     "example": "664b2eec7f1f3801a3bf102b"
+    },
+    "resetOnSessionEnd": {
+     "count": 3,
+     "types": {
+      "bool": 3
+     },
+     "values": {
+      "false": 3
+     },
+     "example": false
+    },
+    "savageRole": {
+     "count": 3,
+     "types": {
+      "list": 3
+     },
+     "values": {
+      "bossBoar": 1,
+      "bossKolontay": 1
+     },
+     "example": [
+      "bossBoar",
+      "bossKolontay"
+     ]
+    },
+    "target": {
+     "count": 3,
+     "types": {
+      "string": 3
+     },
+     "values": {
+      "Any": 2,
+      "Savage": 1
+     },
+     "example": "Savage"
+    },
+    "value": {
+     "count": 3,
+     "types": {
+      "int": 3
+     },
+     "values": {
+      "1": 2,
+      "0": 1
+     },
+     "example": 0
+    },
+    "weapon": {
+     "count": 3,
+     "types": {
+      "list": 3
+     },
+     "values": {
+      "55801eed4bdc2d89578b4588": 2,
+      "5de652c31b7e3716273428be": 2,
+      "588892092459774ac91d4b11": 2,
+      "5ae08f0a5acfc408fb1398a1": 2,
+      "5df24cf80dee1b22f862e9bc": 2,
+      "5bfea6e90db834001b7347f3": 2,
+      "5bfd297f0db834001a669119": 2,
+      "61f7c9e189e6fb1a5e3ea78d": 2,
+      "627e14b21713922ded6f2c15": 2,
+      "67c6de3ce39861860909e8e5": 2,
+      "673cab3e03c6a20581028bc1": 2
+     }
+    },
+    "weaponCaliber": {
+     "count": 3,
+     "types": {
+      "list": 3
+     }
+    },
+    "weaponModsExclusive": {
+     "count": 3,
+     "types": {
+      "list": 3
+     }
+    },
+    "weaponModsInclusive": {
+     "count": 3,
+     "types": {
+      "list": 3
+     }
+    }
+   }
+  },
+  "subtask:Time": {
+   "count": 2,
+   "where": {
+    "Fail": 1,
+    "AvailableForFinish": 1
+   },
+   "keys": {
+    "compareMethod": {
+     "count": 2,
+     "types": {
+      "string": 2
+     },
+     "values": {
+      ">=": 2
+     },
+     "example": ">="
+    },
+    "conditionType": {
+     "count": 2,
+     "types": {
+      "string": 2
+     },
+     "values": {
+      "Time": 2
+     },
+     "example": "Time"
+    },
+    "dynamicLocale": {
+     "count": 2,
+     "types": {
+      "bool": 2
+     },
+     "values": {
+      "false": 2
+     },
+     "example": false
+    },
+    "id": {
+     "count": 2,
+     "types": {
+      "string": 2
+     },
+     "values": {
+      "68efe31c81e75c42831065f8": 1,
+      "67dc3951e32d3b1c109b959b": 1
+     },
+     "example": "68efe31c81e75c42831065f8"
+    },
+    "value": {
+     "count": 2,
+     "types": {
+      "int": 2
+     },
+     "values": {
+      "420": 1,
+      "1": 1
+     },
+     "example": 420
+    }
+   }
+  },
+  "subtask:UseItem": {
+   "count": 1,
+   "where": {
+    "Fail": 1
+   },
+   "keys": {
+    "compareMethod": {
+     "count": 1,
+     "types": {
+      "string": 1
+     },
+     "values": {
+      ">=": 1
+     },
+     "example": ">="
+    },
+    "conditionType": {
+     "count": 1,
+     "types": {
+      "string": 1
+     },
+     "values": {
+      "UseItem": 1
+     },
+     "example": "UseItem"
+    },
+    "dynamicLocale": {
+     "count": 1,
+     "types": {
+      "bool": 1
+     },
+     "values": {
+      "false": 1
+     },
+     "example": false
+    },
+    "id": {
+     "count": 1,
+     "types": {
+      "string": 1
+     },
+     "values": {
+      "5d25d14786f77409de05b575": 1
+     },
+     "example": "5d25d14786f77409de05b575"
+    },
+    "target": {
+     "count": 1,
+     "types": {
+      "list": 1
+     }
+    },
+    "value": {
+     "count": 1,
+     "types": {
+      "int": 1
+     },
+     "values": {
+      "1": 1
+     },
+     "example": 1
+    }
+   }
+  },
+  "subtask:VisitPlace": {
+   "count": 348,
+   "where": {
+    "AvailableForFinish": 348
+   },
+   "keys": {
+    "conditionType": {
+     "count": 348,
+     "types": {
+      "string": 348
+     },
+     "values": {
+      "VisitPlace": 348
+     },
+     "example": "VisitPlace"
+    },
+    "dynamicLocale": {
+     "count": 348,
+     "types": {
+      "bool": 348
+     },
+     "values": {
+      "false": 348
+     },
+     "example": false
+    },
+    "id": {
+     "count": 348,
+     "types": {
+      "string": 348
+     },
+     "example": "68dbbdd0d085ce7dd3fef703"
+    },
+    "target": {
+     "count": 348,
+     "types": {
+      "string": 348
+     },
+     "example": "batya_0_visit"
+    },
+    "value": {
+     "count": 348,
+     "types": {
+      "int": 348
+     },
+     "values": {
+      "1": 348
+     },
+     "example": 1
+    }
+   }
+  },
+  "task:CompletableItem": {
+   "count": 111,
+   "where": {
+    "AvailableForFinish": 85,
+    "AvailableForStart": 7,
+    "AutoStart": 19
+   },
+   "keys": {
+    "conditionType": {
+     "count": 111,
+     "types": {
+      "string": 111
+     },
+     "values": {
+      "CompletableItem": 111
+     },
+     "example": "CompletableItem"
+    },
+    "dynamicLocale": {
+     "count": 111,
+     "types": {
+      "bool": 111
+     },
+     "values": {
+      "false": 111
+     },
+     "example": false
+    },
+    "globalQuestCounterId": {
+     "count": 111,
+     "types": {
+      "string": 111
+     },
+     "values": {
+      "": 111
+     }
+    },
+    "id": {
+     "count": 111,
+     "types": {
+      "string": 111
+     },
+     "example": "68f80635b5ab4fc6109669b8"
+    },
+    "index": {
+     "count": 111,
+     "types": {
+      "int": 111
+     },
+     "values": {
+      "0": 33,
+      "1": 26,
+      "2": 14,
+      "3": 11,
+      "9": 4,
+      "12": 4,
+      "5": 4,
+      "6": 3,
+      "4": 2,
+      "10": 2,
+      "13": 2,
+      "7": 2,
+      "8": 2,
+      "11": 1,
+      "24": 1
+     },
+     "example": 1
+    },
+    "isCompleted": {
+     "count": 111,
+     "types": {
+      "bool": 111
+     },
+     "values": {
+      "true": 111
+     },
+     "example": true
+    },
+    "parentId": {
+     "count": 111,
+     "types": {
+      "string": 111
+     },
+     "values": {
+      "": 96,
+      "68f3c48fd6712209faa7b385": 2,
+      "694a79ac3b98590cfb8423b0": 2,
+      "68dbfc3fa283629c9270d9be": 1,
+      "67e561c8975a2620b00b388f": 1,
+      "68f11ad800eefa59290cede0": 1,
+      "68f10c6d450cc4e461d7d95b": 1,
+      "679cdee4ce3a208fee0ad65a": 1,
+      "68f7eadf2379685b4546303d": 1,
+      "69bab59e8e59c8f34c271c22": 1,
+      "69bbfae89ce356593c0e2f47": 1,
+      "68f7a7fbabca3a38ef6bf614": 1,
+      "68f770da29332b61f757d029": 1,
+      "68f7f2b129f6df3a5985f7cc": 1
+     },
+     "example": "68dbfc3fa283629c9270d9be"
+    },
+    "props": {
+     "count": 111,
+     "types": {
+      "object": 111
+     }
+    },
+    "questNoteId": {
+     "count": 51,
+     "types": {
+      "string": 51
+     },
+     "example": "69001ca05d8e37f04d0ae9f6"
+    },
+    "target": {
+     "count": 111,
+     "types": {
+      "string": 111
+     },
+     "example": "68dbc04cd700686fbf0d77bd"
+    }
+   }
+  },
+  "task:CounterCreator": {
+   "count": 766,
+   "where": {
+    "AvailableForFinish": 725,
+    "Fail": 41
+   },
+   "keys": {
+    "completeInSeconds": {
+     "count": 766,
+     "types": {
+      "int": 766
+     },
+     "values": {
+      "0": 766
+     },
+     "example": 0
+    },
+    "conditionType": {
+     "count": 766,
+     "types": {
+      "string": 766
+     },
+     "values": {
+      "CounterCreator": 766
+     },
+     "example": "CounterCreator"
+    },
+    "doNotResetIfCounterCompleted": {
+     "count": 766,
+     "types": {
+      "bool": 766
+     },
+     "values": {
+      "false": 765,
+      "true": 1
+     },
+     "example": false
+    },
+    "dynamicLocale": {
+     "count": 766,
+     "types": {
+      "bool": 766
+     },
+     "values": {
+      "false": 766
+     },
+     "example": false
+    },
+    "globalQuestCounterId": {
+     "count": 766,
+     "types": {
+      "string": 766
+     },
+     "values": {
+      "": 766
+     }
+    },
+    "id": {
+     "count": 766,
+     "types": {
+      "string": 766
+     },
+     "example": "68dbbd13c43c0b0cd18ae2f0"
+    },
+    "index": {
+     "count": 766,
+     "types": {
+      "int": 766
+     },
+     "values": {
+      "0": 318,
+      "1": 133,
+      "2": 76,
+      "4": 58,
+      "3": 51,
+      "5": 31,
+      "7": 19,
+      "6": 15,
+      "9": 11,
+      "8": 11,
+      "11": 9,
+      "10": 6,
+      "12": 4,
+      "15": 4,
+      "16": 4,
+      "14": 4,
+      "13": 2,
+      "18": 2,
+      "20": 2,
+      "17": 1,
+      "23": 1,
+      "19": 1,
+      "24": 1,
+      "22": 1,
+      "21": 1
+     },
+     "example": 0
+    },
+    "isNecessary": {
+     "count": 766,
+     "types": {
+      "bool": 766
+     },
+     "values": {
+      "false": 766
+     },
+     "example": false
+    },
+    "isNotGroupProgress": {
+     "count": 730,
+     "types": {
+      "bool": 730
+     },
+     "values": {
+      "false": 680,
+      "true": 50
+     },
+     "example": false
+    },
+    "isResetOnConditionFailed": {
+     "count": 766,
+     "types": {
+      "bool": 766
+     },
+     "values": {
+      "false": 765,
+      "true": 1
+     },
+     "example": false
+    },
+    "oneSessionOnly": {
+     "count": 766,
+     "types": {
+      "bool": 766
+     },
+     "values": {
+      "false": 622,
+      "true": 144
+     },
+     "example": false
+    },
+    "parentId": {
+     "count": 766,
+     "types": {
+      "string": 766
+     },
+     "example": "69bd6bcb78ea678bd3d84907"
+    },
+    "props": {
+     "count": 766,
+     "types": {
+      "object": 766
+     }
+    },
+    "questNoteId": {
+     "count": 77,
+     "types": {
+      "string": 77
+     },
+     "example": "69001ca3384a9902240dee5f"
+    },
+    "type": {
+     "count": 766,
+     "types": {
+      "string": 766
+     },
+     "values": {
+      "Elimination": 227,
+      "Completion": 216,
+      "Exploration": 199,
+      "Discover": 121,
+      "Experience": 2,
+      "Skill": 1
+     },
+     "example": "Discover"
+    },
+    "value": {
+     "count": 766,
+     "types": {
+      "int": 766
+     },
+     "values": {
+      "1": 540,
+      "10": 41,
+      "5": 38,
+      "15": 29,
+      "3": 23,
+      "2": 20,
+      "20": 15,
+      "30": 12,
+      "6": 9,
+      "12": 8,
+      "100": 6,
+      "4": 5,
+      "7": 5,
+      "40": 4,
+      "25": 4,
+      "8": 3,
+      "50": 2,
+      "36": 1,
+      "75": 1
+     },
+     "example": 1
+    }
+   }
+  },
+  "task:FindItem": {
+   "count": 405,
+   "where": {
+    "AvailableForFinish": 405
+   },
+   "keys": {
+    "conditionType": {
+     "count": 405,
+     "types": {
+      "string": 405
+     },
+     "values": {
+      "FindItem": 405
+     },
+     "example": "FindItem"
+    },
+    "countInRaid": {
+     "count": 405,
+     "types": {
+      "bool": 405
+     },
+     "values": {
+      "false": 405
+     },
+     "example": false
+    },
+    "dogtagLevel": {
+     "count": 405,
+     "types": {
+      "int": 405
+     },
+     "values": {
+      "0": 405
+     },
+     "example": 0
+    },
+    "dynamicLocale": {
+     "count": 405,
+     "types": {
+      "bool": 405
+     },
+     "values": {
+      "false": 405
+     },
+     "example": false
+    },
+    "globalQuestCounterId": {
+     "count": 405,
+     "types": {
+      "string": 405
+     },
+     "values": {
+      "": 405
+     }
+    },
+    "id": {
+     "count": 405,
+     "types": {
+      "string": 405
+     },
+     "example": "68d96f18db23209479591843"
+    },
+    "includeEquipment": {
+     "count": 405,
+     "types": {
+      "bool": 405
+     },
+     "values": {
+      "true": 405
+     },
+     "example": true
+    },
+    "index": {
+     "count": 405,
+     "types": {
+      "int": 405
+     },
+     "values": {
+      "0": 145,
+      "2": 68,
+      "1": 59,
+      "4": 31,
+      "3": 29,
+      "6": 13,
+      "8": 11,
+      "5": 10,
+      "10": 6,
+      "12": 5,
+      "13": 4,
+      "7": 3,
+      "21": 3,
+      "14": 2,
+      "24": 2,
+      "19": 2,
+      "22": 2,
+      "23": 2,
+      "20": 2,
+      "11": 1,
+      "16": 1,
+      "15": 1,
+      "17": 1,
+      "18": 1,
+      "9": 1
+     },
+     "example": 0
+    },
+    "isEncoded": {
+     "count": 405,
+     "types": {
+      "bool": 405
+     },
+     "values": {
+      "false": 402,
+      "true": 3
+     },
+     "example": false
+    },
+    "maxDurability": {
+     "count": 405,
+     "types": {
+      "int": 405
+     },
+     "values": {
+      "100": 405
+     },
+     "example": 100
+    },
+    "minDurability": {
+     "count": 405,
+     "types": {
+      "int": 405
+     },
+     "values": {
+      "0": 405
+     },
+     "example": 0
+    },
+    "onlyFoundInRaid": {
+     "count": 405,
+     "types": {
+      "bool": 405
+     },
+     "values": {
+      "false": 279,
+      "true": 126
+     },
+     "example": false
+    },
+    "parentId": {
+     "count": 405,
+     "types": {
+      "string": 405
+     },
+     "example": "68f80635b5ab4fc6109669b8"
+    },
+    "props": {
+     "count": 405,
+     "types": {
+      "object": 405
+     }
+    },
+    "questNoteId": {
+     "count": 48,
+     "types": {
+      "string": 48
+     },
+     "values": {
+      "69077af5a7472ace3f0ddde7": 4,
+      "69077bf270d79291a9084df8": 4,
+      "69077c68248b37f5730657f3": 4,
+      "69077c90a7472ace3f0dddeb": 4,
+      "6907afb8504c177fd607d865": 1,
+      "6907af52e556032c5b0a3519": 1,
+      "69125ffda367f27ab60f8623": 1,
+      "69126005ec72e1b67a0ace6c": 1,
+      "6912600fc03e1e024902a3a3": 1,
+      "69126017916d21e0760256c2": 1,
+      "691260f11d8f00662d0d454d": 1,
+      "690ccaf874d30ccc180d77fe": 1,
+      "68e4ed2239667d2d6c004542": 1,
+      "690cc149534225d94e0b2786": 1,
+      "6911df20a48acf3fc00bd731": 1,
+      "6911df2835dd7177c70e3ce5": 1,
+      "6907b0ba0042d8513200b6cd": 1,
+      "690cca6453ed7944751011a1": 1,
+      "68cc6bae09674594fc070ee6": 1,
+      "6911df505a0775c4980ff42e": 1,
+      "68cc6c8f7d70b6a2ec06b2b1": 1,
+      "68cc6ca5410c3a0f300e2bc7": 1,
+      "69016bcdfe0d0d093008c3bd": 1,
+      "68cc6cbd661b151789017c3a": 1,
+      "6907b04d23305ffa87025b4e": 1,
+      "68cc6c40661b151789017c37": 1,
+      "6907b4bbe84f9ce9740d5825": 1,
+      "69e722c42f1585b33d05e470": 1,
+      "69e725ef95e1c3facb0cac92": 1,
+      "69e724c295e1c3facb0cac8e": 1,
+      "69e7249905e03ae28801ebb2": 1,
+      "69e749e48ae14d795f09d2a4": 1,
+      "690fd6c5d1930d6fd5081b3d": 1,
+      "690fd71a031898896a00f2f1": 1,
+      "69e6bdc074accf8d7e0c802e": 1,
+      "690ff1b6d1930d6fd5081b65": 1
+     },
+     "example": "6907afb8504c177fd607d865"
+    },
+    "target": {
+     "count": 405,
+     "types": {
+      "list": 405
+     },
+     "example": [
+      "68dbc04cd700686fbf0d77bd"
+     ]
+    },
+    "value": {
+     "count": 405,
+     "types": {
+      "int": 405
+     },
+     "values": {
+      "1": 295,
+      "5": 23,
+      "2": 22,
+      "3": 17,
+      "10": 14,
+      "4": 11,
+      "2500": 3,
+      "15": 2,
+      "8": 2,
+      "20": 2,
+      "100": 2,
+      "250000": 1,
+      "6": 1,
+      "12": 1,
+      "2000": 1,
+      "0": 1,
+      "8000": 1,
+      "5000000": 1,
+      "7": 1,
+      "40": 1,
+      "200": 1,
+      "300000000": 1,
+      "1000000": 1
+     },
+     "example": 1
+    }
+   }
+  },
+  "task:GlobalVariableValue": {
+   "count": 358,
+   "where": {
+    "AvailableForStart": 192,
+    "AvailableForFinish": 134,
+    "Fail": 32
+   },
+   "keys": {
+    "compareMethod": {
+     "count": 358,
+     "types": {
+      "string": 358
+     },
+     "values": {
+      ">=": 263,
+      "==": 91,
+      ">": 4
+     },
+     "example": ">="
+    },
+    "conditionType": {
+     "count": 358,
+     "types": {
+      "string": 358
+     },
+     "values": {
+      "GlobalVariableValue": 358
+     },
+     "example": "GlobalVariableValue"
+    },
+    "dynamicLocale": {
+     "count": 358,
+     "types": {
+      "bool": 358
+     },
+     "values": {
+      "false": 358
+     },
+     "example": false
+    },
+    "globalQuestCounterId": {
+     "count": 358,
+     "types": {
+      "string": 358
+     },
+     "values": {
+      "": 358
+     }
+    },
+    "id": {
+     "count": 358,
+     "types": {
+      "string": 358
+     },
+     "example": "68dfd6d220b777b168d7ef72"
+    },
+    "index": {
+     "count": 358,
+     "types": {
+      "int": 358
+     },
+     "values": {
+      "0": 262,
+      "1": 46,
+      "2": 13,
+      "4": 12,
+      "3": 9,
+      "5": 6,
+      "9": 2,
+      "10": 2,
+      "13": 2,
+      "6": 1,
+      "14": 1,
+      "11": 1,
+      "12": 1
+     },
+     "example": 0
+    },
+    "parentId": {
+     "count": 358,
+     "types": {
+      "string": 358
+     },
+     "values": {
+      "": 351,
+      "68e3aa759490da153915d7bb": 1,
+      "5c0bc32986f7743e4d1002d2": 1,
+      "5c12320586f77437e44bcb15": 1,
+      "5c0bc43e86f7744794440ba5": 1,
+      "68f0154a0066922971815219": 1,
+      "694a79ac3b98590cfb8423b0": 1,
+      "68ed33f6f90ed85b11a0b85d": 1
+     },
+     "example": "68e3aa759490da153915d7bb"
+    },
+    "props": {
+     "count": 358,
+     "types": {
+      "object": 358
+     }
+    },
+    "questNoteId": {
+     "count": 20,
+     "types": {
+      "string": 20
+     },
+     "values": {
+      "68cc0dae2bdcc15c010c2673": 1,
+      "68cc0f7ddabf984a73078e46": 1,
+      "6907b0130042d8513200b6c7": 1,
+      "68ffff6cbe226570590ca28a": 1,
+      "68e4ed2e2411dc8de20ba1bb": 1,
+      "6908075515af5fbdd50a87c6": 1,
+      "68cc6b94be134906dc0f3c3b": 1,
+      "6911df58972bd373980a4c9d": 1,
+      "68cc3ad4ca620f42260128c5": 1,
+      "68cc3a70e807a020390484b0": 1,
+      "6907b2ca0042d8513200b6d6": 1,
+      "6907b2c3e556032c5b0a351f": 1,
+      "68ffffe55b2af7f913036726": 1,
+      "68e4ea5c793f60590607f954": 1,
+      "6907b286267c30d8c3020e3c": 1,
+      "69e72c7805e03ae28801ebbb": 1,
+      "69e72ab8e7fd14ccad0a5776": 1,
+      "69e74ff1fdb60760e50f467b": 1,
+      "68e4ee8339667d2d6c004549": 1,
+      "690ff1ab64bc90f0cc02a125": 1
+     },
+     "example": "68cc0dae2bdcc15c010c2673"
+    },
+    "showCounter": {
+     "count": 358,
+     "types": {
+      "bool": 358
+     },
+     "values": {
+      "false": 354,
+      "true": 4
+     },
+     "example": false
+    },
+    "target": {
+     "count": 358,
+     "types": {
+      "string": 358
+     },
+     "example": "68c81cf8d242d0b184959530"
+    },
+    "value": {
+     "count": 358,
+     "types": {
+      "int": 358
+     },
+     "values": {
+      "1": 179,
+      "3": 67,
+      "2": 58,
+      "5": 20,
+      "4": 19,
+      "0": 9,
+      "36": 2,
+      "10": 1,
+      "8": 1,
+      "11": 1,
+      "15": 1
+     },
+     "example": 1
+    }
+   }
+  },
+  "task:HandoverItem": {
+   "count": 467,
+   "where": {
+    "AvailableForFinish": 467
+   },
+   "keys": {
+    "conditionType": {
+     "count": 467,
+     "types": {
+      "string": 467
+     },
+     "values": {
+      "HandoverItem": 467
+     },
+     "example": "HandoverItem"
+    },
+    "dogtagLevel": {
+     "count": 467,
+     "types": {
+      "int": 467
+     },
+     "values": {
+      "0": 464,
+      "20": 2,
+      "30": 1
+     },
+     "example": 0
+    },
+    "dynamicLocale": {
+     "count": 467,
+     "types": {
+      "bool": 467
+     },
+     "values": {
+      "false": 467
+     },
+     "example": false
+    },
+    "globalQuestCounterId": {
+     "count": 467,
+     "types": {
+      "string": 467
+     },
+     "values": {
+      "": 467
+     }
+    },
+    "id": {
+     "count": 467,
+     "types": {
+      "string": 467
+     },
+     "example": "65817bf31404f3565aef9fec"
+    },
+    "includeEquipment": {
+     "count": 467,
+     "types": {
+      "bool": 467
+     },
+     "values": {
+      "true": 466,
+      "false": 1
+     },
+     "example": true
+    },
+    "index": {
+     "count": 467,
+     "types": {
+      "int": 467
+     },
+     "example": 1
+    },
+    "isEncoded": {
+     "count": 467,
+     "types": {
+      "bool": 467
+     },
+     "values": {
+      "false": 467
+     },
+     "example": false
+    },
+    "maxDurability": {
+     "count": 467,
+     "types": {
+      "int": 467
+     },
+     "values": {
+      "100": 467
+     },
+     "example": 100
+    },
+    "minDurability": {
+     "count": 467,
+     "types": {
+      "int": 467
+     },
+     "values": {
+      "0": 467
+     },
+     "example": 0
+    },
+    "onlyFoundInRaid": {
+     "count": 467,
+     "types": {
+      "bool": 467
+     },
+     "values": {
+      "true": 255,
+      "false": 212
+     },
+     "example": true
+    },
+    "parentId": {
+     "count": 467,
+     "types": {
+      "string": 467
+     },
+     "values": {
+      "": 459,
+      "69c2aa3bbc7740b84d356cf5": 7,
+      "5968ed3186f77420d2328013": 1
+     },
+     "example": "5968ed3186f77420d2328013"
+    },
+    "props": {
+     "count": 467,
+     "types": {
+      "object": 467
+     }
+    },
+    "target": {
+     "count": 467,
+     "types": {
+      "list": 467
+     }
+    },
+    "value": {
+     "count": 467,
+     "types": {
+      "int": 467
+     },
+     "values": {
+      "1": 261,
+      "2": 43,
+      "3": 34,
+      "5": 34,
+      "10": 22,
+      "15": 13,
+      "4": 13,
+      "30": 9,
+      "1000000": 5,
+      "20": 5,
+      "50": 4,
+      "8": 3,
+      "12": 3,
+      "50000": 2,
+      "8000": 2,
+      "2000": 2,
+      "7": 2,
+      "250000": 1,
+      "6": 1,
+      "400000": 1,
+      "5000": 1,
+      "5000000": 1,
+      "40": 1,
+      "4500": 1,
+      "100": 1,
+      "200": 1,
+      "300000000": 1
+     },
+     "example": 3
+    }
+   }
+  },
+  "task:HasItem": {
+   "count": 5,
+   "where": {
+    "AvailableForFinish": 5
+   },
+   "keys": {
+    "conditionType": {
+     "count": 5,
+     "types": {
+      "string": 5
+     },
+     "values": {
+      "HasItem": 5
+     },
+     "example": "HasItem"
+    },
+    "dogtagLevel": {
+     "count": 5,
+     "types": {
+      "int": 5
+     },
+     "values": {
+      "0": 5
+     },
+     "example": 0
+    },
+    "dynamicLocale": {
+     "count": 5,
+     "types": {
+      "bool": 5
+     },
+     "values": {
+      "false": 5
+     },
+     "example": false
+    },
+    "globalQuestCounterId": {
+     "count": 5,
+     "types": {
+      "string": 5
+     },
+     "values": {
+      "": 5
+     }
+    },
+    "id": {
+     "count": 5,
+     "types": {
+      "string": 5
+     },
+     "values": {
+      "68f18b76d82c053a7f76e1cc": 1,
+      "68f54deb15aa37c3fa481760": 1,
+      "68f18ec21b1bc11a020ef721": 1,
+      "68f21bfb285e72b29aceb369": 1,
+      "68f54985ae1012062adc63ec": 1
+     },
+     "example": "68f18b76d82c053a7f76e1cc"
+    },
+    "index": {
+     "count": 5,
+     "types": {
+      "int": 5
+     },
+     "values": {
+      "3": 3,
+      "1": 2
+     },
+     "example": 1
+    },
+    "isEncoded": {
+     "count": 5,
+     "types": {
+      "bool": 5
+     },
+     "values": {
+      "false": 5
+     },
+     "example": false
+    },
+    "maxDurability": {
+     "count": 5,
+     "types": {
+      "int": 5
+     },
+     "values": {
+      "100": 5
+     },
+     "example": 100
+    },
+    "minDurability": {
+     "count": 5,
+     "types": {
+      "int": 5
+     },
+     "values": {
+      "0": 5
+     },
+     "example": 0
+    },
+    "onlyFoundInRaid": {
+     "count": 5,
+     "types": {
+      "bool": 5
+     },
+     "values": {
+      "false": 5
+     },
+     "example": false
+    },
+    "parentId": {
+     "count": 5,
+     "types": {
+      "string": 5
+     },
+     "values": {
+      "67bdf920f72ddfffed2b9b8d": 2,
+      "67c988668585eba7b02ad803": 1,
+      "67c0962136210155d9b10db1": 1,
+      "681884133568c5b5e364acfe": 1
+     },
+     "example": "67bdf920f72ddfffed2b9b8d"
+    },
+    "props": {
+     "count": 5,
+     "types": {
+      "object": 5
+     }
+    },
+    "questNoteId": {
+     "count": 4,
+     "types": {
+      "string": 4
+     },
+     "values": {
+      "6907b4a6267c30d8c3020e43": 1,
+      "690fd83b042aff6f5d0953d7": 1,
+      "69077a4c4396544d140a47c3": 1,
+      "690ff6aabd850a33b305fbef": 1
+     },
+     "example": "6907b4a6267c30d8c3020e43"
+    },
+    "target": {
+     "count": 5,
+     "types": {
+      "list": 5
+     },
+     "values": {
+      "67c033fd0610e91bea056998": 1,
+      "67c033719dacd7c19f0f9f46": 1,
+      "68f77d874ea3f761790e8c05": 1,
+      "67c04dac9320f644db06f45c": 1,
+      "68f213f8ea61d1803707cf7a": 1,
+      "67c04a6f9152fbdfa306cc66": 1
+     },
+     "example": [
+      "67c033fd0610e91bea056998"
+     ]
+    },
+    "value": {
+     "count": 5,
+     "types": {
+      "int": 5
+     },
+     "values": {
+      "1": 5
+     },
+     "example": 1
+    }
+   }
+  },
+  "task:HideoutArea": {
+   "count": 6,
+   "where": {
+    "AvailableForFinish": 6
+   },
+   "keys": {
+    "areaType": {
+     "count": 6,
+     "types": {
+      "int": 6
+     },
+     "values": {
+      "11": 4,
+      "18": 1,
+      "20": 1
+     },
+     "example": 11
+    },
+    "compareMethod": {
+     "count": 6,
+     "types": {
+      "string": 6
+     },
+     "values": {
+      ">=": 6
+     },
+     "example": ">="
+    },
+    "conditionType": {
+     "count": 6,
+     "types": {
+      "string": 6
+     },
+     "values": {
+      "HideoutArea": 6
+     },
+     "example": "HideoutArea"
+    },
+    "dynamicLocale": {
+     "count": 6,
+     "types": {
+      "bool": 6
+     },
+     "values": {
+      "false": 6
+     },
+     "example": false
+    },
+    "globalQuestCounterId": {
+     "count": 6,
+     "types": {
+      "string": 6
+     },
+     "values": {
+      "": 6
+     }
+    },
+    "id": {
+     "count": 6,
+     "types": {
+      "string": 6
+     },
+     "values": {
+      "69d3a6dcf5526075d46e52a0": 1,
+      "68e3ce5660b161e1202ef2f0": 1,
+      "68cd75b551a1ee3476a9605c": 1,
+      "68e1a08f692972cada85faa5": 1,
+      "68f0cfd10cac71bba872ec3e": 1,
+      "68e6a79bd472a1082654749c": 1
+     },
+     "example": "69d3a6dcf5526075d46e52a0"
+    },
+    "index": {
+     "count": 6,
+     "types": {
+      "int": 6
+     },
+     "values": {
+      "0": 3,
+      "2": 3
+     },
+     "example": 0
+    },
+    "parentId": {
+     "count": 6,
+     "types": {
+      "string": 6
+     },
+     "values": {
+      "": 4,
+      "67bc943b38c9039da6e5a284": 1,
+      "67bc9f527b52304e9e27ee5a": 1
+     },
+     "example": "67bc943b38c9039da6e5a284"
+    },
+    "props": {
+     "count": 6,
+     "types": {
+      "object": 6
+     }
+    },
+    "questNoteId": {
+     "count": 2,
+     "types": {
+      "string": 2
+     },
+     "values": {
+      "691261271d8f00662d0d4552": 1,
+      "6907b2b84396544d140a55c0": 1
+     },
+     "example": "691261271d8f00662d0d4552"
+    },
+    "value": {
+     "count": 6,
+     "types": {
+      "int": 6
+     },
+     "values": {
+      "3": 3,
+      "1": 3
+     },
+     "example": 3
+    }
+   }
+  },
+  "task:LeaveItemAtLocation": {
+   "count": 170,
+   "where": {
+    "AvailableForFinish": 169,
+    "Fail": 1
+   },
+   "keys": {
+    "conditionType": {
+     "count": 170,
+     "types": {
+      "string": 170
+     },
+     "values": {
+      "LeaveItemAtLocation": 170
+     },
+     "example": "LeaveItemAtLocation"
+    },
+    "dogtagLevel": {
+     "count": 170,
+     "types": {
+      "int": 170
+     },
+     "values": {
+      "0": 170
+     },
+     "example": 0
+    },
+    "dynamicLocale": {
+     "count": 170,
+     "types": {
+      "bool": 170
+     },
+     "values": {
+      "false": 170
+     },
+     "example": false
+    },
+    "globalQuestCounterId": {
+     "count": 170,
+     "types": {
+      "string": 170
+     },
+     "values": {
+      "": 170
+     }
+    },
+    "id": {
+     "count": 170,
+     "types": {
+      "string": 170
+     },
+     "example": "6a5c10e883a51e292d11b976"
+    },
+    "index": {
+     "count": 170,
+     "types": {
+      "int": 170
+     },
+     "values": {
+      "1": 35,
+      "2": 35,
+      "3": 28,
+      "0": 23,
+      "4": 11,
+      "5": 7,
+      "6": 4,
+      "11": 3,
+      "7": 3,
+      "10": 2,
+      "12": 2,
+      "9": 2,
+      "8": 1,
+      "13": 1,
+      "14": 1,
+      "15": 1,
+      "16": 1,
+      "17": 1,
+      "18": 1,
+      "19": 1,
+      "20": 1,
+      "21": 1,
+      "22": 1,
+      "23": 1,
+      "24": 1,
+      "25": 1,
+      "26": 1
+     },
+     "example": 0
+    },
+    "isEncoded": {
+     "count": 170,
+     "types": {
+      "bool": 170
+     },
+     "values": {
+      "false": 170
+     },
+     "example": false
+    },
+    "maxDurability": {
+     "count": 170,
+     "types": {
+      "int": 170
+     },
+     "values": {
+      "100": 154,
+      "0": 16
+     },
+     "example": 100
+    },
+    "minDurability": {
+     "count": 170,
+     "types": {
+      "int": 170
+     },
+     "values": {
+      "0": 170
+     },
+     "example": 0
+    },
+    "onlyFoundInRaid": {
+     "count": 170,
+     "types": {
+      "bool": 170
+     },
+     "values": {
+      "false": 170
+     },
+     "example": false
+    },
+    "parentId": {
+     "count": 170,
+     "types": {
+      "string": 170
+     },
+     "values": {
+      "": 168,
+      "673f507029a1128d5c4d7498": 1,
+      "686407a72737deb604314e16": 1
+     },
+     "example": "673f507029a1128d5c4d7498"
+    },
+    "plantTime": {
+     "count": 170,
+     "types": {
+      "int": 170
+     },
+     "values": {
+      "15": 56,
+      "10": 43,
+      "20": 32,
+      "40": 11,
+      "30": 10,
+      "5": 9,
+      "60": 3,
+      "25": 3,
+      "35": 2,
+      "3": 1
+     },
+     "example": 10
+    },
+    "props": {
+     "count": 170,
+     "types": {
+      "object": 170
+     }
+    },
+    "questNoteId": {
+     "count": 3,
+     "types": {
+      "string": 3
+     },
+     "values": {
+      "690cca8e239a15bdf70fa1e6": 1,
+      "690cc7367d5c80543b03b67f": 1,
+      "69e6bdd7c4e878cd2f090c78": 1
+     },
+     "example": "690cca8e239a15bdf70fa1e6"
+    },
+    "target": {
+     "count": 170,
+     "types": {
+      "list": 170
+     },
+     "example": [
+      "59e35cbb86f7741778269d83"
+     ]
+    },
+    "value": {
+     "count": 170,
+     "types": {
+      "int": 170
+     },
+     "values": {
+      "1": 164,
+      "3": 6
+     },
+     "example": 1
+    },
+    "zoneId": {
+     "count": 3,
+     "types": {
+      "string": 3
+     },
+     "values": {
+      "nf2024_10_1": 1,
+      "nf2024_10_2": 1,
+      "nf2024_10_3": 1
+     },
+     "example": "nf2024_10_1"
+    },
+    "zoneIds": {
+     "count": 167,
+     "types": {
+      "list": 167
+     },
+     "example": [
+      "customs_medblock_leave_item"
+     ]
+    }
+   }
+  },
+  "task:Level": {
+   "count": 38,
+   "where": {
+    "AvailableForStart": 38
+   },
+   "keys": {
+    "compareMethod": {
+     "count": 38,
+     "types": {
+      "string": 38
+     },
+     "values": {
+      ">=": 38
+     },
+     "example": ">="
+    },
+    "conditionType": {
+     "count": 38,
+     "types": {
+      "string": 38
+     },
+     "values": {
+      "Level": 38
+     },
+     "example": "Level"
+    },
+    "dynamicLocale": {
+     "count": 38,
+     "types": {
+      "bool": 38
+     },
+     "values": {
+      "false": 38
+     },
+     "example": false
+    },
+    "globalQuestCounterId": {
+     "count": 38,
+     "types": {
+      "string": 38
+     },
+     "values": {
+      "": 38
+     }
+    },
+    "id": {
+     "count": 38,
+     "types": {
+      "string": 38
+     },
+     "values": {
+      "6ac3c868ea6a0194f79f7cd6": 5,
+      "68cc0fa4610a4a2efd9cdf5b": 1,
+      "5c1faac986f77410894b63f5": 1,
+      "5acf3dd886f77418d85168f2": 1,
+      "5b4f0c7b86f77479ee584ab0": 1,
+      "5acf3b9986f77418403493b5": 1,
+      "59a928be86f7747b375626be": 1,
+      "5a3a726a86f7745b18478f10": 1,
+      "5a3a718086f7745a9d6892d9": 1,
+      "5ee0d988c321a77fc55084cf": 1,
+      "5c1fd1b586f7742b3a651f74": 1,
+      "5d77a29b86f7742fa65b6600": 1,
+      "63ab1991f627f540861d1187": 1,
+      "5acf3b0986f7741bb8378499": 1,
+      "63a775bb5199ab1f7d4a7739": 1,
+      "5a3a72ba86f7745a9d6892fd": 1,
+      "63a7928710b7a13eb0159619": 1,
+      "6a706118d8b8d0bbc5c52864": 1,
+      "5acf3b8886f77418440390b6": 1,
+      "5a3a722986f7745a9e0647dc": 1,
+      "5c1fab9286f77407e903a60d": 1,
+      "5af414f286f774522f59b0d7": 1,
+      "6606b664b5c17cbf83a7507c": 1,
+      "66dace5c93e018f7c7b09ca2": 1,
+      "5c1fd5f586f7742b391bf138": 1,
+      "6a552cf0b5587472aa91e029": 1,
+      "6a9186c12f529fb5708e4706": 1,
+      "6a704154be0cfcb417fabd59": 1,
+      "61014aa1e10c48364e47a913": 1,
+      "6a70421c74e0382992607717": 1,
+      "67ebd27ad431637e88a0e3b9": 1,
+      "6aad73ddedf6e9696e0f60d6": 1,
+      "6aad73e67a336545ed0657f5": 1,
+      "6ae363d906acbaf52493c777": 1
+     },
+     "example": "68cc0fa4610a4a2efd9cdf5b"
+    },
+    "index": {
+     "count": 38,
+     "types": {
+      "int": 38
+     },
+     "values": {
+      "0": 30,
+      "1": 7,
+      "8": 1
+     },
+     "example": 0
+    },
+    "parentId": {
+     "count": 38,
+     "types": {
+      "string": 38
+     },
+     "values": {
+      "": 38
+     }
+    },
+    "props": {
+     "count": 38,
+     "types": {
+      "object": 38
+     }
+    },
+    "value": {
+     "count": 38,
+     "types": {
+      "int": 38
+     },
+     "values": {
+      "5": 6,
+      "12": 5,
+      "15": 5,
+      "35": 4,
+      "50": 3,
+      "1": 2,
+      "20": 2,
+      "30": 2,
+      "23": 1,
+      "8": 1,
+      "9": 1,
+      "17": 1,
+      "33": 1,
+      "45": 1,
+      "10": 1,
+      "25": 1,
+      "40": 1
+     },
+     "example": 1
+    }
+   }
+  },
+  "task:LocationTrigger": {
+   "count": 15,
+   "where": {
+    "AvailableForFinish": 15
+   },
+   "keys": {
+    "conditionType": {
+     "count": 15,
+     "types": {
+      "string": 15
+     },
+     "values": {
+      "LocationTrigger": 15
+     },
+     "example": "LocationTrigger"
+    },
+    "dynamicLocale": {
+     "count": 15,
+     "types": {
+      "bool": 15
+     },
+     "values": {
+      "false": 15
+     },
+     "example": false
+    },
+    "globalQuestCounterId": {
+     "count": 15,
+     "types": {
+      "string": 15
+     },
+     "values": {
+      "": 15
+     }
+    },
+    "id": {
+     "count": 15,
+     "types": {
+      "string": 15
+     },
+     "values": {
+      "68e6b9b1ecabcb4c973b2cf4": 1,
+      "68de73eb5084448b61a168df": 1,
+      "68efcc353316ee1b07b4b2ba": 1,
+      "69bab5811e7544b19ccd5e90": 1,
+      "69bbfae89ce356593c0e2f45": 1,
+      "69bbfae89ce356593c0e2f4f": 1,
+      "69bbfeb12980c03df915aa69": 1,
+      "69e5593e3f425636f1d762d9": 1,
+      "69e5594c6dd4d9e12fa3de0d": 1,
+      "69e559525afcf4e746e98e33": 1,
+      "68efcb66938e0d661e50c4ed": 1,
+      "6ac8ef20c92c7355c457faf7": 1,
+      "68de6c5bd226ef7cd231bf43": 1,
+      "68de6d7695028b5208b76f48": 1,
+      "68efc1ce6633ba911732b383": 1
+     },
+     "example": "68e6b9b1ecabcb4c973b2cf4"
+    },
+    "index": {
+     "count": 15,
+     "types": {
+      "int": 15
+     },
+     "values": {
+      "1": 5,
+      "2": 4,
+      "6": 2,
+      "4": 1,
+      "5": 1,
+      "16": 1,
+      "0": 1
+     },
+     "example": 1
+    },
+    "parentId": {
+     "count": 15,
+     "types": {
+      "string": 15
+     },
+     "values": {
+      "": 14,
+      "69bbfe405997a15939caf7c4": 1
+     },
+     "example": "69bbfe405997a15939caf7c4"
+    },
+    "props": {
+     "count": 15,
+     "types": {
+      "object": 15
+     }
+    },
+    "questNoteId": {
+     "count": 2,
+     "types": {
+      "string": 2
+     },
+     "values": {
+      "69e72bff8541f9e4fb0511c2": 1,
+      "69e74b549859bba34401178c": 1
+     },
+     "example": "69e72bff8541f9e4fb0511c2"
+    },
+    "target": {
+     "count": 15,
+     "types": {
+      "string": 15
+     },
+     "values": {
+      "terminal_not_read_card": 2,
+      "first_domofon_interaction": 1,
+      "terminal_for_hum": 1,
+      "1": 1,
+      "bomb_has_been_planted": 1,
+      "code_use": 1,
+      "fire_enter": 1,
+      "fix_element_one": 1,
+      "fix_element_02": 1,
+      "fix_element_03": 1,
+      "terminal_didnt_escape": 1,
+      "exstract_blood": 1,
+      "terminal_and_survived": 1,
+      "terminal_fall_darkness": 1
+     },
+     "example": "terminal_not_read_card"
+    },
+    "value": {
+     "count": 15,
+     "types": {
+      "int": 15
+     },
+     "values": {
+      "1": 15
+     },
+     "example": 1
+    }
+   }
+  },
+  "task:PlaceBeacon": {
+   "count": 86,
+   "where": {
+    "AvailableForFinish": 86
+   },
+   "keys": {
+    "conditionType": {
+     "count": 86,
+     "types": {
+      "string": 86
+     },
+     "values": {
+      "PlaceBeacon": 86
+     },
+     "example": "PlaceBeacon"
+    },
+    "dynamicLocale": {
+     "count": 86,
+     "types": {
+      "bool": 86
+     },
+     "values": {
+      "false": 86
+     },
+     "example": false
+    },
+    "globalQuestCounterId": {
+     "count": 86,
+     "types": {
+      "string": 86
+     },
+     "values": {
+      "": 86
+     }
+    },
+    "id": {
+     "count": 86,
+     "types": {
+      "string": 86
+     },
+     "example": "5a2806e086f774291b084041"
+    },
+    "index": {
+     "count": 86,
+     "types": {
+      "int": 86
+     },
+     "values": {
+      "0": 23,
+      "1": 21,
+      "2": 19,
+      "3": 11,
+      "5": 4,
+      "4": 2,
+      "6": 2,
+      "7": 2,
+      "8": 1,
+      "16": 1
+     },
+     "example": 0
+    },
+    "parentId": {
+     "count": 86,
+     "types": {
+      "string": 86
+     },
+     "values": {
+      "": 86
+     }
+    },
+    "plantTime": {
+     "count": 86,
+     "types": {
+      "int": 86
+     },
+     "values": {
+      "15": 40,
+      "30": 19,
+      "10": 13,
+      "40": 8,
+      "20": 6
+     },
+     "example": 30
+    },
+    "props": {
+     "count": 86,
+     "types": {
+      "object": 86
+     }
+    },
+    "target": {
+     "count": 86,
+     "types": {
+      "list": 86
+     },
+     "values": {
+      "5991b51486f77447b112d44f": 73,
+      "5ac78a9b86f7741cca0bbd8d": 9,
+      "63a0b2eabea67a6d93009e52": 4
+     },
+     "example": [
+      "5991b51486f77447b112d44f"
+     ]
+    },
+    "value": {
+     "count": 86,
+     "types": {
+      "int": 86
+     },
+     "values": {
+      "1": 86
+     },
+     "example": 1
+    },
+    "zoneId": {
+     "count": 5,
+     "types": {
+      "string": 5
+     },
+     "values": {
+      "place_SIGNAL_03_1": 1,
+      "place_SIGNAL_03_2": 1,
+      "place_SIGNAL_03_3": 1,
+      "place_peacemaker_008_2_N1": 1,
+      "place_peacemaker_008_2_N2": 1
+     },
+     "example": "place_SIGNAL_03_1"
+    },
+    "zoneIds": {
+     "count": 81,
+     "types": {
+      "list": 81
+     },
+     "example": [
+      "place_peacemaker_007_2_N2"
+     ]
+    }
+   }
+  },
+  "task:PrestigeLevel": {
+   "count": 2,
+   "where": {
+    "AvailableForStart": 2
+   },
+   "keys": {
+    "compareMethod": {
+     "count": 2,
+     "types": {
+      "string": 2
+     },
+     "values": {
+      "==": 2
+     },
+     "example": "=="
+    },
+    "conditionType": {
+     "count": 2,
+     "types": {
+      "string": 2
+     },
+     "values": {
+      "PrestigeLevel": 2
+     },
+     "example": "PrestigeLevel"
+    },
+    "dynamicLocale": {
+     "count": 2,
+     "types": {
+      "bool": 2
+     },
+     "values": {
+      "false": 2
+     },
+     "example": false
+    },
+    "gameMode": {
+     "count": 2,
+     "types": {
+      "string": 2
+     },
+     "values": {
+      "pve": 2
+     },
+     "example": "pve"
+    },
+    "globalQuestCounterId": {
+     "count": 2,
+     "types": {
+      "string": 2
+     },
+     "values": {
+      "": 2
+     }
+    },
+    "id": {
+     "count": 2,
+     "types": {
+      "string": 2
+     },
+     "values": {
+      "6762a5d52ef525a140d8bb7f": 2
+     },
+     "example": "6762a5d52ef525a140d8bb7f"
+    },
+    "index": {
+     "count": 2,
+     "types": {
+      "int": 2
+     },
+     "values": {
+      "2": 2
+     },
+     "example": 2
+    },
+    "parentId": {
+     "count": 2,
+     "types": {
+      "string": 2
+     },
+     "values": {
+      "": 2
+     }
+    },
+    "props": {
+     "count": 2,
+     "types": {
+      "object": 2
+     }
+    },
+    "value": {
+     "count": 2,
+     "types": {
+      "int": 2
+     },
+     "values": {
+      "1": 1,
+      "2": 1
+     },
+     "example": 1
+    }
+   }
+  },
+  "task:Quest": {
+   "count": 1024,
+   "where": {
+    "AvailableForStart": 526,
+    "Fail": 155,
+    "AvailableForFinish": 343
+   },
+   "keys": {
+    "availableAfter": {
+     "count": 1024,
+     "types": {
+      "int": 1024
+     },
+     "values": {
+      "0": 978,
+      "15": 14,
+      "36000": 9,
+      "600": 4,
+      "1500": 3,
+      "3600": 2,
+      "77400": 2,
+      "8100": 2,
+      "5": 2,
+      "86400": 1,
+      "1800": 1,
+      "28800": 1,
+      "39600": 1,
+      "57600": 1,
+      "19800": 1,
+      "172800": 1,
+      "7200": 1
+     },
+     "example": 0
+    },
+    "conditionType": {
+     "count": 1024,
+     "types": {
+      "string": 1024
+     },
+     "values": {
+      "Quest": 1024
+     },
+     "example": "Quest"
+    },
+    "dispersion": {
+     "count": 1024,
+     "types": {
+      "int": 1024
+     },
+     "values": {
+      "0": 1021,
+      "28800": 1,
+      "300": 1,
+      "21600": 1
+     },
+     "example": 0
+    },
+    "dynamicLocale": {
+     "count": 1024,
+     "types": {
+      "bool": 1024
+     },
+     "values": {
+      "false": 1024
+     },
+     "example": false
+    },
+    "globalQuestCounterId": {
+     "count": 1024,
+     "types": {
+      "string": 1024
+     },
+     "values": {
+      "": 1024
+     }
+    },
+    "id": {
+     "count": 1024,
+     "types": {
+      "string": 1024
+     },
+     "example": "68dea1c2b5f32a762a56bc01"
+    },
+    "index": {
+     "count": 1024,
+     "types": {
+      "int": 1024
+     },
+     "example": 0
+    },
+    "isFinisher": {
+     "count": 1024,
+     "types": {
+      "bool": 1024
+     },
+     "values": {
+      "false": 1007,
+      "true": 17
+     },
+     "example": false
+    },
+    "parentId": {
+     "count": 1024,
+     "types": {
+      "string": 1024
+     },
+     "values": {
+      "": 1017,
+      "67bc9970a23671dbdd023d3a": 2,
+      "68e79075869625375c90c382": 1,
+      "67bc885febc1b9a2446146c2": 1,
+      "68bc47ec6de448aac12c22e9": 1,
+      "67bca0d332f7486973bcabbb": 1,
+      "678f6ec00199b227bbf61473": 1
+     },
+     "example": "67bc9970a23671dbdd023d3a"
+    },
+    "props": {
+     "count": 1024,
+     "types": {
+      "object": 1024
+     }
+    },
+    "questNoteId": {
+     "count": 1,
+     "types": {
+      "string": 1
+     },
+     "values": {
+      "69e725c5600f351cd1017c0d": 1
+     },
+     "example": "69e725c5600f351cd1017c0d"
+    },
+    "status": {
+     "count": 1024,
+     "types": {
+      "list": 1024
+     },
+     "values": {
+      "4": 913,
+      "2": 98,
+      "5": 74
+     },
+     "example": [
+      4
+     ]
+    },
+    "target": {
+     "count": 1024,
+     "types": {
+      "string": 1024
+     },
+     "example": "6895bbb0e7dac53c7c08797b"
+    }
+   }
+  },
+  "task:SearchAndDestroy": {
+   "count": 5,
+   "where": {
+    "AvailableForFinish": 5
+   },
+   "keys": {
+    "conditionType": {
+     "count": 5,
+     "types": {
+      "string": 5
+     },
+     "values": {
+      "SearchAndDestroy": 5
+     },
+     "example": "SearchAndDestroy"
+    },
+    "dynamicLocale": {
+     "count": 5,
+     "types": {
+      "bool": 5
+     },
+     "values": {
+      "false": 5
+     },
+     "example": false
+    },
+    "globalQuestCounterId": {
+     "count": 5,
+     "types": {
+      "string": 5
+     },
+     "values": {
+      "": 5
+     }
+    },
+    "id": {
+     "count": 5,
+     "types": {
+      "string": 5
+     },
+     "values": {
+      "6abcdd0c71796cc33b63322a": 1,
+      "6ac6569300ca78c31645f93e": 1,
+      "6ac65751e57af8d6fc04f5c1": 1,
+      "6ac657b134935e4541ff9b44": 1,
+      "6ac65b85cc4b95f797d13cf1": 1
+     },
+     "example": "6abcdd0c71796cc33b63322a"
+    },
+    "index": {
+     "count": 5,
+     "types": {
+      "int": 5
+     },
+     "values": {
+      "1": 1,
+      "2": 1,
+      "3": 1,
+      "4": 1,
+      "5": 1
+     },
+     "example": 1
+    },
+    "parentId": {
+     "count": 5,
+     "types": {
+      "string": 5
+     },
+     "values": {
+      "": 5
+     }
+    },
+    "props": {
+     "count": 5,
+     "types": {
+      "object": 5
+     }
+    },
+    "target": {
+     "count": 5,
+     "types": {
+      "list": 5
+     },
+     "values": {
+      "woods_destroy_camera_01": 1,
+      "woods_destroy_camera_02": 1,
+      "customs_destroy_camera_01": 1,
+      "customs_destroy_camera_02": 1,
+      "customs_destroy_camera_03": 1,
+      "lighthouse_destroy_camera_01": 1,
+      "lighthouse_destroy_camera_02": 1,
+      "lighthouse_destroy_camera_03": 1,
+      "rezerve_destroy_camera_01": 1,
+      "rezerve_destroy_camera_02": 1,
+      "rezerve_destroy_camera_03": 1,
+      "shoreline_destroy_camera_01": 1,
+      "shoreline_destroy_camera_02": 1,
+      "shoreline_destroy_camera_03": 1
+     },
+     "example": [
+      "woods_destroy_camera_01",
+      "woods_destroy_camera_02"
+     ]
+    }
+   }
+  },
+  "task:SellItemToTrader": {
+   "count": 5,
+   "where": {
+    "AvailableForFinish": 5
+   },
+   "keys": {
+    "conditionType": {
+     "count": 5,
+     "types": {
+      "string": 5
+     },
+     "values": {
+      "SellItemToTrader": 5
+     },
+     "example": "SellItemToTrader"
+    },
+    "dogtagLevel": {
+     "count": 5,
+     "types": {
+      "int": 5
+     },
+     "values": {
+      "0": 5
+     },
+     "example": 0
+    },
+    "dynamicLocale": {
+     "count": 5,
+     "types": {
+      "bool": 5
+     },
+     "values": {
+      "false": 5
+     },
+     "example": false
+    },
+    "globalQuestCounterId": {
+     "count": 5,
+     "types": {
+      "string": 5
+     },
+     "values": {
+      "": 5
+     }
+    },
+    "id": {
+     "count": 5,
+     "types": {
+      "string": 5
+     },
+     "values": {
+      "675197664e610fc2b88e0bf3": 1,
+      "666973ee1d80fbbbfeaf46c9": 1,
+      "673f637a1fbc23a60a72b743": 1,
+      "67519696567b9773f0811bae": 1,
+      "675196dff77c0b8436ec1ef5": 1
+     },
+     "example": "675197664e610fc2b88e0bf3"
+    },
+    "index": {
+     "count": 5,
+     "types": {
+      "int": 5
+     },
+     "values": {
+      "0": 2,
+      "2": 2,
+      "4": 1
+     },
+     "example": 0
+    },
+    "isEncoded": {
+     "count": 5,
+     "types": {
+      "bool": 5
+     },
+     "values": {
+      "false": 5
+     },
+     "example": false
+    },
+    "maxDurability": {
+     "count": 5,
+     "types": {
+      "int": 5
+     },
+     "values": {
+      "100": 5
+     },
+     "example": 100
+    },
+    "minDurability": {
+     "count": 5,
+     "types": {
+      "int": 5
+     },
+     "values": {
+      "0": 5
+     },
+     "example": 0
+    },
+    "onlyFoundInRaid": {
+     "count": 5,
+     "types": {
+      "bool": 5
+     },
+     "values": {
+      "false": 5
+     },
+     "example": false
+    },
+    "parentId": {
+     "count": 5,
+     "types": {
+      "string": 5
+     },
+     "values": {
+      "": 5
+     }
+    },
+    "props": {
+     "count": 5,
+     "types": {
+      "object": 5
+     }
+    },
+    "target": {
+     "count": 5,
+     "types": {
+      "list": 5
+     }
+    },
+    "traderId": {
+     "count": 5,
+     "types": {
+      "string": 5
+     },
+     "values": {
+      "5935c25fb3acc3127c3d8cd9": 2,
+      "5ac3b934156ae10c4430e83c": 2,
+      "54cb50c76803fa8b248b4571": 1
+     },
+     "example": "5935c25fb3acc3127c3d8cd9"
+    },
+    "value": {
+     "count": 5,
+     "types": {
+      "int": 5
+     },
+     "values": {
+      "50": 3,
+      "75": 1,
+      "250": 1
+     },
+     "example": 75
+    }
+   }
+  },
+  "task:Skill": {
+   "count": 10,
+   "where": {
+    "AvailableForFinish": 10
+   },
+   "keys": {
+    "compareMethod": {
+     "count": 10,
+     "types": {
+      "string": 10
+     },
+     "values": {
+      ">=": 10
+     },
+     "example": ">="
+    },
+    "conditionType": {
+     "count": 10,
+     "types": {
+      "string": 10
+     },
+     "values": {
+      "Skill": 10
+     },
+     "example": "Skill"
+    },
+    "dynamicLocale": {
+     "count": 10,
+     "types": {
+      "bool": 10
+     },
+     "values": {
+      "false": 10
+     },
+     "example": false
+    },
+    "globalQuestCounterId": {
+     "count": 10,
+     "types": {
+      "string": 10
+     },
+     "values": {
+      "": 10
+     }
+    },
+    "id": {
+     "count": 10,
+     "types": {
+      "string": 10
+     },
+     "values": {
+      "5c0bdbb586f774166e38eed5": 1,
+      "5ae9c29386f77427153c7fb0": 1,
+      "5ac5eb3286f7746e7a509a09": 1,
+      "5d2605ef86f77469ef0f7622": 1,
+      "5c0d0dfd86f7747f482a89a5": 1,
+      "68d9bad30abd4969c2005181": 1,
+      "68d9baf8d2d4717fd0369c4b": 1,
+      "68d9bb18684533741de6f4a8": 1,
+      "68d9bb3da9b281416f1d9607": 1,
+      "639a169e6cd47c525121a116": 1
+     },
+     "example": "5c0bdbb586f774166e38eed5"
+    },
+    "index": {
+     "count": 10,
+     "types": {
+      "int": 10
+     },
+     "values": {
+      "0": 6,
+      "1": 2,
+      "2": 1,
+      "3": 1
+     },
+     "example": 0
+    },
+    "parentId": {
+     "count": 10,
+     "types": {
+      "string": 10
+     },
+     "values": {
+      "": 10
+     }
+    },
+    "props": {
+     "count": 10,
+     "types": {
+      "object": 10
+     }
+    },
+    "target": {
+     "count": 10,
+     "types": {
+      "string": 10
+     },
+     "values": {
+      "StressResistance": 2,
+      "Charisma": 1,
+      "Attention": 1,
+      "Vitality": 1,
+      "Health": 1,
+      "Strength": 1,
+      "LMG": 1,
+      "Assault": 1,
+      "Sniper": 1
+     },
+     "example": "StressResistance"
+    },
+    "value": {
+     "count": 10,
+     "types": {
+      "int": 10
+     },
+     "values": {
+      "10": 5,
+      "5": 3,
+      "8": 1,
+      "15": 1
+     },
+     "example": 5
+    }
+   }
+  },
+  "task:TraderLoyalty": {
+   "count": 130,
+   "where": {
+    "AvailableForStart": 119,
+    "AvailableForFinish": 11
+   },
+   "keys": {
+    "compareMethod": {
+     "count": 130,
+     "types": {
+      "string": 130
+     },
+     "values": {
+      ">=": 130
+     },
+     "example": ">="
+    },
+    "conditionType": {
+     "count": 130,
+     "types": {
+      "string": 130
+     },
+     "values": {
+      "TraderLoyalty": 130
+     },
+     "example": "TraderLoyalty"
+    },
+    "dynamicLocale": {
+     "count": 130,
+     "types": {
+      "bool": 130
+     },
+     "values": {
+      "false": 130
+     },
+     "example": false
+    },
+    "globalQuestCounterId": {
+     "count": 130,
+     "types": {
+      "string": 130
+     },
+     "values": {
+      "": 130
+     }
+    },
+    "id": {
+     "count": 130,
+     "types": {
+      "string": 130
+     },
+     "example": "6a3d29bc12904a2b7bd0d847"
+    },
+    "index": {
+     "count": 130,
+     "types": {
+      "int": 130
+     },
+     "values": {
+      "0": 93,
+      "1": 18,
+      "2": 5,
+      "3": 5,
+      "4": 3,
+      "5": 3,
+      "6": 3
+     },
+     "example": 0
+    },
+    "parentId": {
+     "count": 130,
+     "types": {
+      "string": 130
+     },
+     "values": {
+      "": 130
+     }
+    },
+    "props": {
+     "count": 130,
+     "types": {
+      "object": 130
+     }
+    },
+    "questNoteId": {
+     "count": 1,
+     "types": {
+      "string": 1
+     },
+     "values": {
+      "68f3e894364d40d64703b4e0": 1
+     },
+     "example": "68f3e894364d40d64703b4e0"
+    },
+    "target": {
+     "count": 130,
+     "types": {
+      "string": 130
+     },
+     "values": {
+      "5c0647fdd443bc2504c2d371": 24,
+      "5ac3b934156ae10c4430e83c": 21,
+      "5a7c2eca46aef81a7ca2145d": 18,
+      "58330581ace78e27b8b10cee": 18,
+      "54cb50c76803fa8b248b4571": 17,
+      "54cb57776803fa99248b456e": 17,
+      "5935c25fb3acc3127c3d8cd9": 15
+     },
+     "example": "5a7c2eca46aef81a7ca2145d"
+    },
+    "value": {
+     "count": 130,
+     "types": {
+      "int": 130
+     },
+     "values": {
+      "4": 45,
+      "3": 43,
+      "2": 42
+     },
+     "example": 4
+    }
+   }
+  },
+  "task:TraderStanding": {
+   "count": 25,
+   "where": {
+    "AvailableForFinish": 18,
+    "AvailableForStart": 4,
+    "Fail": 3
+   },
+   "keys": {
+    "compareMethod": {
+     "count": 25,
+     "types": {
+      "string": 25
+     },
+     "values": {
+      "<=": 15,
+      ">=": 7,
+      ">": 2,
+      "<": 1
+     },
+     "example": ">="
+    },
+    "conditionType": {
+     "count": 25,
+     "types": {
+      "string": 25
+     },
+     "values": {
+      "TraderStanding": 25
+     },
+     "example": "TraderStanding"
+    },
+    "dynamicLocale": {
+     "count": 25,
+     "types": {
+      "bool": 25
+     },
+     "values": {
+      "false": 25
+     },
+     "example": false
+    },
+    "globalQuestCounterId": {
+     "count": 25,
+     "types": {
+      "string": 25
+     },
+     "values": {
+      "": 25
+     }
+    },
+    "id": {
+     "count": 25,
+     "types": {
+      "string": 25
+     },
+     "values": {
+      "66813c01decf4560581ca0c0": 1,
+      "6672daa3a5f158174abeaab2": 1,
+      "68fc083c9586df0c2d000535": 1,
+      "66dace4d03b34844877a50fc": 1,
+      "68fc0894c976e4105e0587b4": 1,
+      "68f4d992fa1bcd70ee0f4ecd": 1,
+      "68eadb1dd5f0fec15aecfa7d": 1,
+      "68f4d9739f8e86cffa043da0": 1,
+      "68f4d9aaf50153689f033318": 1,
+      "68f4dc0c8ea1b5f183d9c25b": 1,
+      "68fc08c5d715af8c6b09149a": 1,
+      "68fab1c73754850d130f5c64": 1,
+      "68f6c3264d2db3fea5ea145b": 1,
+      "63a6c752d4153566a073285a": 1,
+      "63a6c775d4153566a073285b": 1,
+      "69bae6f648e354755f08a0ee": 1,
+      "69bae69c01b9a201590f0bdc": 1,
+      "69bae62f529e909897d496bc": 1,
+      "639c6674eb92d6238e058dea": 1,
+      "6a552c67118a7958b0339fca": 1,
+      "69202d9dc6ad90c584c02a63": 1,
+      "68f04d5972e54c5e37ade049": 1,
+      "68f43e8f6220e96633fda8af": 1,
+      "68f43f4f432cfdcaf92c4d53": 1,
+      "68f43fbfc15438b24b75b853": 1
+     },
+     "example": "66813c01decf4560581ca0c0"
+    },
+    "index": {
+     "count": 25,
+     "types": {
+      "int": 25
+     },
+     "values": {
+      "1": 13,
+      "0": 9,
+      "3": 1,
+      "2": 1,
+      "7": 1
+     },
+     "example": 1
+    },
+    "parentId": {
+     "count": 25,
+     "types": {
+      "string": 25
+     },
+     "values": {
+      "": 25
+     }
+    },
+    "props": {
+     "count": 25,
+     "types": {
+      "object": 25
+     }
+    },
+    "questNoteId": {
+     "count": 1,
+     "types": {
+      "string": 1
+     },
+     "values": {
+      "6907b429794bf3d8e60b7b1c": 1
+     },
+     "example": "6907b429794bf3d8e60b7b1c"
+    },
+    "target": {
+     "count": 25,
+     "types": {
+      "string": 25
+     },
+     "values": {
+      "638f541a29ffd1183d187f57": 17,
+      "579dc571d53a0658a154fbec": 7,
+      "656f0f98d80a697f855d34b1": 1
+     },
+     "example": "579dc571d53a0658a154fbec"
+    },
+    "value": {
+     "count": 25,
+     "types": {
+      "int": 24,
+      "float": 1
+     },
+     "values": {
+      "0": 17,
+      "4": 4,
+      "5": 1,
+      "1": 1,
+      "0.4": 1,
+      "3": 1
+     },
+     "example": 5
+    }
+   }
+  },
+  "task:VisitPlace": {
+   "count": 10,
+   "where": {
+    "AvailableForFinish": 10
+   },
+   "keys": {
+    "conditionType": {
+     "count": 10,
+     "types": {
+      "string": 10
+     },
+     "values": {
+      "VisitPlace": 10
+     },
+     "example": "VisitPlace"
+    },
+    "dynamicLocale": {
+     "count": 10,
+     "types": {
+      "bool": 10
+     },
+     "values": {
+      "false": 10
+     },
+     "example": false
+    },
+    "globalQuestCounterId": {
+     "count": 10,
+     "types": {
+      "string": 10
+     },
+     "values": {
+      "": 10
+     }
+    },
+    "id": {
+     "count": 10,
+     "types": {
+      "string": 10
+     },
+     "values": {
+      "68e67b3b562f8478deb450af": 1,
+      "68bea19153b3d0eb64d2003a": 1,
+      "68f7ebcab907501e487e44eb": 1,
+      "68f7ef09497ab3db747c4832": 1,
+      "68f7a946fd730c13040af781": 1,
+      "68f7ab2dff5967a810b6c879": 1,
+      "68f7725f0455b6cf154bdd1d": 1,
+      "68f777880d1e6a5aa8dad90d": 1,
+      "68f7f7e384d732209ed5c7b1": 1,
+      "68f8a843bfd99ec455765e00": 1
+     },
+     "example": "68e67b3b562f8478deb450af"
+    },
+    "index": {
+     "count": 10,
+     "types": {
+      "int": 10
+     },
+     "values": {
+      "9": 2,
+      "17": 2,
+      "4": 1,
+      "5": 1,
+      "12": 1,
+      "19": 1,
+      "10": 1,
+      "18": 1
+     },
+     "example": 4
+    },
+    "parentId": {
+     "count": 10,
+     "types": {
+      "string": 10
+     },
+     "values": {
+      "": 2,
+      "68f7eadf2379685b4546303d": 2,
+      "68f7a7fbabca3a38ef6bf614": 2,
+      "68f770da29332b61f757d029": 2,
+      "68f7f2b129f6df3a5985f7cc": 2
+     },
+     "example": "68f7eadf2379685b4546303d"
+    },
+    "props": {
+     "count": 10,
+     "types": {
+      "object": 10
+     }
+    },
+    "questNoteId": {
+     "count": 5,
+     "types": {
+      "string": 5
+     },
+     "values": {
+      "69077c248ef7ec568f077b3d": 4,
+      "690cca86239a15bdf70fa1e3": 1
+     },
+     "example": "690cca86239a15bdf70fa1e3"
+    },
+    "target": {
+     "count": 10,
+     "types": {
+      "string": 10
+     },
+     "values": {
+      "open_door": 4,
+      "use_pump_station": 4,
+      "Enable_Panel_Switch_01": 1,
+      "Enable_Switch_Light_01": 1
+     },
+     "example": "Enable_Panel_Switch_01"
+    },
+    "value": {
+     "count": 10,
+     "types": {
+      "int": 10
+     },
+     "values": {
+      "1": 10
+     },
+     "example": 1
+    }
+   }
+  },
+  "task:WeaponAssembly": {
+   "count": 31,
+   "where": {
+    "AvailableForFinish": 31
+   },
+   "keys": {
+    "baseAccuracy": {
+     "count": 31,
+     "types": {
+      "object": 31
+     },
+     "example": {
+      "compareMethod": ">=",
+      "value": 0
+     }
+    },
+    "conditionType": {
+     "count": 31,
+     "types": {
+      "string": 31
+     },
+     "values": {
+      "WeaponAssembly": 31
+     },
+     "example": "WeaponAssembly"
+    },
+    "containsItems": {
+     "count": 31,
+     "types": {
+      "list": 31
+     }
+    },
+    "durability": {
+     "count": 31,
+     "types": {
+      "object": 31
+     },
+     "example": {
+      "compareMethod": ">=",
+      "value": 60
+     }
+    },
+    "dynamicLocale": {
+     "count": 31,
+     "types": {
+      "bool": 31
+     },
+     "values": {
+      "false": 31
+     },
+     "example": false
+    },
+    "effectiveDistance": {
+     "count": 31,
+     "types": {
+      "object": 31
+     },
+     "example": {
+      "compareMethod": ">=",
+      "value": 1500
+     }
+    },
+    "emptyTacticalSlot": {
+     "count": 31,
+     "types": {
+      "object": 31
+     },
+     "example": {
+      "compareMethod": ">=",
+      "value": 0
+     }
+    },
+    "ergonomics": {
+     "count": 31,
+     "types": {
+      "object": 31
+     },
+     "example": {
+      "compareMethod": ">=",
+      "value": 35
+     }
+    },
+    "globalQuestCounterId": {
+     "count": 31,
+     "types": {
+      "string": 31
+     },
+     "values": {
+      "": 31
+     }
+    },
+    "hasItemFromCategory": {
+     "count": 31,
+     "types": {
+      "list": 31
+     },
+     "values": {
+      "550aa4cd4bdc2dd8348b456c": 10,
+      "55818b164bdc2ddc698b456c": 7,
+      "55818af64bdc2d5b648b4570": 1
+     },
+     "example": [
+      "55818b164bdc2ddc698b456c"
+     ]
+    },
+    "height": {
+     "count": 31,
+     "types": {
+      "object": 31
+     },
+     "example": {
+      "compareMethod": ">=",
+      "value": 0
+     }
+    },
+    "id": {
+     "count": 31,
+     "types": {
+      "string": 31
+     },
+     "values": {
+      "63987b49cd51826f7a069b85": 1,
+      "63987b9c05aa481907106505": 1,
+      "5b47824386f7744d190d8dd1": 1,
+      "64f83e9d52fc01298e2c857e": 1,
+      "64f841199a4f905106515448": 1,
+      "64f83d0eed30ed471f49bcde": 1,
+      "5ae34b8b86f7741e5b1e5d48": 1,
+      "63987404e5163c24b3029356": 1,
+      "66632cf3fbd7dedfa6153a9f": 1,
+      "5accdfdb86f77412265cbfc9": 1,
+      "5acce08b86f7745f8521fa64": 1,
+      "5ae3570b86f7746efa6b4494": 1,
+      "5b477b3b86f77401da02e6c4": 1,
+      "5accd9b686f774112d7173d1": 1,
+      "676529e759261ce07bc47b62": 1,
+      "676529af9c90953d090882ea": 1,
+      "67652a2f4f75e1a9543289ed": 1,
+      "5b4783ba86f7744d1c353185": 1,
+      "5ae3550b86f7741cf44fc799": 1,
+      "5ae4479686f7744f6c79b7b3": 1,
+      "5accd5e386f77463027e9397": 1,
+      "5b477f1486f7743009493232": 1,
+      "5acce11786f77411ed6fa6eb": 1,
+      "5b47796686f774374f4a8bb1": 1,
+      "639879addecada40426d3449": 1,
+      "63987860c8f8cc12a47b02a6": 1,
+      "6398776f93ae507d5858c3a8": 1,
+      "5ae445f386f7744e87761331": 1,
+      "5accde3686f7740cea1b7ec2": 1,
+      "63987a4e3693c63d86328f27": 1,
+      "68650e9f3fcd447ed9be380c": 1
+     },
+     "example": "63987b49cd51826f7a069b85"
+    },
+    "index": {
+     "count": 31,
+     "types": {
+      "int": 31
+     },
+     "values": {
+      "0": 28,
+      "1": 2,
+      "2": 1
+     },
+     "example": 0
+    },
+    "magazineCapacity": {
+     "count": 31,
+     "types": {
+      "object": 31
+     },
+     "example": {
+      "compareMethod": "<=",
+      "value": 5
+     }
+    },
+    "muzzleVelocity": {
+     "count": 31,
+     "types": {
+      "object": 31
+     },
+     "example": {
+      "compareMethod": ">=",
+      "value": 0
+     }
+    },
+    "parentId": {
+     "count": 31,
+     "types": {
+      "string": 31
+     },
+     "values": {
+      "": 31
+     }
+    },
+    "props": {
+     "count": 31,
+     "types": {
+      "object": 31
+     }
+    },
+    "recoil": {
+     "count": 31,
+     "types": {
+      "object": 31
+     },
+     "example": {
+      "compareMethod": "<=",
+      "value": 500
+     }
+    },
+    "target": {
+     "count": 31,
+     "types": {
+      "list": 31
+     },
+     "values": {
+      "5447a9cd4bdc2dbd208b4567": 2,
+      "5bfea6e90db834001b7347f3": 1,
+      "5e81c3cbac2bb513793cdc75": 1,
+      "5aafa857e5b5b00018480968": 1,
+      "5df8ce05b11454561e39243b": 1,
+      "64ca3d3954fc657e230529cc": 1,
+      "606587252535c57a13424cfd": 1,
+      "5a7828548dc32e5a9c28b516": 1,
+      "587e02ff24597743df3deaeb": 1,
+      "5580223e4bdc2d1c128b457f": 1,
+      "588892092459774ac91d4b11": 1,
+      "5ab8e9fcd8ce870019439434": 1,
+      "58948c8e86f77409493f7266": 1,
+      "57dc2fa62459775949412633": 1,
+      "5df24cf80dee1b22f862e9bc": 1,
+      "59984ab886f7743e98271174": 1,
+      "5a7ae0c351dfba0017554310": 1,
+      "59d6088586f774275f37482f": 1,
+      "57c44b372459772d2b39b8ce": 1,
+      "54491c4f4bdc2db1078b4568": 1,
+      "5a0ec13bfcdbcb00165aa685": 1,
+      "5a367e5dc4a282000e49738f": 1,
+      "5ac66d015acfc400180ae6e4": 1,
+      "5bb2475ed4351e00853264e3": 1,
+      "6a15ae2ae5267ba21c07f98f": 1,
+      "5fc3f2d5900b1d5091531e57": 1,
+      "56d59856d2720bd8418b456a": 1,
+      "5ac66d9b5acfc4001633997a": 1,
+      "5926bb2186f7744b1c6c6e60": 1,
+      "5c46fbd72e2216398b5a8c9c": 1,
+      "66992b349950f5f4cd06029f": 1
+     },
+     "example": [
+      "5bfea6e90db834001b7347f3"
+     ]
+    },
+    "value": {
+     "count": 31,
+     "types": {
+      "int": 31
+     },
+     "values": {
+      "1": 31
+     },
+     "example": 1
+    },
+    "weight": {
+     "count": 31,
+     "types": {
+      "object": 31
+     },
+     "example": {
+      "compareMethod": ">=",
+      "value": 0
+     }
+    },
+    "width": {
+     "count": 31,
+     "types": {
+      "object": 31
+     },
+     "example": {
+      "compareMethod": ">=",
+      "value": 0
+     }
+    }
+   }
+  },
+  "visibility": {
+   "count": 525,
+   "where": {},
+   "keys": {
+    "conditionType": {
+     "count": 525,
+     "types": {
+      "string": 525
+     },
+     "values": {
+      "CompleteCondition": 525
+     },
+     "example": "CompleteCondition"
+    },
+    "id": {
+     "count": 525,
+     "types": {
+      "string": 525
+     },
+     "example": "68c81dbef522512b20ca2f0c"
+    },
+    "target": {
+     "count": 525,
+     "types": {
+      "string": 525
+     },
+     "example": "68c81d6e82b7593afaa638e0"
+    }
+   }
+  }
+ }
+}

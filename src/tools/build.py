@@ -101,10 +101,7 @@ def main():
 		"--paths", str(ROOT), "--distpath", str(ROOT / "dist"), "--workpath", str(ROOT / "build"),
 		"--specpath", str(ROOT / "build"), "--icon", str(ROOT / "data" / "icon.ico"),
 		"--version-file", str(version_info),
-		# the schema's two JSON files are read next to the schema code
-		"--add-data", f"{ROOT / 'schema' / 'server_models.json'}{os.pathsep}schema",
-		"--add-data", f"{ROOT / 'schema' / 'vanilla_profile.json'}{os.pathsep}schema",
-		# and the places found by name next to the maps code
+		# the places found by name are read next to the maps code
 		"--add-data", f"{ROOT / 'maps' / 'places.json'}{os.pathsep}maps",
 		str(ROOT / "main.py"),
 	])

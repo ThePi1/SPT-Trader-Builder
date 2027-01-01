@@ -5,7 +5,7 @@ Forms, the validator, the Schema Explorer and the defaults for new items are all
 """
 
 import copy
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Callable
 
 # Field kinds
@@ -47,6 +47,9 @@ class Field:
 	fields: tuple = ()  # for OBJECT: the fields inside
 	help: str = ""  # a longer explanation, shown by a "?" next to the label
 	found_help: str = ""  # for REWARD_ITEMS: what a "?" next to each part's Found in raid box says (none: no "?")
+	since: str = ""  # the SPT version it came with ("5.0"; "": it was always there), for a key only newer versions read
+	until: str = ""  # the SPT version it was gone in
+	other: str = ""  # the key that holds this in the versions without this one (zoneId was one zone, zoneIds is a list)
 	categories: bool = False  # for an item id list: the game also takes item categories here (only hasItemFromCategory does), so the search lists them
 
 
@@ -57,12 +60,15 @@ class Spec:
 	label: str  # short, plain English
 	fields: tuple  # the Fields with a control
 	base: dict  # a new item: every key with its default, in the order they are written
-	vanilla_timing_use: tuple = ()  # the lists the base game's quests put this kind in, most used first (tasks: Start / Finish / Fail, rewards: Success / Started / Fail). Only a note: nothing stops it sitting in another list. Empty: no base quest uses it
+	vanilla_timing_use: tuple = ()  # the lists the base game's quests put this kind in, most used first (tasks: Start / Finish / Fail, rewards: Success / Started / Fail). Only a note: nothing stops it sitting in another list. Empty: no base quest uses it. Filled in by the registry, from the version's profile
 	managed: tuple = ()  # keys the app fills in itself (ids, the type): never shown as fields
 	summary: Callable = None  # (item, names) -> text for the outline
 	common: bool = True  # False: a less common kind: it is listed under "Less common" in the Add menu, after the others
 	note: str = ""  # one plain sentence about the kind, for the Schema Explorer
 	fresh_ids: tuple = ()  # more keys that get a new id when a new item is made ("counter.id")
+	since: str = ""  # the SPT version it came with, and
+	until: str = ""  # the one it was gone in, as for a Field
+	gone: tuple = ()  # its fields other SPT versions have and this one lacks (filled in by the registry)
 
 	def default_timing(self):
 		"""The list a new item goes in when none is picked: the one the base game uses most, else Finish (Success for rewards)."""
@@ -78,6 +84,16 @@ class Spec:
 
 	def known_keys(self):
 		return set(self.base) | {f.key.split(".")[0] for f in self.fields} | set(self.managed)
+
+
+def for_version(spec, version, timing_use=()):
+	"""The spec as it is in one SPT version (core.versions.GameVersion): without the fields that version lacks, and their
+	keys in a new item."""
+	fields = tuple(f for f in spec.fields if version.has(f.since, f.until))
+	gone = tuple(f for f in spec.fields if not version.has(f.since, f.until))
+	lost = {f.key for f in gone} - {f.key for f in fields}
+	base = {key: value for key, value in spec.base.items() if key not in lost}
+	return replace(spec, fields=fields, base=base, gone=gone, vanilla_timing_use=tuple(timing_use))
 
 
 def make(spec, new_id=None):

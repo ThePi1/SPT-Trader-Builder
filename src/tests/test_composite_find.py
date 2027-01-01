@@ -187,11 +187,10 @@ def test_trader_offers_take_composite_items_whole_and_prices_their_main_item(tmp
 
 
 def test_the_vanilla_ak_102_composite_gives_the_ak_102_item_id():
-	from core.paths import BUNDLED_DATABASE_DIR
 	from schema.common import Names
 	from ui.forms import Context
 
-	data = GameData(None, "en", BUNDLED_DATABASE_DIR)
+	data = GameData(None, "en")
 	composite_id, item_id = "5acf7dfc86f774401e19c390", "5ac66d015acfc400180ae6e4"  # AK-102 Default, and the rifle itself
 	assert composite_id in data.item_presets and composite_id not in data.items  # (a composite's id is not an item id)
 	ctx = Context(data, Names(data), lambda ref, multi, parent: [composite_id])
@@ -218,14 +217,13 @@ HANDGUN = "5447b5cf4bdc2d65278b4567"
 def test_a_category_picked_for_an_item_list_adds_the_items_under_it_after_asking(monkeypatch):
 	from PySide6.QtWidgets import QApplication, QMessageBox
 
-	from core.paths import BUNDLED_DATABASE_DIR
 	from schema import fields as F
 	from schema.common import Names
 	from ui import forms
 	from ui.forms import Context
 
 	app = QApplication.instance() or QApplication([])
-	data = GameData(None, "en", BUNDLED_DATABASE_DIR)
+	data = GameData(None, "en")
 	below = lookup.category_items(data.items, HANDGUN)
 	assert len(below) > 5 and all(data.items[i]["_type"] == "Item" for i in below)
 	assert "5448bd6b4bdc2dfc2f8b4569" in below  # (the Makarov PM, a pistol)
@@ -254,14 +252,13 @@ def test_a_category_picked_for_an_item_list_adds_the_items_under_it_after_asking
 def test_a_category_with_no_items_says_so_and_adds_nothing(monkeypatch):
 	from PySide6.QtWidgets import QApplication
 
-	from core.paths import BUNDLED_DATABASE_DIR
 	from schema import fields as F
 	from schema.common import Names
 	from ui import forms
 	from ui.forms import Context
 
 	app = QApplication.instance() or QApplication([])
-	data = GameData(None, "en", BUNDLED_DATABASE_DIR)
+	data = GameData(None, "en")
 	told = []
 	monkeypatch.setattr("ui.forms.QMessageBox.information", lambda parent, title, text, *a: told.append(text))
 	empty = next(i for i, n in data.items.items() if n["_type"] == "Node" and not lookup.category_items(data.items, i))

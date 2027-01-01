@@ -2,11 +2,11 @@
 reward and reward item, how often each key appears, what types its values have, and (for
 short lists of values) which values occur.
 
-Writes schema/vanilla_profile.json, which the validator uses to warn about anything unlike
+Writes data/games/<version>/vanilla_profile.json (the version is the database folder's own), which the validator uses to warn about anything unlike
 the base game, and the Schema Explorer shows. Run it again when the game data changes.
 
 Usage (from src):
-    python tools/profile_samples.py <database folder or a folder holding quests.json> [assort.json ...]
+    python tools/profile_samples.py <database folder> [assort.json ...]
 """
 
 import json
@@ -14,8 +14,10 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-OUT_FILE = HERE.parent / "schema" / "vanilla_profile.json"
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from core import versions  # noqa: E402
+from core.questtext import split_quest_text  # noqa: E402
 
 MAX_VALUES = 40  # a key with more distinct scalar values than this is free-form: no value list
 MAX_EXAMPLE_LEN = 80
@@ -140,17 +142,21 @@ def main(args):
 	quests_path = source if source.is_file() else find(source, ("templates/quests.json", "quests.json"))
 	if quests_path is None:
 		sys.exit(f"No quests.json found in {source}")
-	kinds = profile_quests(load(quests_path))
+	version = versions.detect(source)
+	if version is None:
+		sys.exit(f"Can't tell the SPT version of {source}: give an SPT_Data/database folder")
+	out_file = version.file("vanilla_profile.json")
+	kinds = profile_quests(split_quest_text(load(quests_path))[0])
 	assorts = [Path(a) for a in args[1:]]
 	if not assorts and source.is_dir():
 		assorts = sorted(source.glob("traders/*/assort.json"))
 	for path in assorts:
 		profile_assort(load(path), kinds)
 	result = {"kinds": {name: kinds[name].to_json() for name in sorted(kinds)}}
-	with open(OUT_FILE, "w", encoding="utf-8", newline="\n") as f:
+	with open(out_file, "w", encoding="utf-8", newline="\n") as f:
 		json.dump(result, f, indent=1, ensure_ascii=False)
 		f.write("\n")
-	print(f"Wrote {len(kinds)} kinds to {OUT_FILE} ({OUT_FILE.stat().st_size // 1024} KB)")
+	print(f"Wrote {len(kinds)} kinds to {out_file} ({out_file.stat().st_size // 1024} KB)")
 	for name in sorted(kinds):
 		print(f"{kinds[name].count:6}  {name}")
 

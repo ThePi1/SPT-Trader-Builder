@@ -25,12 +25,11 @@ def test_a_base_game_item_opens_read_only_and_a_saved_item_stays_editable(tmp_pa
 	from PySide6.QtWidgets import QLabel, QPushButton
 
 	from core.gamedata import GameData
-	from core.paths import BUNDLED_DATABASE_DIR
 
 	app = QApplication.instance() or QApplication([])
 	lib = Library(tmp_path / "l.json")
 	mine = lib.add("Gun", [])
-	tab = CompositeTab(lib, GameData(None, "en", BUNDLED_DATABASE_DIR), lambda ref, multi, parent: ["a" * 24])
+	tab = CompositeTab(lib, GameData(None, "en"), lambda ref, multi, parent: ["a" * 24])
 	assert tab.current_id() == mine and tab.vanilla.count() > 0
 	editable = tab.editor
 	assert editable.add_button.isEnabled() and editable.more_button.isEnabled()
@@ -67,12 +66,11 @@ def test_clicking_a_base_game_item_with_the_mouse_keeps_it_open(tmp_path):
 	from PySide6.QtTest import QTest
 
 	from core.gamedata import GameData
-	from core.paths import BUNDLED_DATABASE_DIR
 
 	app = QApplication.instance() or QApplication([])
 	lib = Library(tmp_path / "l.json")
 	lib.add("Gun", [])
-	tab = CompositeTab(lib, GameData(None, "en", BUNDLED_DATABASE_DIR), lambda ref, multi, parent: [])
+	tab = CompositeTab(lib, GameData(None, "en"), lambda ref, multi, parent: [])
 	tab.resize(900, 600)
 	tab.show()
 	QTest.qWait(100)
@@ -90,12 +88,11 @@ def test_clicking_a_base_game_item_with_the_mouse_keeps_it_open(tmp_path):
 
 def _tab(tmp_path):
 	from core.gamedata import GameData
-	from core.paths import BUNDLED_DATABASE_DIR
 
 	QApplication.instance() or QApplication([])
 	lib = Library(tmp_path / "l.json")
 	mine = lib.add("Gun", [{"_id": "1" * 24, "_tpl": "a" * 24}])
-	return lib, mine, CompositeTab(lib, GameData(None, "en", BUNDLED_DATABASE_DIR), lambda ref, multi, parent: [])
+	return lib, mine, CompositeTab(lib, GameData(None, "en"), lambda ref, multi, parent: [])
 
 
 def test_my_item_can_be_edited_as_json(tmp_path, monkeypatch):

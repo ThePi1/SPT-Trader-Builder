@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from core import parts as P
+from core.questtext import quest_label
 from schema import assort as A
 from schema.common import Names, short
 from schema.copying import with_new_ids
@@ -518,7 +519,7 @@ class AssortTab(QWidget, Ui_AssortForm):
 			elif (reward := A.find_unlock(quest, lock, tpl, self.trader_id or None)) is not None:
 				differs = A.preview_differs(self.doc.data, offer_id, reward, self.trader_id or None)
 				label.setText(
-					f'Unlocked by linked quest "{quest.get("QuestName") or quest_id}". '
+					f'Unlocked by linked quest "{quest_label(quest, quest_id)}". '
 					+ ("The quest preview differs from this offer." if differs else "The quest preview is the same as this offer.")
 				)
 				if differs:
@@ -535,7 +536,7 @@ class AssortTab(QWidget, Ui_AssortForm):
 			if match is None:
 				return None
 			found_quest, status, _reward = match
-			label.setText(f'The quest "{quests[found_quest].get("QuestName", found_quest)}" unlocks this item {WHEN[status]}.')
+			label.setText(f'The quest "{quest_label(quests[found_quest], found_quest)}" unlocks this item {WHEN[status]}.')
 			button, action = "Lock offer to quest", lambda: self._set_lock(offer_id, status, found_quest)
 		else:
 			return None

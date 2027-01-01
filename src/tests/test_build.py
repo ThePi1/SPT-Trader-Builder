@@ -39,7 +39,7 @@ def test_the_license_has_the_mit_text_and_then_the_spt_section():
 	assert 0 < mit < text.index("Permission is hereby granted") < text.index("THE SOFTWARE IS PROVIDED") < spt  # (MIT first, whole)
 	section = text[spt:]
 	for needed in (
-		"CC BY-NC-SA 4.0", "src/data/database/", "src/schema/server_models.json", "src/schema/vanilla_profile.json", "src/tests/fixtures/",
+		"CC BY-NC-SA 4.0", "src/data/games/", "src/tests/fixtures/",
 		"Single Player Tarkov", "Refringing", "https://github.com/SP-Tushonka/server-csharp", "https://github.com/sp-tarkov/server-csharp", "modified",
 		"https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.txt", "is not associated with the SPT project",
 		"UNLESS OTHERWISE SEPARATELY UNDERTAKEN BY THE LICENSOR", "absolute disclaimer and\n     waiver of all liability.",
@@ -50,7 +50,7 @@ def test_the_license_has_the_mit_text_and_then_the_spt_section():
 def test_every_path_the_license_names_exists():
 	text = license_text()
 	paths = [line.strip() for line in text[text.index("\nSPT data files\n"):].splitlines() if line.startswith("  src/")]
-	assert len(paths) == 4
+	assert len(paths) == 2
 	for path in paths:
 		assert (ROOT / path).exists(), path
 

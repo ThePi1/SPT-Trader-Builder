@@ -30,9 +30,7 @@ SOFTWARE.
 SPT data files
 
 The SPT data files are licensed under CC BY-NC-SA 4.0:
-  src/data/database/
-  src/schema/server_models.json
-  src/schema/vanilla_profile.json
+  src/data/games/
   src/tests/fixtures/
 
 They come from Single Player Tarkov (SPT), by Refringing, which has been Single Player Tushonka since August 2026:

@@ -9,6 +9,7 @@ WTTCustomAssortSchemeService.CreateCustomAssortSchemes merges into that trader's
 set by offer id). So `package` writes only offers for a base-game trader that its own assort doesn't have already.
 """
 
+from core.questtext import quest_label
 from schema import assort as A
 
 MAX_STACK = 9999999
@@ -30,7 +31,7 @@ def assort_of(ws):
 def quest_name(ws, quest_id):
 	quest = ws.quests.data.get(quest_id)
 	if isinstance(quest, dict):
-		return quest.get("QuestName", quest_id)
+		return quest_label(quest, quest_id)
 	return ws.gamedata.quest_name(quest_id) or quest_id
 
 

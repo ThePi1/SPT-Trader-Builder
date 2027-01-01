@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QApplication
 
 from core import paths
 from core.gamedata import GameData
-from core.paths import BUNDLED_DATABASE_DIR, ICON_FILE
+from core.paths import ICON_FILE
 from core.settings import Settings
 from ui import main_window, updates
 from ui.main_window import MainWindow, app_icon
@@ -30,7 +30,7 @@ def test_the_icon_file_ships_in_the_data_folder_and_is_a_real_icon(app):
 
 def test_the_main_window_uses_it(app, tmp_path, monkeypatch):
 	monkeypatch.setattr(updates, "fetch_remote_version", lambda config: None)
-	window = MainWindow(Settings(path=tmp_path / "settings.ini"), GameData(None, "en", BUNDLED_DATABASE_DIR))
+	window = MainWindow(Settings(path=tmp_path / "settings.ini"), GameData(None, "en"))
 	assert not window.windowIcon().isNull()
 
 

@@ -6,12 +6,25 @@ Make, change and check quests and quest zones without the window, using the same
 Run from this repository's `src` folder (Python 3.11 with the packages in `src/requirements.txt`; PySide6 draws the
 map pictures, and `check --server` needs the .NET SDK):
 
-    python -m cli [--project FILE] [--maps FOLDER] <command> ...
+    python -m cli [--project FILE] [--game-version 5.0|4.1] [--maps FOLDER] <command> ...
 
 Every command prints JSON. A failed command prints `{"error": ...}` (and `"problems"` for a spec) and exits with 1.
 Commands that change files are a **dry run** unless given `--write`: run once to see the result and the problems, then
 again with `--write`. `python -m cli <command> --help` lists each command's options; this file covers what `--help`
 can't. How it works inside, and what to do after a game update: [DEVELOPING.md](DEVELOPING.md).
+
+## SPT versions
+
+Quests for SPT 5.0 and 4.1 differ, so every command works for one version: `--game-version`, else the project's
+`"version"`, else that of its `database` or `game`, else the app's setting. `project show` says which and why.
+
+- `quest convert` makes a project's quests fit its version: keys the server needs that they lack, keys that were renamed,
+  and text the quests carry themselves (it goes in the locale). A dry run until `--write`; it lists what it changes.
+- A place to plant or mark is `zoneIds` (a list) in 5.0 and `zoneId` in 4.1; the game only reads its own. A spec can use
+  either: it is written as the version has it. `check` reports the wrong one as an error.
+- `kinds` lists what the version has. 5.0 adds the conditions HasItem, CompletableItem, LocationTrigger, SearchAndDestroy
+  and PrestigeLevel, the rewards GlobalVariable, LocationUnlock, TraderDialogueUnlock and Tarcoin, and an `autostart`
+  list of conditions beside `start`, `finish` and `fail`.
 
 ## The project file
 
@@ -32,6 +45,7 @@ relative to it:
 	"questtime": "db/CustomQuests/QuestTimeData.json",
 	"images": "db/CustomQuests/x/Images",
 	"references": ["db/CustomItems", "db/CustomQuests/y/Quests/quests.json"],
+	"version": "5.0",
 	"language": "en",
 	"game": "<game folder>"
 }
@@ -46,12 +60,12 @@ folder says how its spawns come (`CustomSpawnpointsForced`: every raid; `CustomS
 `images` is the folder (or a list of them) with the quests' image files, which `package` copies.
 `references` are files and folders whose ids are looked up too, so their names work in specs and `find`: other
 traders' quests and text, item templates, WTT `CustomItems` files, trader `base.json` files, assorts, zone files.
-`game` is the game's folder: `maps import` reads it, names are looked up in its SPT database
+`version` is the SPT version the files are for (`5.0` or `4.1`; see [SPT versions](#spt-versions)). `game` is the game's folder: `maps import` reads it, names are looked up in its SPT database
 (`SPT_Runtime/SPT_Data/database`, or give `"database"`), and `check --server` uses its `SPT_Runtime` (or give `"spt"`).
 
 What isn't in the project file comes from the app's own settings (`data/settings.ini`: database folder, language,
 new-quest icon and side) and reference list (`data/references.json`), as in the window; with neither, names come from
-the copy of the SPT 4.1.6 database bundled with the program. `project show` says what a project uses. Done when it
+the copy of that SPT version's database bundled with the program. `project show` says what a project uses. Done when it
 names the database and references you expect.
 
 ## Using it on another project
@@ -200,11 +214,11 @@ holds one spec, a list of them, or `{"quests": [...]}`; quests in one file can n
 
 ## Maps and quest zones
 
-Conditions point at zones by id: `PlaceBeacon` and `LeaveItemAtLocation` (`zoneId`), `VisitPlace` (`target`),
+Conditions point at zones by id: `PlaceBeacon` and `LeaveItemAtLocation` (`zoneIds`; `zoneId` in SPT 4.1), `VisitPlace` (`target`),
 `InZone` (`zoneIds`, inside a CounterCreator), `LaunchFlare` (`target`). Custom zones are WTT-CommonLib
 `CustomQuestZones` entries; `zones make` writes them.
 
-`maps import [game folder]` reads the game client's scenes once (about two minutes) into `data/maps`: every map's
+`maps import [game folder]` reads the game client's scenes once (about two minutes) into `data/maps` (SPT 5.0's into `data/maps/5.0`): every map's
 quest zones, its walkable floor (the bots' navigation mesh), the walls and floors players bump into (for the 3D view
 and the floor checks), its areas, where its loot containers are (for the Zones tab's Loot page) and every named object. It stays on this
 computer. Re-run it after a game update, then `maps verify <SPT_Data/database folder>`: every zone that version's own

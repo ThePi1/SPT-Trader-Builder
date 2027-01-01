@@ -12,7 +12,6 @@ from PySide6.QtWidgets import QApplication
 
 from core.documents import Document
 from core.gamedata import GameData
-from core.paths import BUNDLED_DATABASE_DIR
 from core.settings import Settings
 from schema import locale as L
 from ui import updates
@@ -38,7 +37,7 @@ def make_window(app, tmp_path, monkeypatch):
 		settings = Settings.load(ini)
 		for key, value in values.items():
 			setattr(settings, key, value)
-		return MainWindow(settings, GameData(None, "en", BUNDLED_DATABASE_DIR))
+		return MainWindow(settings, GameData(None, "en"))
 
 	return make
 

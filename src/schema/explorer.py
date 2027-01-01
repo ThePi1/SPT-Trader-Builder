@@ -4,7 +4,6 @@ from schema import assort as assort_schema
 from schema import fields as F
 from schema import registry, validate
 from schema.issues import ERROR, Issue
-from schema.quest import QUEST
 
 KIND_WORDS = {
 	F.TEXT: "Text", F.MULTILINE: "Text", F.INT: "Int", F.NUMBER: "Float", F.BOOL: "Boolean",
@@ -23,7 +22,7 @@ def all_specs():
 	"""[(group title, [Spec])] in the order the explorer lists them."""
 	out = []
 	for group, title in GROUP_TITLES:
-		specs = [QUEST] if group == "quest" else registry.kinds(group)
+		specs = [registry.quest_spec()] if group == "quest" else registry.kinds(group)
 		out.append((title, specs))
 	return out
 

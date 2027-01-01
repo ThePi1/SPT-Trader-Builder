@@ -16,12 +16,13 @@ from PySide6.QtWidgets import (
 
 from core.documents import duplicate
 from core.ids import new_id
+from core.questtext import quest_label
 from schema import assort as assort_schema
 from schema import choices, copying, registry
 from schema import locale as L
 from schema.common import Names
 from schema.fields import get_path
-from schema.quest import QUEST, make_quest
+from schema.quest import make_quest
 from schema import validate
 from schema.issues import ERROR
 from ui.compiled.ui_quest_outline import Ui_OutlineForm
@@ -31,7 +32,7 @@ from ui.text_panels import QuestTextPanel, TaskTextPanel, task_has_text
 from ui.unlock_panel import UnlockOfferPanel
 
 ROLE = Qt.ItemDataRole.UserRole
-TASK_TIMINGS = tuple(t for t, _k in choices.TASK_TIMINGS)
+TASK_TIMINGS = tuple(t for t, _k in choices.TASK_TIMINGS)  # (every SPT version's: choices.task_timings for those of the current one)
 REWARD_TIMINGS = tuple(t for t, _k in choices.REWARD_TIMINGS)
 HEADINGS = {  # a quest's two headings (the parts of the quest file their lists are in): the name, and what is said when it is selected
 	"conditions": ("Conditions", "Select a timing to add a condition."),
@@ -122,7 +123,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 
 	def _ctx(self, quest_id=None, task_id=None):
 		"""What the forms need. With a quest, the other tasks of that quest (not task_id) are offered for "Only show after"."""
-		quest_names = {q: v.get("QuestName", "") for q, v in self.doc.data.items() if isinstance(v, dict)} if self.doc else {}
+		quest_names = {q: quest_label(v, "") for q, v in self.doc.data.items() if isinstance(v, dict)} if self.doc else {}
 		names = Names(self.gamedata, quest_names)
 		return Context(self.gamedata, names, self.picker, self.library, self._task_choices(quest_id, task_id, names))
 
@@ -205,12 +206,12 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 		if not path or path[0] not in self.doc.data:
 			return "Text" if path else ""
 		quest = self.doc.data[path[0]]
-		name = quest.get("QuestName") or "(unnamed quest)" if isinstance(quest, dict) else str(path[0])
+		name = quest_label(quest, "(unnamed quest)") if isinstance(quest, dict) else str(path[0])
 		node = node_path(path)
 		try:
 			data = _get(self.doc.data, node)
 			if len(node) == 1:
-				spec, summary = QUEST, name
+				spec, summary = registry.quest_spec(), name
 			else:
 				kind = "subtask" if len(node) == 7 else "task" if node[1] == "conditions" else "reward"
 				spec = registry.spec_of(data, kind)
@@ -244,7 +245,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 		names = self._names()
 		if address.kind == "quest":
 			source = self.sources.get(address.path[0])
-			return QUEST.summary(data, names) + (f"  [{source}]" if source else "")
+			return registry.quest_spec().summary(data, names) + (f"  [{source}]" if source else "")
 		if address.kind == "group":
 			return f"{address.timing} ({len(data)})"
 		return registry.spec_of(data, address.kind).summary(data, names)
@@ -390,7 +391,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 			item = self.tree.topLevelItem(i)
 			qid = item.data(0, ROLE).path[0]
 			quest = self.doc.data.get(qid) if self.doc else None
-			text = f"{(quest or {}).get('QuestName', '')} {self.sources.get(qid, '')}".lower()
+			text = f"{quest_label((quest or {}), '')} {self.sources.get(qid, '')}".lower()
 			hidden = bool(words) and not all(word in text for word in words)
 			item.setHidden(hidden)
 			if hidden:
@@ -474,7 +475,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 		if address.kind == "group":
 			return self._show_hint("Press Add to put a " + ("condition" if address.group == "task" else "reward") + " here.")
 		data = _get(self.doc.data, address.path)
-		spec = QUEST if address.kind == "quest" else registry.spec_of(data, address.kind)
+		spec = registry.quest_spec() if address.kind == "quest" else registry.spec_of(data, address.kind)
 		qpath = address.path[:1]
 		title = QLabel(f"<b>{spec.label}</b>")
 		title.setToolTip(spec.note)
@@ -554,7 +555,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 		row = QHBoxLayout()
 		row.addWidget(QLabel("When"))
 		combo = QComboBox()
-		lists = TASK_TIMINGS if address.kind == "task" else REWARD_TIMINGS
+		lists = choices.task_timings() if address.kind == "task" else REWARD_TIMINGS
 		combo.addItems(lists)  # (any list: what the base game does is only a note)
 		if address.timing not in lists:
 			combo.addItem(address.timing)
@@ -788,7 +789,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 			original = _get(self.doc.data, address.path)
 			quest, id_map = copying.copy_quest(original)
 			self._copy_text(original, quest, id_map)
-			quest["QuestName"] = f"{quest.get('QuestName', 'Quest')} (copy)"
+			quest["QuestName"] = f"{quest_label(quest, 'Quest')} (copy)"
 			self.doc.change("Copy quest", lambda data: data.__setitem__(quest["_id"], quest))
 			return self._select_key(("quest", (quest["_id"],)))
 		list_path, index = address.path[:-1], address.path[-1]
@@ -817,7 +818,7 @@ class QuestOutline(QWidget, Ui_OutlineForm):
 		if address is None or address.kind == "group":
 			return
 		if address.kind == "quest":
-			name = _get(self.doc.data, address.path).get("QuestName", "this quest")
+			name = quest_label(_get(self.doc.data, address.path), "this quest")
 			if QMessageBox.question(self, "Delete quest", f"Delete the quest \"{name}\"?") != QMessageBox.StandardButton.Yes:
 				return
 			self.doc.change("Delete quest", lambda data: data.pop(address.path[0], None))

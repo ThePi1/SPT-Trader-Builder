@@ -8,6 +8,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from core.questtext import OWN_KEYS
+
 TOOL = Path(__file__).resolve().parent / "server_check"
 CORE_DLL = "SPTarkov.Server.Core.dll"
 
@@ -67,5 +69,7 @@ def problems(report):
 		("unknown", "warning", "No server model has this key: the server keeps it but nothing reads it"),
 	):
 		for entry in report.get(key) or []:
+			if key == "unknown" and entry.split(".", 1)[-1] in OWN_KEYS:  # (this program's own)
+				continue
 			found.append({"level": level, "file": "server", "message": f"{words}: {entry}"})
 	return found

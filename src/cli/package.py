@@ -21,6 +21,7 @@ from pathlib import Path
 
 from cli import offers as OF
 from cli import questdata as QD
+from core.questtext import quest_label
 from maps import spawns as S
 from maps import zones as Z
 from schema import assort as A
@@ -86,7 +87,7 @@ def plan(ws, out_dir):
 						records.append(zone.record)
 				packaged.append(zone_id)
 			elif not found:
-				notes.append(f"{quest.get('QuestName', qid)} uses the zone '{zone_id}', which no zone file or imported map has: it isn't packaged.")
+				notes.append(f"{quest_label(quest, qid)} uses the zone '{zone_id}', which no zone file or imported map has: it isn't packaged.")
 	if records:
 		files[out_dir / "db" / "CustomQuestZones" / f"{stem}.json"] = records
 	loaders = ["CustomQuestService.CreateCustomQuests(assembly)"] if quests else []

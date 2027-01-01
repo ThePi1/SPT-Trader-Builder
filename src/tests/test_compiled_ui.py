@@ -18,7 +18,6 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from core.documents import Document
 from core.gamedata import GameData
-from core.paths import BUNDLED_DATABASE_DIR
 from core.settings import Settings
 from schema import assort as assort_schema
 from ui import dialogs, updates
@@ -57,7 +56,7 @@ def window(app, tmp_path, monkeypatch):
 	# (closing a window with unsaved changes asks; nobody is there to answer)
 	monkeypatch.setattr("ui.main_window.QMessageBox.question", lambda *a, **k: QMessageBox.StandardButton.Discard)
 	settings = Settings.load(tmp_path / "none.ini")
-	win = MainWindow(settings, GameData(None, "en", BUNDLED_DATABASE_DIR))
+	win = MainWindow(settings, GameData(None, "en"))
 	yield win
 	win.close()
 
@@ -280,7 +279,7 @@ def test_the_composite_tab_buttons(app, tmp_path, monkeypatch):
 	from ui.composite_tab import CompositeTab
 
 	library = Library(tmp_path / "l.json")
-	tab = CompositeTab(library, GameData(None, "en", BUNDLED_DATABASE_DIR))
+	tab = CompositeTab(library, GameData(None, "en"))
 	answers = iter([("Gun", True), ("Rifle", True)])
 	monkeypatch.setattr("ui.composite_tab.QInputDialog.getText", lambda *a, **k: next(answers))
 	monkeypatch.setattr("ui.composite_tab.QMessageBox.question", lambda *a, **k: QMessageBox.StandardButton.Yes)
@@ -301,7 +300,7 @@ def test_the_trader_tab_buttons_and_the_trader_box(app, monkeypatch):
 	from ui.assort_tab import AssortTab
 
 	monkeypatch.setattr("ui.assort_tab.QMessageBox.question", lambda *a, **k: QMessageBox.StandardButton.Yes)
-	gamedata = GameData(None, "en", BUNDLED_DATABASE_DIR)
+	gamedata = GameData(None, "en")
 	tab = AssortTab(Document(assort_schema.empty_assort()), Document(assort_schema.empty_questassort()), gamedata, lambda ref, multi, parent: ["a" * 24, "b" * 24])
 	tab.addButton.click()
 	assert tab.list.count() == 2

@@ -15,7 +15,6 @@ from PySide6.QtWidgets import QApplication
 from core import questgraph as G
 from core import references as R
 from core.gamedata import GameData
-from core.paths import BUNDLED_DATABASE_DIR
 from ui.quest_graph_tab import AROUND, EVERYTHING, QuestGraphTab, Sources
 from tests.test_questgraph import quest
 
@@ -334,7 +333,7 @@ def window(app, tmp_path, monkeypatch):
 	monkeypatch.setattr("core.references.REFERENCES_FILE", tmp_path / "references.json")
 	monkeypatch.setattr(updates, "fetch_remote_version", lambda config: None)
 	monkeypatch.setattr("ui.main_window.QMessageBox.question", lambda *a, **k: QMessageBox.StandardButton.Discard)
-	win = MainWindow(Settings(), GameData(None, "en", BUNDLED_DATABASE_DIR))
+	win = MainWindow(Settings(), GameData(None, "en"))
 	win.resize(1100, 760)
 	yield win
 	win.close()

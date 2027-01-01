@@ -353,13 +353,12 @@ def test_a_reference_zone_file_opened_here_is_listed_once_and_its_ids_arent_used
 
 def test_the_main_windows_quest_checks_know_the_zones_made_in_the_tab(app, tmp_path, monkeypatch):
 	from core.gamedata import GameData
-	from core.paths import BUNDLED_DATABASE_DIR
 	from core.settings import Settings
 	from ui import updates
 	from ui.main_window import MainWindow
 
 	monkeypatch.setattr(updates, "fetch_remote_version", lambda config: None)
-	window = MainWindow(Settings.load(tmp_path / "none.ini"), GameData(None, "en", BUNDLED_DATABASE_DIR))
+	window = MainWindow(Settings.load(tmp_path / "none.ini"), GameData(None, "en"))
 	record = Z.zone_record("tab_zone", MAP, Z.VISIT, G.Box((1, 1, 1), (2, 2, 2)))
 	window.zones_tab.doc.change("Add zone", lambda data: data.append(record))
 	assert window.zone_index().by_id("tab_zone")
@@ -521,14 +520,13 @@ def test_a_reference_spawn_is_read_only_can_be_copied_and_isnt_listed_twice_when
 
 def test_the_main_window_names_the_spawns_item_and_counts_the_spawn_file(app, tmp_path, monkeypatch):
 	from core.gamedata import GameData
-	from core.paths import BUNDLED_DATABASE_DIR
 	from core.settings import Settings
 	from maps import spawns as S
 	from ui import updates
 	from ui.main_window import MainWindow
 
 	monkeypatch.setattr(updates, "fetch_remote_version", lambda config: None)
-	window = MainWindow(Settings.load(tmp_path / "none.ini"), GameData(None, "en", BUNDLED_DATABASE_DIR))
+	window = MainWindow(Settings.load(tmp_path / "none.ini"), GameData(None, "en"))
 	tab = window.zones_tab
 	tab.spawn_doc.change("Add item spawn", lambda data: S.add_spawn(data, MAP, S.spawn_record(ITEM, (1, 0.1, 1))))
 	assert tab.item_name(ITEM) == "Roubles" and tab.spawn_doc in window._docs() and window.windowTitle().endswith("*")

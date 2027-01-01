@@ -6,33 +6,15 @@ a wrong type, a broken link). A **warning** is something unlike the base game, o
 load it anyway, and the game may or may not cope.
 """
 
-import json
-from functools import lru_cache
-from pathlib import Path
-
-from core.ids import is_id
+from core import versions
+from core.questtext import LOCALIZATION, OWN_KEYS
 from schema import locale as locale_schema
-from schema import registry, server
-from schema.choices import TASK_LIST_KEY, TASK_TIMING_OF
+from schema import profile, registry, server
+from schema.choices import TASK_TIMING_OF
+from schema.convert import misplaced_keys
 from schema.fields import IDLIST, REF
 from schema.issues import ERROR, WARNING, Issue
-from schema.quest import QUEST, text_pointers_ok
-
-PROFILE_FILE = Path(__file__).resolve().parent / "vanilla_profile.json"
-
-# Where a reward / task list key is called what in the quest ("Finish" for AvailableForFinish)
-REWARD_LISTS = ("Success", "Started", "Fail")
-
-
-@lru_cache(maxsize=1)
-def profile():
-	"""How the base game uses each kind: {kind name: {count, keys: {key: {count, types, values}}}}."""
-	with open(PROFILE_FILE, encoding="utf-8") as f:
-		return json.load(f)["kinds"]
-
-
-def _profile_name(group, kind):
-	return f"{group}:{kind}"
+from schema.quest import text_pointers_ok
 
 
 def validate_quests(quests, locale=None, gamedata=None, zones=None):
@@ -53,19 +35,24 @@ def validate_quests(quests, locale=None, gamedata=None, zones=None):
 	return issues
 
 
+_OWN_PATHS = {(key,) for key in OWN_KEYS}  # (keys that are only for this program: nothing to say about them)
+
+
 def validate_quest(quest, quest_id=None, gamedata=None):
 	"""Every problem in one quest."""
 	quest_id = quest_id if quest_id is not None else (quest.get("_id") if isinstance(quest, dict) else None) or "?"
 	root = (quest_id,)
-	issues = server.check_record(quest, "Quest", root)
+	issues = [issue for issue in server.check_record(quest, "Quest", root) if issue.path[len(root):] not in _OWN_PATHS]
 	if not isinstance(quest, dict):
 		return issues
+	if quest.get(LOCALIZATION) and LOCALIZATION in server.record("Quest")["properties"]:
+		issues.append(Issue(WARNING, root + (LOCALIZATION,), "This quest carries its own text, which the game shows instead of the locale file's: changes to the locale don't show. Convert the quests to move it there."))
 	if quest.get("_id") != quest_id:
 		issues.append(Issue(ERROR, root + ("_id",), f"The quest's id ({quest.get('_id')}) doesn't match the id it is stored under ({quest_id})."))
 	for key, value in text_pointers_ok(quest):
 		issues.append(Issue(WARNING, root + (key,), f"Should be formatted '{quest_id} {key}' (it is '{value}')."))
-	issues += _profile_check(quest, "quest", "quest", root)
-	issues += _check_choices(quest, QUEST, root, gamedata)
+	issues += _profile_check(quest, "quest", "quest", root, skip=OWN_KEYS + (LOCALIZATION,))
+	issues += _check_choices(quest, registry.quest_spec(), root, gamedata)
 
 	ids = {}  # every task, subtask and reward id of the quest -> where
 	conditions = quest.get("conditions") if isinstance(quest.get("conditions"), dict) else {}
@@ -99,6 +86,23 @@ def _remember_id(ids, value, path, issues, what):
 		ids[value] = path
 
 
+def _unknown_kind(group, kind, words, path):
+	"""The problem with a kind the current version doesn't have: an error when another version does."""
+	other = registry.version_of(group, kind)
+	if other is None:
+		return Issue(WARNING, path, f"'{kind}' is not a recognized {words} type. It will be left as-is.")
+	when = f"came with SPT {other.since}" if other.since and not versions.current().has(since=other.since) else f"is gone since SPT {other.until}"
+	return Issue(ERROR, path, f"{versions.current().name} doesn't have '{kind}' (it {when}).")
+
+
+def _check_version_keys(item, group, path):
+	"""Errors for keys only another SPT version reads."""
+	return [
+		Issue(ERROR, path + (old,), f"{versions.current().name} doesn't read '{old}' here, only '{new}', so this can't work. Convert the quests to fix it.")
+		for old, new in misplaced_keys(item, group)
+	]
+
+
 def _check_task(task, timing, path, ids, task_ids, gamedata):
 	issues = []
 	if not isinstance(task, dict):
@@ -107,11 +111,12 @@ def _check_task(task, timing, path, ids, task_ids, gamedata):
 	kind = registry.kind_of(task, "task")
 	spec = registry.spec_of(task, "task")
 	if not registry.is_known(task, "task"):
-		issues.append(Issue(WARNING, path + ("conditionType",), f"'{kind}' is not a recognized condition type. It will be left as-is."))
+		issues.append(_unknown_kind("task", kind, "condition", path + ("conditionType",)))
 		return issues
 	if timing is not None and spec.vanilla_timing_use and timing not in spec.vanilla_timing_use:
-		where = {"Start": "start", "Finish": "finish", "Fail": "fail"}[timing]
+		where = timing.lower()
 		issues.append(Issue(WARNING, path, f"The base game never puts a '{spec.label}' condition in the {where} list."))
+	issues += _check_version_keys(task, "task", path)
 	issues += _profile_check(task, "task", kind, path, skip=("visibilityConditions", "counter"))
 	issues += _check_choices(task, spec, path, gamedata)
 	issues += _check_required(task, spec, path)
@@ -141,7 +146,7 @@ def _check_subtask(sub, timing, path, ids, gamedata):
 	kind = registry.kind_of(sub, "subtask")
 	spec = registry.spec_of(sub, "subtask")
 	if not registry.is_known(sub, "subtask"):
-		issues.append(Issue(WARNING, path + ("conditionType",), f"'{kind}' is not a recognized subtask type. It will be left as-is."))
+		issues.append(_unknown_kind("subtask", kind, "subtask", path + ("conditionType",)))
 		return issues
 	issues += _profile_check(sub, "subtask", kind, path)
 	issues += _check_choices(sub, spec, path, gamedata)
@@ -179,7 +184,7 @@ def _check_reward(reward, list_key, path, ids, gamedata):
 	kind = registry.kind_of(reward, "reward")
 	spec = registry.spec_of(reward, "reward")
 	if not registry.is_known(reward, "reward"):
-		issues.append(Issue(WARNING, path + ("type",), f"'{kind}' is not a recognized reward type. It will be left as-is."))
+		issues.append(_unknown_kind("reward", kind, "reward", path + ("type",)))
 		return issues
 	if spec.vanilla_timing_use and list_key not in spec.vanilla_timing_use:
 		issues.append(Issue(WARNING, path, f"The base game never gives a '{spec.label}' reward in the {list_key} list."))
@@ -251,13 +256,12 @@ def _check_choices(item, spec, path, gamedata):
 def _profile_check(item, group, kind, path, skip=()):
 	"""Warnings for keys and value types the base game never uses for this kind."""
 	issues = []
-	kinds = profile()
-	name = "quest" if group == "quest" else _profile_name(group, kind)
-	known = kinds.get(name)
+	known = profile.of(group, kind)
 	if known is None:
 		return issues
+	older = {f.key for f in registry.spec_for(group, kind).gone}  # (what only other versions read does no harm here; where it matters, _check_version_keys says so)
 	for key, value in item.items():
-		if key in skip:
+		if key in skip or key in older:
 			continue
 		seen = known["keys"].get(key)
 		if seen is None:

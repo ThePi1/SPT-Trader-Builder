@@ -12,7 +12,6 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from core.documents import Document
 from core.gamedata import GameData
-from core.paths import BUNDLED_DATABASE_DIR
 from core.settings import BY_KEY, Settings
 from schema import assort as A
 from ui import dialogs, updates
@@ -86,7 +85,7 @@ def make_window(tmp_path, monkeypatch, enabled):
 	monkeypatch.setattr("ui.main_window.QMessageBox.question", lambda *a, **k: QMessageBox.StandardButton.Discard)
 	settings = Settings()
 	settings.enable_debug_options = enabled
-	return MainWindow(settings, GameData(None, "en", BUNDLED_DATABASE_DIR))
+	return MainWindow(settings, GameData(None, "en"))
 
 
 def test_the_setting_is_off_by_default_and_in_the_settings_window(app):
